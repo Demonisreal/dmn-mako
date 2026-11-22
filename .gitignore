@@ -1,0 +1,10 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+*.pem
+*.key
+.credentials
+/docs/FORTSCHRITT.md
+/docs/checkliste.md
