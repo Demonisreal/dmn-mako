@@ -267,7 +267,8 @@ final class Antwortbau {
     var erstellt = jetzt();
     var referenz = Long.toString(referenzen.incrementAndGet());
     var kopf =
-        new Interchangekopf(absender, empfaenger, erstellt, referenz, Optional.empty(), false);
+        new Interchangekopf(
+            absender, empfaenger, erstellt, referenz, anwendungsreferenz(roh), false);
     var ausgabe = new ByteArrayOutputStream();
     try {
       var schreiber = new InterchangeSchreiber(ausgabe, Trennzeichen.STANDARD, kopf);
@@ -285,6 +286,21 @@ final class Antwortbau {
         String.join("_", typ, "", absender.id(), empfaenger.id(), TAG.format(erstellt), referenz)
             + ".txt";
     return new Datei(name, inhalt);
+  }
+
+  private static Optional<String> anwendungsreferenz(Rohnachricht roh) {
+    if (!roh.kopf().kennung().typ().equals("MSCONS")) {
+      return Optional.empty();
+    }
+    return roh.segmente().stream()
+        .filter(segment -> segment.tag().equals("RFF") && segment.qualifier().equals("Z13"))
+        .findFirst()
+        .map(segment ->
+            switch (segment.komponente(0, 1)) {
+              case "13017" -> "VL";
+              case "13018", "13025" -> "TL";
+              default -> "EM";
+            });
   }
 
   private static byte[] mitFalschemZaehler(byte[] inhalt) {
