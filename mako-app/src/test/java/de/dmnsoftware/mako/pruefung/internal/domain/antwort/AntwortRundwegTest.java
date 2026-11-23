@@ -67,9 +67,12 @@ class AntwortRundwegTest {
             Nachrichtenkennung.UTILMD.alsDatenelement(),
             OptionalInt.empty(),
             List.of(
-                new Strukturbefund(Strukturfehler.SEGMENT_NICHT_ERLAUBT, 7, "BGM", 0, 0),
-                new Strukturbefund(Strukturfehler.WERT_NICHT_ERLAUBT, 10, "RFF", 2, 2),
-                new Strukturbefund(Strukturfehler.ZU_LANG, 10, "RFF", 2, 2)));
+                    new Strukturbefund(Strukturfehler.SEGMENT_NICHT_ERLAUBT, 7, "BGM", 0, 0),
+                    new Strukturbefund(Strukturfehler.WERT_NICHT_ERLAUBT, 10, "RFF", 2, 2),
+                    new Strukturbefund(Strukturfehler.ZU_LANG, 10, "RFF", 2, 2))
+                .stream()
+                .map(Contrlbau.Segmentbefund::von)
+                .toList());
     var contrl =
         new Contrlbau(Nachrichtenkennung.CONTRL).nachrichtenfehler("1", UNB, List.of(fehler));
 
@@ -84,7 +87,7 @@ class AntwortRundwegTest {
 
   @Test
   void eineFehlermeldungMitAllenFehlernUndAnerkennungenEinzeln() {
-    var bau = new Aperakbau(Nachrichtenkennung.APERAK, ERC);
+    var bau = new Aperakbau(Nachrichtenkennung.APERAK);
     var bezug =
         new Aperakbau.Bezug(
             WIR, PARTNER, "MK55078", Instant.parse("2026-10-05T09:15:00Z"), JETZT, "P313");
@@ -96,13 +99,13 @@ class AntwortRundwegTest {
                         "1",
                         "D55078",
                         Optional.of("V1"),
-                        Verstossart.PFLICHT_FEHLT,
+                        ERC.fuer(Verstossart.PFLICHT_FEHLT),
                         new Fehlerort("Beginn zum", Optional.of("DTM+92:2026?+00'"))),
                     new Aperakbau.Fehler(
                         "1",
                         "D55078",
                         Optional.of("V2"),
-                        Verstossart.PID_NICHT_VERARBEITET,
+                        ERC.fuer(Verstossart.PID_NICHT_VERARBEITET),
                         new Fehlerort("Prüfidentifikator"))))
             .orElseThrow();
     var anerkennungen =

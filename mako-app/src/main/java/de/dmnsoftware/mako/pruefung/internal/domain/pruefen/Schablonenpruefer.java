@@ -1,5 +1,7 @@
 package de.dmnsoftware.mako.pruefung.internal.domain.pruefen;
 
+import de.dmnsoftware.edifact.syntax.Fundstelle;
+import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Anforderung;
@@ -69,6 +71,9 @@ public final class Schablonenpruefer {
       int geschaeftsvorfall,
       Set<String> ohneInhalt) {
     var lauf = new Lauf(schablone, baum, geschaeftsvorfall, ohneInhalt);
+    if (beginn.eltern().isEmpty()) {
+      regeln.unb().ifPresent(definition -> lauf.umschlag(definition, beginn));
+    }
     lauf.instanz(beginn);
     return new Pruefbefund(lauf.verstoesse, List.copyOf(lauf.offen.values()));
   }
@@ -95,6 +100,21 @@ public final class Schablonenpruefer {
       this.baum = baum;
       this.geschaeftsvorfall = geschaeftsvorfall;
       this.ohneInhalt = ohneInhalt;
+    }
+
+    void umschlag(Segmentdefinition definition, Gruppeninstanz wurzel) {
+      schablone
+          .segment(definition.nr())
+          .ifPresent(regel -> {
+            var vorkommen =
+                new Segmentvorkommen(
+                    definition, new GelesenesSegment(unb, new Fundstelle(1, 0)), 0);
+            for (var element : regel.elemente()) {
+              definition
+                  .element(element.de(), element.vorkommen())
+                  .ifPresent(feld -> element(regel, element, feld, vorkommen, wurzel, true));
+            }
+          });
     }
 
     void instanz(Gruppeninstanz instanz) {
@@ -385,7 +405,7 @@ public final class Schablonenpruefer {
     }
 
     private Pruefstelle stelle(Gruppeninstanz instanz) {
-      return new Pruefstelle(baum, instanz, unb, empfangenUm);
+      return new Pruefstelle(baum, instanz, unb, regeln.unb(), empfangenUm);
     }
   }
 

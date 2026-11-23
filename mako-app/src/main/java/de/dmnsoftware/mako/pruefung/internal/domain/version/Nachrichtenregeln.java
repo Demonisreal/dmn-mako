@@ -6,11 +6,13 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.BedingungsId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungskatalog;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Migstruktur;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
 import java.util.Map;
 import java.util.Optional;
 
 public record Nachrichtenregeln(
     Migstruktur struktur,
+    Optional<Segmentdefinition> unb,
     Bedingungskatalog katalog,
     Map<BedingungsId, Bedingung> bedingungen,
     Map<Pruefidentifikator, Pruefschablone> schablonen) {

@@ -15,8 +15,21 @@ import java.util.TreeMap;
 
 public final class Contrlbau {
 
+  public record Segmentbefund(
+      Ebene ebene, int code, int segmentposition, int elementposition, int komponentenposition) {
+
+    public static Segmentbefund von(Strukturbefund befund) {
+      return new Segmentbefund(
+          befund.fehler().ebene(),
+          befund.fehler().code(),
+          befund.segmentposition(),
+          befund.elementposition(),
+          befund.komponentenposition());
+    }
+  }
+
   public record Nachrichtenfehler(
-      String referenz, Datenelement kennung, OptionalInt fehlercode, List<Strukturbefund> befunde) {
+      String referenz, Datenelement kennung, OptionalInt fehlercode, List<Segmentbefund> befunde) {
 
     public Nachrichtenfehler {
       befunde = List.copyOf(befunde);
@@ -55,7 +68,7 @@ public final class Contrlbau {
   }
 
   private static Contrl.Nachrichtenantwort nachrichtenantwort(Nachrichtenfehler fehler) {
-    var segmente = new TreeMap<Integer, List<Strukturbefund>>();
+    var segmente = new TreeMap<Integer, List<Segmentbefund>>();
     fehler
         .befunde()
         .forEach(befund ->
@@ -64,15 +77,15 @@ public final class Contrlbau {
     segmente.forEach((position, befunde) -> {
       var segmentcode =
           befunde.stream()
-              .filter(befund -> befund.fehler().ebene() == Ebene.UCS)
-              .mapToInt(befund -> befund.fehler().code())
+              .filter(befund -> befund.ebene() == Ebene.UCS)
+              .mapToInt(Segmentbefund::code)
               .findFirst();
       var elementfehler =
           befunde.stream()
-              .filter(befund -> befund.fehler().ebene() == Ebene.UCD)
+              .filter(befund -> befund.ebene() == Ebene.UCD)
               .map(befund ->
                   new Contrl.Datenelementfehler(
-                      befund.fehler().code(),
+                      befund.code(),
                       new Contrl.Fehlerstelle(
                           befund.elementposition(),
                           befund.komponentenposition() > 0

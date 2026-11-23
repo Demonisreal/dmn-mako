@@ -268,9 +268,19 @@ public final class Auswerter {
               .filter(wert -> !wert.isEmpty());
       case Wertquelle.Pfad(var pfad, var bereich) ->
           bereich.art() == Bereich.Art.UEBERTRAGUNGSDATEI
-              ? Stream.empty()
+              ? umschlagwert(pfad, stelle)
               : bereiche(bereich, stelle).flatMap(pfad::werte);
     };
+  }
+
+  private static Stream<String> umschlagwert(Wertpfad pfad, Pruefstelle stelle) {
+    if (!pfad.segment().ziel().passt(stelle.unb())) {
+      return Stream.empty();
+    }
+    return stelle.umschlag().stream()
+        .flatMap(definition -> definition.element(pfad.de(), pfad.vorkommen()).stream())
+        .map(element -> stelle.unb().komponente(element.element(), element.komponente()))
+        .filter(wert -> !wert.isEmpty());
   }
 
   private static Wahrheit beliebiger(Stream<String> werte, Predicate<String> bedingung) {

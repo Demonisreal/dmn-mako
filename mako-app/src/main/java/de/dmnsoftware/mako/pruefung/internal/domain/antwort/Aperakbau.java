@@ -5,7 +5,6 @@ import de.dmnsoftware.edifact.interchange.Nachrichtenkopf;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Fehlerort;
-import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -26,18 +25,16 @@ public final class Aperakbau {
       String nachrichtenreferenz,
       String dokumentennummer,
       Optional<String> vorgangsnummer,
-      Verstossart art,
+      ErcZuordnung.Fehlercode code,
       Fehlerort ort) {}
 
   public record Anerkennung(
       String nachrichtenreferenz, String dokumentennummer, Optional<String> vorgangsnummer) {}
 
   private final Nachrichtenkennung kennung;
-  private final ErcZuordnung erc;
 
-  public Aperakbau(Nachrichtenkennung kennung, ErcZuordnung erc) {
+  public Aperakbau(Nachrichtenkennung kennung) {
     this.kennung = kennung;
-    this.erc = erc;
   }
 
   public Optional<Aperak> fehlermeldung(Bezug bezug, List<Fehler> fehler) {
@@ -47,7 +44,7 @@ public final class Aperakbau {
     var anwendungsfehler =
         fehler.stream()
             .map(eintrag -> {
-              var code = erc.fuer(eintrag.art());
+              var code = eintrag.code();
               return new Aperak.Anwendungsfehler(
                   code.erc(),
                   eintrag.nachrichtenreferenz(),

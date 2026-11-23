@@ -13,6 +13,7 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.Normalisierer;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wirkung;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Nachrichtenregeln;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Pidangabe;
@@ -179,7 +180,9 @@ public final class YamlRegelwerkLader {
         }
       }
       regeln.put(
-          typ, new Nachrichtenregeln(struktur.migstruktur(), katalog, bedingungen, schablonen));
+          typ,
+          new Nachrichtenregeln(
+              struktur.migstruktur(), unb(struktur), katalog, bedingungen, schablonen));
     }
     for (var typ : NUR_STRUKTUR) {
       if (!baeume.containsKey(typ + "/struktur.yaml")) {
@@ -190,6 +193,7 @@ public final class YamlRegelwerkLader {
           typ,
           new Nachrichtenregeln(
               struktur.migstruktur(),
+              unb(struktur),
               new Bedingungskatalog(Map.of(), Map.of(), Map.of()),
               Map.of(),
               Map.of()));
@@ -203,6 +207,13 @@ public final class YamlRegelwerkLader {
         new Antwortregeln(
             erc(pflichtdatei(baeume, anzeige, "fehler/aperak.yaml")),
             fristtoleranz(kopf.pflicht("fristtoleranz_umstellung"))));
+  }
+
+  private static Optional<Segmentdefinition> unb(Strukturlader.Struktur struktur) {
+    return struktur.segmente().values().stream()
+        .map(Strukturlader.Segmentinfo::definition)
+        .filter(definition -> definition.tag().equals("UNB"))
+        .findFirst();
   }
 
   private Instant tabelleBis(Yamlknoten zeit) {

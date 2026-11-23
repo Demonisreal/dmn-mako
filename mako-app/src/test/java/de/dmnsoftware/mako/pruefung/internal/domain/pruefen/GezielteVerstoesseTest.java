@@ -34,6 +34,7 @@ class GezielteVerstoesseTest {
         "55078 | DTM+137:202610050915?+00:303' | DTM+137:202610051000?+00:303' | ZEIT_UNPLAUSIBEL | Nachrichtendatum",
         "55080 | RFF+TN:A55077' | '' | PFLICHT_FEHLT | Referenz Vorgangsnummer",
         "13017 | QTY+220:12345.6' | QTY+220:-5' | FORMAT | Menge",
+        "13017 | +MK13017++VL' | +MK13017++TL' | CODE_NICHT_ERLAUBT | Nutzdaten-Kopfsegment",
       })
   void gezielterVerstossErgibtGenauDiesenFehler(
       int pid, String alt, String neu, Verstossart art, String ort) {

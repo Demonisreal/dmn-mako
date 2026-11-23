@@ -17,10 +17,13 @@ public final class Formatversionswahl {
   }
 
   public Optional<Formatversion> waehle(Nachrichtenkennung kennung, Instant bezug) {
+    return gueltig(bezug).filter(version -> version.kennt(kennung));
+  }
+
+  public Optional<Formatversion> gueltig(Instant bezug) {
     var tag = LocalDate.ofInstant(bezug, BERLIN);
     return regelwerk.versionen().reversed().stream()
         .filter(version -> !version.gueltigAb().isAfter(tag))
-        .findFirst()
-        .filter(version -> version.kennt(kennung));
+        .findFirst();
   }
 }
