@@ -6,11 +6,15 @@ import static de.dmnsoftware.mako.pruefung.internal.domain.regel.Wahrheit.WAHR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.edifact.kennung.MaloId;
+import de.dmnsoftware.edifact.kennung.NeloId;
+import de.dmnsoftware.edifact.kennung.SrId;
+import de.dmnsoftware.edifact.kennung.TrId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Praedikat.Vergleichsart;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Praedikat.Wertquelle;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Gruppeninstanz;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Ministruktur;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentbaum;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentmuster;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -278,6 +282,21 @@ class AuswerterTest {
   }
 
   @ParameterizedTest
+  @CsvSource({"NETZLOKATION, E", "TECHNISCHE_RESSOURCE, D", "STEUERBARE_RESSOURCE, C"})
+  void lokationsIdsMitAsciiPruefziffer(Praedikat.Kennungsart art, String praefix) {
+    var gueltig =
+        switch (art) {
+          case NETZLOKATION -> NeloId.mitPruefziffer(praefix + "123456789").id();
+          case TECHNISCHE_RESSOURCE -> TrId.mitPruefziffer(praefix + "123456789").id();
+          default -> SrId.mitPruefziffer(praefix + "123456789").id();
+        };
+    var kennung = new Praedikat.Kennungsformat(art);
+
+    assertThat(Auswerter.werte(kennung, stelle(ersterVorgang).mitWert(gueltig))).isEqualTo(WAHR);
+    assertThat(Auswerter.werte(kennung, stelle(ersterVorgang).mitWert(MALO))).isEqualTo(FALSCH);
+  }
+
+  @ParameterizedTest
   @CsvSource({
     "202603282300+00, false, WAHR",
     "202603292200+00, true, WAHR",
@@ -301,7 +320,9 @@ class AuswerterTest {
 
   @Test
   void genauEinmalJeVorgang() {
-    var jeVorgang = new Praedikat.GenauEinmalJe(Segmentpfad.aus("SG4/IDE+24"));
+    var jeVorgang =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG4"), Optional.of(Segmentmuster.aus("IDE+24")), 1, false);
     var sg5 = ersterVorgang.gruppen().getFirst().definition();
     var sg8 = ersterVorgang.gruppen().get(2).definition();
 
@@ -317,12 +338,15 @@ class AuswerterTest {
 
   @Test
   void jeProduktpaketGenauEinmal() {
-    var praedikat =
-        new Praedikat.JeWertGenauEinmal(
-            Wertpfad.aus("SG8/SEQ+Z79/1050"), Wertpfad.aus("SG8/SEQ+ZH0/1050"));
+    var praedikat = new Praedikat.JeWertGenauEinmal(Wertpfad.aus("SG8/SEQ+Z79/1050"));
+    var priorisierung = ersterVorgang.gruppen().get(4).definition();
 
-    assertThat(werte(praedikat, ersterVorgang)).isEqualTo(FALSCH);
-    assertThat(werte(praedikat, baum.wurzel().gruppen().get(3))).isEqualTo(WAHR);
+    assertThat(Auswerter.werte(praedikat, stelle(ersterVorgang).fuer(priorisierung)))
+        .isEqualTo(FALSCH);
+    assertThat(
+            Auswerter.werte(praedikat, stelle(baum.wurzel().gruppen().get(3)).fuer(priorisierung)))
+        .isEqualTo(WAHR);
+    assertThat(werte(praedikat, ersterVorgang)).isEqualTo(UNBEKANNT);
   }
 
   @ParameterizedTest
@@ -359,6 +383,132 @@ class AuswerterTest {
     assertThat(werte(new Praedikat.Keins(List.of(falsch)), ersterVorgang)).isEqualTo(WAHR);
     assertThat(werte(new Praedikat.Keins(List.of(falsch, wahr)), ersterVorgang)).isEqualTo(FALSCH);
     assertThat(werte(new Praedikat.Keins(List.of(offen)), ersterVorgang)).isEqualTo(UNBEKANNT);
+  }
+
+  @Test
+  void belegtUndAlleGleich() {
+    assertThat(werte(new Praedikat.Belegt(pfad("SG4/IDE+24/7402")), ersterVorgang)).isEqualTo(WAHR);
+    assertThat(werte(new Praedikat.Belegt(pfad("SG4/DTM+93/2380")), ersterVorgang))
+        .isEqualTo(FALSCH);
+    assertThat(
+            werte(
+                new Praedikat.AlleGleich(Wertpfad.aus("SG8/SEQ+Z79/1050"), Bereich.VORGANG),
+                ersterVorgang))
+        .isEqualTo(FALSCH);
+    assertThat(
+            werte(
+                new Praedikat.AlleGleich(Wertpfad.aus("SG8/SEQ+ZH0/1050"), Bereich.VORGANG),
+                ersterVorgang))
+        .isEqualTo(WAHR);
+  }
+
+  @Test
+  void datenelementImSelbenSegment() {
+    var dtm92 = ersterVorgang.segmente().get(1);
+    var belegt = new Praedikat.Belegt(new Wertquelle.ImSegment("2380", 1));
+
+    assertThat(Auswerter.werte(belegt, stelle(ersterVorgang).im(dtm92))).isEqualTo(WAHR);
+    assertThat(werte(belegt, ersterVorgang)).isEqualTo(FALSCH);
+  }
+
+  @Test
+  void vorhandenMitWertEinesDatenelements() {
+    var mitPaketZwei =
+        new Praedikat.Vorhanden(
+            Segmentpfad.aus("SG8/SEQ+Z79"),
+            Bereich.VORGANG,
+            Optional.of(new Praedikat.Elementwert("1050", "2")));
+    var mitPaketDrei =
+        new Praedikat.Vorhanden(
+            Segmentpfad.aus("SG8/SEQ+Z79"),
+            Bereich.VORGANG,
+            Optional.of(new Praedikat.Elementwert("1050", "3")));
+    var ohneDefinition =
+        new Praedikat.Vorhanden(
+            Segmentpfad.aus("PIA+5"),
+            Bereich.VORGANG,
+            Optional.of(new Praedikat.Elementwert("7140", "X")));
+
+    assertThat(werte(mitPaketZwei, ersterVorgang)).isEqualTo(WAHR);
+    assertThat(werte(mitPaketDrei, ersterVorgang)).isEqualTo(FALSCH);
+    assertThat(werte(ohneDefinition, ersterVorgang)).isEqualTo(FALSCH);
+  }
+
+  @Test
+  void vorfahrSonstNachricht() {
+    var nachrichtendatum =
+        new Praedikat.Vorhanden(
+            Segmentpfad.aus("DTM+137"),
+            new Bereich(Bereich.Art.VORFAHR_SONST_NACHRICHT, Optional.of("SG6")));
+    var vorgangsdatum =
+        new Praedikat.Vorhanden(
+            Segmentpfad.aus("DTM+92"),
+            new Bereich(Bereich.Art.VORFAHR_SONST_NACHRICHT, Optional.of("SG4")));
+
+    assertThat(werte(nachrichtendatum, ersterVorgang)).isEqualTo(WAHR);
+    assertThat(werte(vorgangsdatum, ersterVorgang.gruppen().get(2))).isEqualTo(WAHR);
+    assertThat(werte(vorgangsdatum, baum.wurzel().gruppen().get(3))).isEqualTo(FALSCH);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "202609302200+00, WAHR",
+    "202610312300+00, WAHR",
+    "202610312200+00, FALSCH",
+    "202609302300+00, FALSCH",
+    "202804302200+00, UNBEKANNT",
+    "x, UNBEKANNT",
+  })
+  void monatsersterNullUhrDeutscherZeit(String wert, Wahrheit erwartet) {
+    assertThat(
+            Auswerter.werte(
+                new Praedikat.Monatserster(Ausdruecke.ZEITTABELLE),
+                stelle(ersterVorgang).mitWert(wert)))
+        .isEqualTo(erwartet);
+  }
+
+  @Test
+  void zeitabstandUeberDieUmstellung() {
+    var umstellung =
+        Ministruktur.baum(
+            "UNH+1+UTILMD:D:11A:UN:S2.2",
+            "BGM+E01+DOK1",
+            "DTM+137:202610011200?+00:303",
+            "NAD+MS+" + Ministruktur.ABSENDER + "::293",
+            "NAD+MR+" + Ministruktur.EMPFAENGER + "::293",
+            "IDE+24+V1",
+            "DTM+92:202610242300?+00:303",
+            "DTM+93:202610252300?+00:303",
+            "RFF+Z13:55077");
+    var vorgang = umstellung.wurzel().gruppen().get(2);
+    var stelle =
+        new Pruefstelle(umstellung, vorgang, baum.wurzel().ausloeser().segment(), EMPFANGEN);
+
+    assertThat(Auswerter.werte(abstand(24, 25), stelle)).isEqualTo(WAHR);
+    assertThat(Auswerter.werte(abstand(24, 24), stelle)).isEqualTo(FALSCH);
+    assertThat(Auswerter.werte(tage(0, 1), stelle)).isEqualTo(WAHR);
+    assertThat(Auswerter.werte(tage(0), stelle)).isEqualTo(FALSCH);
+    assertThat(Auswerter.werte(abstand(24, 25), stelle(ersterVorgang))).isEqualTo(UNBEKANNT);
+  }
+
+  private static Praedikat abstand(int stunden, int sommerNachWinter) {
+    return new Praedikat.Zeitabstand(
+        Wertpfad.aus("SG4/DTM+92/2380"),
+        List.of(Wertpfad.aus("SG4/DTM+93/2380")),
+        Bereich.VORGANG,
+        Vergleichsoperator.KLEINER,
+        stunden,
+        sommerNachWinter,
+        23,
+        Ausdruecke.ZEITTABELLE);
+  }
+
+  private static Praedikat tage(Integer... erlaubt) {
+    return new Praedikat.Tagesabstand(
+        Wertpfad.aus("SG4/DTM+92/2380"),
+        Wertpfad.aus("SG4/DTM+93/2380"),
+        Bereich.VORGANG,
+        Set.of(erlaubt));
   }
 
   private Pruefstelle stelle(Gruppeninstanz instanz) {

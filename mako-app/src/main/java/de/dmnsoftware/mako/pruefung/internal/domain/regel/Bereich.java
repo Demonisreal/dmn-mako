@@ -10,6 +10,7 @@ public record Bereich(Art art, Optional<String> gruppe) {
   public enum Art {
     VORGANG,
     DIESE,
+    VORFAHR_SONST_NACHRICHT,
     IRGENDEINE,
     KEINE,
     DASSELBE_SEGMENT,

@@ -1,5 +1,6 @@
 package de.dmnsoftware.mako.pruefung.internal.domain.struktur;
 
+import java.util.Optional;
 import java.util.Set;
 
 public record Elementdefinition(
@@ -7,7 +8,7 @@ public record Elementdefinition(
     int element,
     int komponente,
     Migstatus status,
-    Elementformat format,
+    Optional<Elementformat> format,
     Set<String> wertevorrat) {
 
   public Elementdefinition {

@@ -165,7 +165,7 @@ public final class Strukturleser {
         }
         element
             .format()
-            .pruefe(wert)
+            .flatMap(format -> format.pruefe(wert))
             .ifPresent(fehler -> befunde.add(Strukturbefund.imElement(fehler, vorkommen, element)));
         if (!element.wertevorrat().isEmpty() && !element.wertevorrat().contains(wert)) {
           befunde.add(

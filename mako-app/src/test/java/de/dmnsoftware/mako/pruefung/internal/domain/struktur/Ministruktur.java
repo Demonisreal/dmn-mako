@@ -163,6 +163,6 @@ public final class Ministruktur {
   static Elementdefinition element(
       String de, int element, int komponente, Migstatus status, String format, String... werte) {
     return new Elementdefinition(
-        de, element, komponente, status, Elementformat.aus(format), Set.of(werte));
+        de, element, komponente, status, Optional.of(Elementformat.aus(format)), Set.of(werte));
   }
 }

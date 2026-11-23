@@ -1,11 +1,19 @@
 package de.dmnsoftware.mako.pruefung.internal.domain.regel;
 
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentmuster;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public sealed interface Praedikat {
 
-  record Vorhanden(Segmentpfad pfad, Bereich bereich) implements Praedikat {}
+  record Vorhanden(Segmentpfad pfad, Bereich bereich, Optional<Elementwert> element)
+      implements Praedikat {
+
+    public Vorhanden(Segmentpfad pfad, Bereich bereich) {
+      this(pfad, bereich, Optional.empty());
+    }
+  }
 
   record Anzahl(Segmentpfad pfad, Bereich bereich, Vergleichsoperator operator, int anzahl)
       implements Praedikat {}
@@ -20,11 +28,39 @@ public sealed interface Praedikat {
     }
   }
 
+  record Belegt(Wertquelle quelle) implements Praedikat {}
+
   record Laenge(Wertquelle quelle, int zeichen) implements Praedikat {}
 
   record Vergleich(
       Wertquelle links, Vergleichsoperator operator, Wertquelle rechts, Vergleichsart art)
       implements Praedikat {}
+
+  record AlleGleich(Wertpfad pfad, Bereich bereich) implements Praedikat {}
+
+  record Zeitabstand(
+      Wertpfad punkt,
+      List<Wertpfad> gegen,
+      Bereich bereich,
+      Vergleichsoperator operator,
+      int stunden,
+      int sommerNachWinter,
+      int winterNachSommer,
+      Zeittabelle tabelle)
+      implements Praedikat {
+
+    public Zeitabstand {
+      gegen = List.copyOf(gegen);
+    }
+  }
+
+  record Tagesabstand(Wertpfad punkt, Wertpfad gegen, Bereich bereich, Set<Integer> erlaubt)
+      implements Praedikat {
+
+    public Tagesabstand {
+      erlaubt = Set.copyOf(erlaubt);
+    }
+  }
 
   record Referenz(Wertquelle wert, Wertpfad menge, Bereich bereich) implements Praedikat {}
 
@@ -34,9 +70,13 @@ public sealed interface Praedikat {
 
   record Zeitzone(boolean sommerzeit, Zeittabelle tabelle) implements Praedikat {}
 
-  record GenauEinmalJe(Segmentpfad je) implements Praedikat {}
+  record Monatserster(Zeittabelle tabelle) implements Praedikat {}
 
-  record JeWertGenauEinmal(Wertpfad quelle, Wertpfad ziel) implements Praedikat {}
+  record AnzahlJe(
+      Optional<String> gruppe, Optional<Segmentmuster> ausloeser, int anzahl, boolean hoechstens)
+      implements Praedikat {}
+
+  record JeWertGenauEinmal(Wertpfad quelle) implements Praedikat {}
 
   record Empfangszeitpunkt() implements Praedikat {}
 
@@ -65,9 +105,13 @@ public sealed interface Praedikat {
     }
   }
 
+  record Elementwert(String de, String wert) {}
+
   sealed interface Wertquelle {
 
     record EigenerWert() implements Wertquelle {}
+
+    record ImSegment(String de, int vorkommen) implements Wertquelle {}
 
     record Pfad(Wertpfad pfad, Bereich bereich) implements Wertquelle {}
   }
@@ -81,6 +125,9 @@ public sealed interface Praedikat {
 
   enum Kennungsart {
     MARKTLOKATION,
-    MESSLOKATION
+    MESSLOKATION,
+    NETZLOKATION,
+    TECHNISCHE_RESSOURCE,
+    STEUERBARE_RESSOURCE
   }
 }

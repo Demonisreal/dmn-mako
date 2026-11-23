@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 
 public sealed interface Formatregel {
 
+  record Zahl() implements Formatregel {}
+
+  record Ganzzahl(long mindestens) implements Formatregel {}
+
   record Zahlbereich(Vergleichsoperator operator, BigDecimal grenze) implements Formatregel {}
 
   record Nachkommastellen(int hoechstens) implements Formatregel {}

@@ -2,25 +2,37 @@ package de.dmnsoftware.mako.pruefung.internal.domain.regel;
 
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MeloId;
+import de.dmnsoftware.edifact.kennung.NeloId;
+import de.dmnsoftware.edifact.kennung.SrId;
+import de.dmnsoftware.edifact.kennung.TrId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Praedikat.Wertquelle;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Gruppendefinition;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Gruppeninstanz;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentvorkommen;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Strukturelement;
 import java.math.BigDecimal;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public final class Auswerter {
 
+  private static final DateTimeFormatter DATUM =
+      DateTimeFormatter.ofPattern("uuuuMMdd").withResolverStyle(ResolverStyle.STRICT);
   private static final DateTimeFormatter ZEITPUNKT =
       DateTimeFormatter.ofPattern("uuuuMMddHHmm").withResolverStyle(ResolverStyle.STRICT);
 
@@ -115,7 +127,8 @@ public final class Auswerter {
 
   public static Wahrheit werte(Praedikat praedikat, Pruefstelle stelle) {
     return switch (praedikat) {
-      case Praedikat.Vorhanden(var pfad, var bereich) -> vorhanden(pfad, bereich, stelle);
+      case Praedikat.Vorhanden(var pfad, var bereich, var element) ->
+          vorhanden(pfad, bereich, element, stelle);
       case Praedikat.Anzahl(var pfad, var bereich, var operator, int anzahl) ->
           Wahrheit.von(
               operator.gilt(
@@ -128,10 +141,17 @@ public final class Auswerter {
                       ? erlaubt.contains(wert)
                       : wert.length() >= position
                           && erlaubt.contains(wert.substring(position - 1, position)));
+      case Praedikat.Belegt(var quelle) ->
+          Wahrheit.von(werte(quelle, stelle).findAny().isPresent());
       case Praedikat.Laenge(var quelle, int zeichen) ->
           beliebiger(werte(quelle, stelle), wert -> wert.length() == zeichen);
       case Praedikat.Vergleich(var links, var operator, var rechts, var art) ->
           vergleich(links, operator, rechts, art, stelle);
+      case Praedikat.AlleGleich(var pfad, var bereich) ->
+          Wahrheit.von(bereiche(bereich, stelle).flatMap(pfad::werte).distinct().count() <= 1);
+      case Praedikat.Zeitabstand zeitabstand -> zeitabstand(zeitabstand, stelle);
+      case Praedikat.Tagesabstand(var punkt, var gegen, var bereich, var erlaubt) ->
+          tagesabstand(punkt, gegen, bereich, erlaubt, stelle);
       case Praedikat.Referenz(var wert, var menge, var bereich) -> {
         var gesucht = werte(wert, stelle).toList();
         if (gesucht.isEmpty()) {
@@ -141,8 +161,7 @@ public final class Auswerter {
         yield Wahrheit.von(vorhanden.containsAll(gesucht));
       }
       case Praedikat.Format(var regel) -> eigenerWert(stelle, wert -> format(regel, wert));
-      case Praedikat.Kennungsformat(var art) ->
-          eigenerWert(stelle, wert -> Wahrheit.von(kennung(art, wert)));
+      case Praedikat.Kennungsformat(var art) -> eigenerWert(stelle, wert -> kennung(art, wert));
       case Praedikat.Zeitzone(boolean sommerzeit, var tabelle) ->
           eigenerWert(
               stelle,
@@ -153,16 +172,15 @@ public final class Auswerter {
                         return sommerzeit ? gilt : gilt.nicht();
                       })
                       .orElse(Wahrheit.UNBEKANNT));
-      case Praedikat.GenauEinmalJe(var je) -> genauEinmalJe(je, stelle);
-      case Praedikat.JeWertGenauEinmal(var quelle, var ziel) -> {
-        var vorgang = stelle.instanz().vorgang(stelle.baum().struktur());
-        var zielwerte = ziel.werte(vorgang).toList();
-        yield Wahrheit.von(
-            quelle
-                .werte(vorgang)
-                .distinct()
-                .allMatch(wert -> zielwerte.stream().filter(wert::equals).count() == 1));
-      }
+      case Praedikat.Monatserster(var tabelle) ->
+          eigenerWert(
+              stelle,
+              wert ->
+                  zeitpunkt(wert)
+                      .map(zeit -> monatserster(zeit, tabelle))
+                      .orElse(Wahrheit.UNBEKANNT));
+      case Praedikat.AnzahlJe je -> anzahlJe(je, stelle);
+      case Praedikat.JeWertGenauEinmal(var quelle) -> jeWertGenauEinmal(quelle, stelle);
       case Praedikat.Empfangszeitpunkt() ->
           eigenerWert(
               stelle,
@@ -188,16 +206,39 @@ public final class Auswerter {
     return teile.stream().map(teil -> werte(teil, belegung));
   }
 
-  private static Wahrheit vorhanden(Segmentpfad pfad, Bereich bereich, Pruefstelle stelle) {
+  private static Wahrheit vorhanden(
+      Segmentpfad pfad,
+      Bereich bereich,
+      Optional<Praedikat.Elementwert> element,
+      Pruefstelle stelle) {
+    Predicate<Segmentvorkommen> passt =
+        vorkommen ->
+            element
+                .map(gesucht ->
+                    vorkommen
+                        .definition()
+                        .element(gesucht.de(), 1)
+                        .map(definition ->
+                            vorkommen
+                                .segment()
+                                .komponente(definition.element(), definition.komponente())
+                                .equals(gesucht.wert()))
+                        .orElse(false))
+                .orElse(true);
     return switch (bereich.art()) {
       case DASSELBE_SEGMENT ->
           stelle
               .segment()
-              .map(vorkommen -> Wahrheit.von(pfad.ziel().passt(vorkommen.segment())))
+              .map(vorkommen ->
+                  Wahrheit.von(pfad.ziel().passt(vorkommen.segment()) && passt.test(vorkommen)))
               .orElse(Wahrheit.UNBEKANNT);
       case UEBERTRAGUNGSDATEI -> Wahrheit.von(pfad.ziel().passt(stelle.unb()));
-      case KEINE -> Wahrheit.von(bereiche(bereich, stelle).flatMap(pfad::in).findAny().isEmpty());
-      default -> Wahrheit.von(bereiche(bereich, stelle).flatMap(pfad::in).findAny().isPresent());
+      case KEINE ->
+          Wahrheit.von(
+              bereiche(bereich, stelle).flatMap(pfad::in).filter(passt).findAny().isEmpty());
+      default ->
+          Wahrheit.von(
+              bereiche(bereich, stelle).flatMap(pfad::in).filter(passt).findAny().isPresent());
     };
   }
 
@@ -205,6 +246,8 @@ public final class Auswerter {
     var instanz = stelle.instanz();
     return switch (bereich.art()) {
       case DIESE -> Stream.of(bereich.gruppe().flatMap(instanz::naechste).orElse(instanz));
+      case VORFAHR_SONST_NACHRICHT ->
+          Stream.of(bereich.gruppe().flatMap(instanz::naechste).orElseGet(instanz::wurzel));
       case NACHRICHT, UEBERTRAGUNGSDATEI -> Stream.of(instanz.wurzel());
       case VORGANG, IRGENDEINE, KEINE, DASSELBE_SEGMENT ->
           Stream.of(instanz.vorgang(stelle.baum().struktur()));
@@ -214,6 +257,15 @@ public final class Auswerter {
   private static Stream<String> werte(Wertquelle quelle, Pruefstelle stelle) {
     return switch (quelle) {
       case Wertquelle.EigenerWert() -> stelle.wert().stream();
+      case Wertquelle.ImSegment(var de, int vorkommen) ->
+          stelle.segment().stream()
+              .flatMap(segment ->
+                  segment.definition().element(de, vorkommen).stream()
+                      .map(definition ->
+                          segment
+                              .segment()
+                              .komponente(definition.element(), definition.komponente())))
+              .filter(wert -> !wert.isEmpty());
       case Wertquelle.Pfad(var pfad, var bereich) ->
           bereich.art() == Bereich.Art.UEBERTRAGUNGSDATEI
               ? Stream.empty()
@@ -269,40 +321,129 @@ public final class Auswerter {
     };
   }
 
-  private static Wahrheit genauEinmalJe(Segmentpfad je, Pruefstelle stelle) {
+  private static Wahrheit zeitabstand(Praedikat.Zeitabstand regel, Pruefstelle stelle) {
+    var bereich = bereiche(regel.bereich(), stelle).toList();
+    var punkte = bereich.stream().flatMap(regel.punkt()::werte).map(Auswerter::zeitpunkt).toList();
+    var gegen =
+        regel.gegen().stream()
+            .flatMap(pfad -> bereich.stream().flatMap(pfad::werte))
+            .map(Auswerter::zeitpunkt)
+            .toList();
+    if (punkte.isEmpty() || gegen.isEmpty()) {
+      return Wahrheit.UNBEKANNT;
+    }
+    var ergebnis = Wahrheit.WAHR;
+    for (var punkt : punkte) {
+      for (var anderer : gegen) {
+        if (punkt.isEmpty() || anderer.isEmpty()) {
+          return Wahrheit.UNBEKANNT;
+        }
+        ergebnis = ergebnis.und(zeitabstand(regel, punkt.get(), anderer.get()));
+      }
+    }
+    return ergebnis;
+  }
+
+  private static Wahrheit zeitabstand(Praedikat.Zeitabstand regel, Instant eins, Instant zwei) {
+    var frueher = eins.isBefore(zwei) ? eins : zwei;
+    var spaeter = eins.isBefore(zwei) ? zwei : eins;
+    var vorher = regel.tabelle().sommerzeit(frueher);
+    var nachher = regel.tabelle().sommerzeit(spaeter);
+    if (vorher == Wahrheit.UNBEKANNT || nachher == Wahrheit.UNBEKANNT) {
+      return Wahrheit.UNBEKANNT;
+    }
+    int grenze = regel.stunden();
+    if (vorher == Wahrheit.WAHR && nachher == Wahrheit.FALSCH) {
+      grenze = regel.sommerNachWinter();
+    } else if (vorher == Wahrheit.FALSCH && nachher == Wahrheit.WAHR) {
+      grenze = regel.winterNachSommer();
+    }
+    var abstand = Duration.between(frueher, spaeter);
+    return Wahrheit.von(regel.operator().gilt(abstand.compareTo(Duration.ofHours(grenze))));
+  }
+
+  private static Wahrheit tagesabstand(
+      Wertpfad punkt, Wertpfad gegen, Bereich bereich, Set<Integer> erlaubt, Pruefstelle stelle) {
+    var instanzen = bereiche(bereich, stelle).toList();
+    var punkte = instanzen.stream().flatMap(punkt::werte).map(Auswerter::datum).toList();
+    var andere = instanzen.stream().flatMap(gegen::werte).map(Auswerter::datum).toList();
+    if (punkte.isEmpty() || andere.isEmpty()) {
+      return Wahrheit.UNBEKANNT;
+    }
+    var ergebnis = Wahrheit.WAHR;
+    for (var eins : punkte) {
+      for (var zwei : andere) {
+        if (eins.isEmpty() || zwei.isEmpty()) {
+          return Wahrheit.UNBEKANNT;
+        }
+        long tage = Math.abs(ChronoUnit.DAYS.between(eins.get(), zwei.get()));
+        ergebnis = ergebnis.und(Wahrheit.von(erlaubt.contains((int) tage)));
+      }
+    }
+    return ergebnis;
+  }
+
+  private static Wahrheit monatserster(Instant zeitpunkt, Zeittabelle tabelle) {
+    var sommer = tabelle.sommerzeit(zeitpunkt);
+    if (sommer == Wahrheit.UNBEKANNT) {
+      return Wahrheit.UNBEKANNT;
+    }
+    var deutsch =
+        zeitpunkt.atOffset(ZoneOffset.ofHours(sommer == Wahrheit.WAHR ? 2 : 1)).toLocalDateTime();
+    return Wahrheit.von(
+        deutsch.getDayOfMonth() == 1 && deutsch.toLocalTime().equals(LocalTime.MIDNIGHT));
+  }
+
+  private static Wahrheit anzahlJe(Praedikat.AnzahlJe regel, Pruefstelle stelle) {
     var gegenstand = stelle.gegenstand();
     var bezug =
-        je.gruppe()
-            .flatMap(stelle.instanz()::naechste)
-            .filter(
-                instanz -> instanz.segmente().stream().anyMatch(v -> je.ziel().passt(v.segment())));
+        regel.gruppe().isEmpty()
+            ? Optional.of(stelle.instanz().wurzel())
+            : stelle
+                .instanz()
+                .naechste(regel.gruppe().get())
+                .filter(instanz ->
+                    regel
+                        .ausloeser()
+                        .map(muster -> muster.passt(instanz.ausloeser().segment()))
+                        .orElse(true));
     if (gegenstand.isEmpty() || bezug.isEmpty()) {
       return Wahrheit.UNBEKANNT;
     }
-    long anzahl =
-        switch (gegenstand.get()) {
-          case Gruppendefinition gruppe ->
-              bezug
-                  .get()
-                  .mitNachfahren()
-                  .filter(instanz -> instanz.definition().equals(gruppe))
-                  .count();
-          case Segmentdefinition segment ->
-              bezug
-                  .get()
-                  .alleSegmente()
-                  .filter(vorkommen -> vorkommen.definition().equals(segment))
-                  .count();
-        };
-    return Wahrheit.von(anzahl == 1);
+    long anzahl = vorkommen(gegenstand.get(), bezug.get());
+    return Wahrheit.von(regel.hoechstens() ? anzahl <= regel.anzahl() : anzahl == regel.anzahl());
+  }
+
+  private static Wahrheit jeWertGenauEinmal(Wertpfad quelle, Pruefstelle stelle) {
+    var gegenstand = stelle.gegenstand();
+    if (gegenstand.isEmpty()) {
+      return Wahrheit.UNBEKANNT;
+    }
+    var vorgang = stelle.instanz().vorgang(stelle.baum().struktur());
+    return Wahrheit.von(
+        quelle.werte(vorgang).distinct().count() == vorkommen(gegenstand.get(), vorgang));
+  }
+
+  private static long vorkommen(Strukturelement gegenstand, Gruppeninstanz bezug) {
+    return switch (gegenstand) {
+      case Gruppendefinition gruppe ->
+          bezug.mitNachfahren().filter(instanz -> instanz.definition().equals(gruppe)).count();
+      case Segmentdefinition segment ->
+          bezug.alleSegmente().filter(vorkommen -> vorkommen.definition().equals(segment)).count();
+    };
   }
 
   private static Wahrheit format(Formatregel regel, String wert) {
     return switch (regel) {
+      case Formatregel.Zahl() -> Wahrheit.von(zahl(wert).isPresent());
       case Formatregel.Zahlbereich(var operator, var grenze) ->
           zahl(wert)
               .map(zahl -> Wahrheit.von(operator.gilt(zahl.compareTo(grenze))))
               .orElse(Wahrheit.FALSCH);
+      case Formatregel.Ganzzahl(long mindestens) ->
+          Wahrheit.von(
+              wert.matches("-?[0-9]+")
+                  && new BigDecimal(wert).compareTo(BigDecimal.valueOf(mindestens)) >= 0);
       case Formatregel.Nachkommastellen(int hoechstens) ->
           zahl(wert)
               .map(_ -> Wahrheit.von(nachkommastellen(wert) <= hoechstens))
@@ -320,15 +461,18 @@ public final class Auswerter {
     return komma < 0 ? 0 : wert.length() - komma - 1;
   }
 
-  private static boolean kennung(Praedikat.Kennungsart art, String wert) {
+  private static Wahrheit kennung(Praedikat.Kennungsart art, String wert) {
     try {
       switch (art) {
         case MARKTLOKATION -> new MaloId(wert);
         case MESSLOKATION -> new MeloId(wert);
+        case NETZLOKATION -> new NeloId(wert);
+        case TECHNISCHE_RESSOURCE -> new TrId(wert);
+        case STEUERBARE_RESSOURCE -> new SrId(wert);
       }
-      return true;
+      return Wahrheit.WAHR;
     } catch (IllegalArgumentException e) {
-      return false;
+      return Wahrheit.FALSCH;
     }
   }
 
@@ -337,6 +481,17 @@ public final class Auswerter {
       return Optional.empty();
     }
     return Optional.of(new BigDecimal(wert.replace(',', '.')));
+  }
+
+  private static Optional<LocalDate> datum(String wert) {
+    if (wert.length() < 8) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(LocalDate.parse(wert.substring(0, 8), DATUM));
+    } catch (DateTimeException e) {
+      return Optional.empty();
+    }
   }
 
   private static Optional<Instant> zeitpunkt(String wert) {
