@@ -72,12 +72,12 @@ Spring Modulith prüft die Modulgrenzen in einem Test, ArchUnit die Schichten in
 
 | Ebene | Tests |
 | --- | --- |
-| Unit und Property (EDIFACT 368, Werktagskalender 118, Testdaten 8, App 8) | 502 |
+| Unit und Property (EDIFACT 429, Werktagskalender 118, Testdaten 449, App 547, Simulator 2) | 1 545 |
 | Speicher (EDIFACT mit 32 MiB Heap) | 2 |
-| Architektur (Spring Modulith, ArchUnit) | 42 |
-| Integration (Testcontainers, Spring-Kontext) | 27 |
+| Architektur (Spring Modulith, ArchUnit) | 46 |
+| Integration (Testcontainers, Spring-Kontext) | 79 |
 
-Zusammen 573 Tests.
+Zusammen 1 672 Tests. Mutationstests mit PIT: Prüfung 88 %, EDIFACT 96 % getötete Mutanten, die CI verlangt mindestens 80 %.
 
 ## Grenzen
 
