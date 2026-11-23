@@ -88,6 +88,11 @@ class NachrichtVersendenTest {
           }
 
           @Override
+          public int paralleleLesungen() {
+            return 4;
+          }
+
+          @Override
           public LeseGrenzen lesegrenzen() {
             return LeseGrenzen.STANDARD;
           }

@@ -449,4 +449,59 @@ class SegmentLeserTest {
     assertThat(fehler).as("Syntaxfehler für %s", text).isNotNull();
     return fehler;
   }
+
+  @Test
+  void unterbrochenerThreadBrichtVorDemNaechstenSegmentAb() {
+    var leser = new SegmentLeser(new ByteArrayInputStream("UNH+1'BGM+E01'".getBytes(ISO_8859_1)));
+    leser.next();
+
+    Thread.currentThread().interrupt();
+    try {
+      var fehler = catchThrowableOfType(EdifactLesefehler.class, leser::next);
+
+      assertThat(fehler).hasMessageContaining("abgebrochen");
+      assertThat(fehler.byteOffset()).isEqualTo(6);
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
+  @Test
+  void unterbrechungMittenImSegmentGreiftBeimNachfuellen() {
+    var text = "UNH+1+UTILMD:D:11A:UN:S2.2'".getBytes(ISO_8859_1);
+    var tropfen =
+        new InputStream() {
+          private int gelesen;
+
+          @Override
+          public int read() {
+            if (gelesen == text.length) {
+              return -1;
+            }
+            if (gelesen == 14) {
+              Thread.currentThread().interrupt();
+            }
+            return text[gelesen++] & 0xFF;
+          }
+
+          @Override
+          public int read(byte[] ziel, int versatz, int laenge) {
+            int zeichen = read();
+            if (zeichen < 0) {
+              return -1;
+            }
+            ziel[versatz] = (byte) zeichen;
+            return 1;
+          }
+        };
+
+    try {
+      var fehler =
+          catchThrowableOfType(EdifactLesefehler.class, () -> new SegmentLeser(tropfen).next());
+
+      assertThat(fehler.byteOffset()).isEqualTo(15);
+    } finally {
+      Thread.interrupted();
+    }
+  }
 }

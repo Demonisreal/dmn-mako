@@ -60,26 +60,49 @@ class NeuzustellungIT {
     var kennung = UUID.randomUUID();
     AUFRUFE.set(0);
     transaktion.executeWithoutResult(status -> ereignisse.publishEvent(new Stoerung(kennung)));
-    await().atMost(Duration.ofSeconds(10)).until(() -> "FAILED".equals(status(kennung)));
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> AUFRUFE.get() == 1 && "FAILED".equals(status(kennung)));
 
-    for (int versuch = 2; versuch <= 3; versuch++) {
-      int erwartet = versuch;
-      neuzustellung.zustellen();
-      await()
-          .atMost(Duration.ofSeconds(10))
-          .until(() -> AUFRUFE.get() == erwartet && !"RESUBMITTED".equals(status(kennung)));
-    }
+    neuzustellung.zustellen();
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> AUFRUFE.get() == 2 && "FAILED".equals(status(kennung)));
 
-    assertThat(status(kennung)).isEmpty();
-    assertThat(messwerte.find("mako.ereignisse.aufgegeben").counters())
-        .singleElement()
-        .satisfies(zaehler -> {
-          assertThat(zaehler.getId().getTag("listener")).isEqualTo("Stoerempfaenger.empfangen");
-          assertThat(zaehler.count()).isEqualTo(1);
+    neuzustellung.zustellen();
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> AUFRUFE.get() == 3 && status(kennung).isEmpty());
+
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() -> {
+          assertThat(
+                  jdbc.sql(
+                          """
+                          select listener, ereignistyp, ereignis, versuche
+                          from ereignisse.aufgegeben
+                          """)
+                      .query()
+                      .listOfRows())
+              .singleElement()
+              .satisfies(zeile -> {
+                assertThat((String) zeile.get("listener")).contains("Stoerempfaenger.empfangen");
+                assertThat((String) zeile.get("ereignistyp")).endsWith("Stoerung");
+                assertThat((String) zeile.get("ereignis")).contains(kennung.toString());
+                assertThat(zeile.get("versuche")).isEqualTo(3);
+              });
+          assertThat(messwerte.find("mako.ereignisse.aufgegeben").counters())
+              .singleElement()
+              .satisfies(zaehler -> {
+                assertThat(zaehler.getId().getTag("listener"))
+                    .isEqualTo("Stoerempfaenger.empfangen");
+                assertThat(zaehler.count()).isEqualTo(1);
+              });
+          assertThat(ausgabe)
+              .contains("nach 3 Zustellversuchen aufgegeben")
+              .doesNotContain(kennung.toString());
         });
-    assertThat(ausgabe)
-        .contains("nach 3 Zustellversuchen aufgegeben")
-        .doesNotContain(kennung.toString());
     neuzustellung.zustellen();
     await().during(Duration.ofSeconds(1)).until(() -> AUFRUFE.get() == 3);
   }
