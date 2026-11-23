@@ -13,6 +13,11 @@
   <artifactId>mako-app</artifactId>
   <name>mako-app</name>
 
+  <properties>
+    <it.ausgeschlossen>last</it.ausgeschlossen>
+    <it.gruppen></it.gruppen>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>de.dmnsoftware.mako</groupId>
@@ -129,6 +134,14 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <excludedGroups>${it.ausgeschlossen}</excludedGroups>
+          <groups>${it.gruppen}</groups>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 
@@ -138,6 +151,8 @@
       <properties>
         <pit.klassen>de.dmnsoftware.mako.pruefung.*</pit.klassen>
         <pit.klassen2>de.dmnsoftware.mako.pruefung.*</pit.klassen2>
+        <pit.pruefung.aus>false</pit.pruefung.aus>
+        <pit.messwerte.aus>false</pit.messwerte.aus>
       </properties>
       <dependencies>
         <dependency>
@@ -159,6 +174,7 @@
                   <goal>mutationCoverage</goal>
                 </goals>
                 <configuration>
+                  <skip>${pit.pruefung.aus}</skip>
                   <targetClasses>
                     <param>${pit.klassen}</param>
                     <param>${pit.klassen2}</param>
@@ -180,7 +196,49 @@
                   <reportsDirectory>${project.build.directory}/pit-reports/pruefung</reportsDirectory>
                 </configuration>
               </execution>
+              <execution>
+                <id>messwerte</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <skip>${pit.messwerte.aus}</skip>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.messwerte.*</param>
+                  </targetClasses>
+                  <excludedClasses>
+                    <param>de.dmnsoftware.mako.messwerte.internal.adapter.*</param>
+                  </excludedClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.messwerte.*Test</param>
+                  </targetTests>
+                  <excludedGroups>
+                    <param>last</param>
+                  </excludedGroups>
+                  <threads>2</threads>
+                  <reportsDirectory>${project.build.directory}/pit-reports/messwerte</reportsDirectory>
+                </configuration>
+              </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>last</id>
+      <properties>
+        <it.ausgeschlossen></it.ausgeschlossen>
+        <it.gruppen>last</it.gruppen>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration>
+              <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} --enable-native-access=ALL-UNNAMED -Xmx1536m</argLine>
+            </configuration>
           </plugin>
         </plugins>
       </build>

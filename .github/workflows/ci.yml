@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      werte:
+        description: Anzahl der Werte für den Lasttest
+        type: string
+        default: "100000"
 
 permissions:
   contents: read
@@ -55,24 +60,40 @@ jobs:
             modul: mako-edifact
             abhaengige: ""
             edifact_aus: "false"
+            pruefung_aus: "false"
+            messwerte_aus: "false"
             klassen: de.dmnsoftware.mako.pruefung.*
             klassen2: de.dmnsoftware.mako.pruefung.*
           - teil: pruefung-adapter
             modul: mako-app
             abhaengige: -am
             edifact_aus: "true"
+            pruefung_aus: "false"
+            messwerte_aus: "true"
             klassen: de.dmnsoftware.mako.pruefung.internal.adapter.*
             klassen2: de.dmnsoftware.mako.pruefung.internal.adapter.*
           - teil: pruefung-domain
             modul: mako-app
             abhaengige: -am
             edifact_aus: "true"
+            pruefung_aus: "false"
+            messwerte_aus: "true"
             klassen: de.dmnsoftware.mako.pruefung.internal.domain.*
             klassen2: de.dmnsoftware.mako.pruefung.internal.application.*
+          - teil: messwerte
+            modul: mako-app
+            abhaengige: -am
+            edifact_aus: "true"
+            pruefung_aus: "true"
+            messwerte_aus: "false"
+            klassen: de.dmnsoftware.mako.pruefung.*
+            klassen2: de.dmnsoftware.mako.pruefung.*
     env:
       PIT_MODUL: ${{ matrix.modul }}
       PIT_ABHAENGIGE: ${{ matrix.abhaengige }}
       PIT_EDIFACT_AUS: ${{ matrix.edifact_aus }}
+      PIT_PRUEFUNG_AUS: ${{ matrix.pruefung_aus }}
+      PIT_MESSWERTE_AUS: ${{ matrix.messwerte_aus }}
       PIT_KLASSEN: ${{ matrix.klassen }}
       PIT_KLASSEN2: ${{ matrix.klassen2 }}
     steps:
@@ -85,12 +106,36 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Mutationstests
-        run: ./mvnw -B -Ppit -pl "$PIT_MODUL" $PIT_ABHAENGIGE verify -DskipITs "-Dpit.edifact.aus=$PIT_EDIFACT_AUS" "-Dpit.klassen=$PIT_KLASSEN" "-Dpit.klassen2=$PIT_KLASSEN2"
+        run: ./mvnw -B -Ppit -pl "$PIT_MODUL" $PIT_ABHAENGIGE verify -DskipITs "-Dpit.edifact.aus=$PIT_EDIFACT_AUS" "-Dpit.pruefung.aus=$PIT_PRUEFUNG_AUS" "-Dpit.messwerte.aus=$PIT_MESSWERTE_AUS" "-Dpit.klassen=$PIT_KLASSEN" "-Dpit.klassen2=$PIT_KLASSEN2"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pit-reports-${{ matrix.teil }}
           path: ${{ matrix.modul }}/target/pit-reports/
+          if-no-files-found: warn
+
+  last:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LAST_WERTE: ${{ inputs.werte }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Lasttest
+        run: ./mvnw -B -Plast -pl mako-app -am verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=MesswerteLastIT -Dit.failIfNoSpecifiedTests=false "-Dmako.last.werte=$LAST_WERTE"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: last
+          path: mako-app/target/last/
           if-no-files-found: warn
 
   images:
