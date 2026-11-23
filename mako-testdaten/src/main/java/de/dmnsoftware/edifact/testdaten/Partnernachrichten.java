@@ -8,8 +8,10 @@ import de.dmnsoftware.edifact.kennung.MeloId;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.syntax.Datenelement;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,11 +73,15 @@ public final class Partnernachrichten {
         implements Ablehnung {}
   }
 
-  private final Instant jetzt;
+  private final Clock uhr;
   private int laufnummer;
 
   public Partnernachrichten(Instant jetzt) {
-    this.jetzt = jetzt.truncatedTo(ChronoUnit.MINUTES);
+    this(Clock.fixed(jetzt, ZoneOffset.UTC));
+  }
+
+  public Partnernachrichten(Clock uhr) {
+    this.uhr = uhr;
   }
 
   public Rohnachricht anmeldebestaetigung(
@@ -174,7 +180,7 @@ public final class Partnernachrichten {
     var bau =
         new Segmentbau()
             .segment("BGM+7+" + naechste("D") + "+9")
-            .dtm("137", jetzt)
+            .dtm("137", jetzt())
             .segment("RFF+Z13:13017")
             .nad("MS", messstellenbetreiber)
             .nad("MR", lieferant)
@@ -193,7 +199,7 @@ public final class Partnernachrichten {
   private Segmentbau vorgang(String kategorie, Vorgangskopf kopf) {
     return new Segmentbau()
         .segment("BGM", Datenelement.of(kategorie), Datenelement.of(kopf.vorgangsnummer()))
-        .dtm("137", jetzt)
+        .dtm("137", jetzt())
         .nad("MS", kopf.absender())
         .nad("MR", kopf.empfaenger())
         .segment("IDE", Datenelement.of("24"), Datenelement.of(kopf.vorgangsnummer()));
@@ -213,7 +219,11 @@ public final class Partnernachrichten {
         new Nachrichtenkopf(naechste("N"), Nachrichtenkennung.UTILMD), bau.segmente());
   }
 
-  private String naechste(String praefix) {
+  private Instant jetzt() {
+    return uhr.instant().truncatedTo(ChronoUnit.MINUTES);
+  }
+
+  private synchronized String naechste(String praefix) {
     return praefix + ++laufnummer;
   }
 }
