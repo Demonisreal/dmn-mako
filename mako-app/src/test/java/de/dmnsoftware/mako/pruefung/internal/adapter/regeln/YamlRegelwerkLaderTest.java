@@ -3,7 +3,10 @@ package de.dmnsoftware.mako.pruefung.internal.adapter.regeln;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitreihenregel;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -19,6 +22,7 @@ class YamlRegelwerkLaderTest {
   private static final String PID = "UTILMD/55078.yaml";
   private static final String ZEIT = "gemeinsam/zeit.yaml";
   private static final String INTERVALLE = "gemeinsam/zeitintervalle.yaml";
+  private static final String ZEITREIHEN = "gemeinsam/zeitreihen.yaml";
 
   @TempDir Path wurzel;
 
@@ -243,7 +247,29 @@ class YamlRegelwerkLaderTest {
                 kopie.ersetze(
                     INTERVALLE, "{art: diese, sg: \"SG10\"}", "{art: diese, sg: \"SG9\"}"),
             "gemeinsam/zeitintervalle.yaml: paare[2].bereich: Bereich passt nicht zur Gruppe des"
-                + " Beginns"));
+                + " Beginns"),
+        fall(
+            "Zeitreihe mit falscher Verstoßart",
+            kopie ->
+                kopie.ersetze(ZEITREIHEN, "verstoss: ZEITREIHE_UNVOLLSTAENDIG", "verstoss: FORMAT"),
+            "gemeinsam/zeitreihen.yaml: fehler.verstoss: erwartet ZEITREIHE_UNVOLLSTAENDIG"),
+        fall(
+            "Zeitreihe mit unbekannter Regel",
+            kopie -> kopie.ersetze(ZEITREIHEN, "im_zeitraum]", "im_takt]"),
+            "gemeinsam/zeitreihen.yaml: pruefungen[0].regeln[3]: unbekannte Regel im_takt"),
+        fall(
+            "Zeitreihe mit Raster ohne ISO-Dauer",
+            kopie -> kopie.ersetze(ZEITREIHEN, "raster: \"PT15M\"", "raster: \"15 min\""),
+            "gemeinsam/zeitreihen.yaml: pruefungen[0].raster: keine ISO-Dauer"),
+        fall(
+            "Zeitreihe je Gruppe ohne Gruppenname",
+            kopie -> kopie.ersetze(ZEITREIHEN, "je: \"SG9\"", "je: \"LIN\""),
+            "gemeinsam/zeitreihen.yaml: pruefungen[0].werte.je: keine Segmentgruppe"),
+        fall(
+            "Zeitreihe mit Werten ohne Segmentgruppe",
+            kopie -> kopie.ersetze(ZEITREIHEN, "beginn: \"SG10/DTM+163\"", "beginn: \"DTM+163\""),
+            "gemeinsam/zeitreihen.yaml: pruefungen[0]: Zeitraum und Werte brauchen eine"
+                + " Segmentgruppe"));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -260,6 +286,23 @@ class YamlRegelwerkLaderTest {
     var regelwerk = Regelkopie.von(wurzel, "2026-10-01").lade();
 
     assertThat(regelwerk.versionen()).singleElement();
+  }
+
+  @Test
+  void zeitreihenGeltenNurFuerDieMscons() {
+    var version = Regelkopie.von(wurzel, "2026-10-01").lade().versionen().getFirst();
+
+    assertThat(version.regeln("UTILMD").orElseThrow().zeitreihen()).isEmpty();
+    assertThat(version.regeln("MSCONS").orElseThrow().zeitreihen())
+        .singleElement()
+        .satisfies(zeitreihe -> {
+          assertThat(zeitreihe.pids())
+              .containsExactlyInAnyOrder(
+                  new Pruefidentifikator(13018), new Pruefidentifikator(13025));
+          assertThat(zeitreihe.raster()).isEqualTo(Duration.ofMinutes(15));
+          assertThat(zeitreihe.je()).isEqualTo("SG9");
+          assertThat(zeitreihe.regeln()).containsExactly(Zeitreihenregel.Regel.values());
+        });
   }
 
   @Test

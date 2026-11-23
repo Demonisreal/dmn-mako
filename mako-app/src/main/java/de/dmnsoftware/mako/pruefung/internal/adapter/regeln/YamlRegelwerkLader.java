@@ -17,6 +17,7 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wertpfad;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wirkung;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitintervall;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitreihenregel;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeittabelle;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
@@ -34,6 +35,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -70,6 +72,13 @@ public final class YamlRegelwerkLader {
   private static final Pattern TAG_UND_ZEIT =
       Pattern.compile("([0-9]{2})\\.([0-9]{2})\\. ([0-9]{2}):([0-9]{2})");
   private static final Pattern PID_DATEI = Pattern.compile("(UTILMD|MSCONS)/[0-9]{5}\\.yaml");
+  private static final Pattern GRUPPE = Pattern.compile("SG[0-9]{1,2}");
+  private static final Map<String, Zeitreihenregel.Regel> ZEITREIHENREGELN =
+      Map.of(
+          "lueckenlos", Zeitreihenregel.Regel.LUECKENLOS,
+          "ohne_ueberschneidung", Zeitreihenregel.Regel.OHNE_UEBERSCHNEIDUNG,
+          "im_raster", Zeitreihenregel.Regel.IM_RASTER,
+          "im_zeitraum", Zeitreihenregel.Regel.IM_ZEITRAUM);
 
   private final ResourcePatternResolver resolver;
   private final LoadSettings grenzen;
@@ -131,6 +140,7 @@ public final class YamlRegelwerkLader {
         gemeinsam,
         zeitbausteine);
     var intervalle = pflichtdatei(baeume, anzeige, "gemeinsam/zeitintervalle.yaml");
+    var zeitreihen = pflichtdatei(baeume, anzeige, "gemeinsam/zeitreihen.yaml");
     for (var relativ : baeume.keySet()) {
       var typ = relativ.contains("/") ? relativ.substring(0, relativ.indexOf('/')) : "";
       if ((MIT_SCHABLONEN.contains(typ) || NUR_STRUKTUR.contains(typ))
@@ -198,7 +208,8 @@ public final class YamlRegelwerkLader {
               katalog,
               bedingungen,
               schablonen,
-              zeitintervalle(intervalle, typ)));
+              zeitintervalle(intervalle, typ),
+              zeitreihen(zeitreihen, typ)));
     }
     for (var typ : NUR_STRUKTUR) {
       if (!baeume.containsKey(typ + "/struktur.yaml")) {
@@ -213,6 +224,7 @@ public final class YamlRegelwerkLader {
               new Bedingungskatalog(Map.of(), Map.of(), Map.of()),
               Map.of(),
               Map.of(),
+              List.of(),
               List.of()));
     }
     contrlcodes(pflichtdatei(baeume, anzeige, "fehler/contrl.yaml"));
@@ -333,6 +345,57 @@ public final class YamlRegelwerkLader {
       }
     }
     return intervalle;
+  }
+
+  private static List<Zeitreihenregel> zeitreihen(Yamlknoten datei, String typ) {
+    var fehler = datei.pflicht("fehler");
+    if (!fehler.text("verstoss").equals(Verstossart.ZEITREIHE_UNVOLLSTAENDIG.name())) {
+      throw fehler.kind("verstoss").fehler("erwartet " + Verstossart.ZEITREIHE_UNVOLLSTAENDIG);
+    }
+    List<Zeitreihenregel> zeitreihen = new ArrayList<>();
+    for (var pruefung : datei.liste("pruefungen")) {
+      if (!pruefung.text("nachricht").equals(typ)) {
+        continue;
+      }
+      var werte = pruefung.pflicht("werte");
+      var je = werte.text("je");
+      if (!GRUPPE.matcher(je).matches()) {
+        throw werte.kind("je").fehler("keine Segmentgruppe");
+      }
+      Set<Pruefidentifikator> pids = new HashSet<>();
+      for (var pid : pruefung.liste("pids")) {
+        pids.add(Pruefidentifikator.aus(pid.text()));
+      }
+      List<Zeitreihenregel.Regel> regeln = new ArrayList<>();
+      for (var regel : pruefung.liste("regeln")) {
+        regeln.add(
+            Optional.ofNullable(ZEITREIHENREGELN.get(regel.text()))
+                .orElseThrow(() -> regel.fehler("unbekannte Regel " + regel.text())));
+      }
+      var zeitraum = pruefung.pflicht("zeitraum");
+      Duration raster;
+      try {
+        raster = Duration.parse(pruefung.text("raster"));
+      } catch (DateTimeParseException e) {
+        throw pruefung.kind("raster").fehler("keine ISO-Dauer", e);
+      }
+      try {
+        zeitreihen.add(
+            new Zeitreihenregel(
+                pids,
+                raster,
+                intervallpfad(zeitraum.pflicht("beginn")),
+                intervallpfad(zeitraum.pflicht("ende")),
+                intervallpfad(werte.pflicht("beginn")),
+                intervallpfad(werte.pflicht("ende")),
+                je,
+                regeln,
+                pruefung.text("q")));
+      } catch (IllegalArgumentException e) {
+        throw pruefung.fehler(e.getMessage(), e);
+      }
+    }
+    return zeitreihen;
   }
 
   private static Wertpfad intervallpfad(Yamlknoten knoten) {

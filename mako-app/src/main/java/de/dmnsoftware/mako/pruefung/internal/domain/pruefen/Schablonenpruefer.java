@@ -83,6 +83,7 @@ public final class Schablonenpruefer {
     lauf.instanz(beginn);
     if (geschaeftsvorfall > 0) {
       lauf.zeitintervalle(beginn);
+      lauf.zeitreihen(beginn);
     }
     return new Pruefbefund(lauf.verstoesse, List.copyOf(lauf.offen.values()));
   }
@@ -140,6 +141,23 @@ public final class Schablonenpruefer {
                         verletzung.beginn().segment().alsText(trennzeichen),
                         Optional.of(verletzung.ende().segment().alsText(trennzeichen))),
                     intervall.fundstelle()));
+      }
+    }
+
+    void zeitreihen(Gruppeninstanz vorfall) {
+      for (var zeitreihe : regeln.zeitreihen()) {
+        if (!zeitreihe.pids().contains(schablone.pid())) {
+          continue;
+        }
+        zeitreihe
+            .verletzt(vorfall)
+            .forEach(verletzung ->
+                melde(
+                    Verstossart.ZEITREIHE_UNVOLLSTAENDIG,
+                    new Fehlerort(
+                        verletzung.ort().segment().alsText(trennzeichen),
+                        Optional.of(verletzung.detail())),
+                    zeitreihe.fundstelle()));
       }
     }
 

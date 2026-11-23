@@ -484,6 +484,29 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void lastgangMitLueckeErgibt313MitZ30UndDemOrtImFreitext() {
+    eingang(
+        text(13018)
+            .replace(
+                "DTM+164:202609302215?+00:303'\nLIN+1'", "DTM+164:202609302230?+00:303'\nLIN+1'"));
+
+    assertThat(einzige(antworten()).aperaks())
+        .singleElement()
+        .satisfies(aperak -> {
+          assertThat(aperak.dokumentenname()).isEqualTo("313");
+          assertThat(aperak.anwendungsfehler())
+              .singleElement()
+              .satisfies(fehler -> {
+                assertThat(fehler.fehlercode()).isEqualTo("Z30");
+                assertThat(fehler.information())
+                    .containsExactly(
+                        "LIN+1'", "Lücke 2026-09-30T22:15:00Z bis 2026-09-30T22:30:00Z");
+                assertThat(fehler.fehlerort()).isEmpty();
+              });
+        });
+  }
+
+  @Test
   void msconsMitFehlerInDerDrittenNachrichtErgibt313Und312() {
     eingang(mscons(text(13017).replace("DTM+7:202609302200?+00:303'\n", "")));
 

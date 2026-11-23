@@ -5,6 +5,7 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingung;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.BedingungsId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungskatalog;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitintervall;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitreihenregel;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Migstruktur;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
@@ -18,12 +19,14 @@ public record Nachrichtenregeln(
     Bedingungskatalog katalog,
     Map<BedingungsId, Bedingung> bedingungen,
     Map<Pruefidentifikator, Pruefschablone> schablonen,
-    List<Zeitintervall> zeitintervalle) {
+    List<Zeitintervall> zeitintervalle,
+    List<Zeitreihenregel> zeitreihen) {
 
   public Nachrichtenregeln {
     bedingungen = Map.copyOf(bedingungen);
     schablonen = Map.copyOf(schablonen);
     zeitintervalle = List.copyOf(zeitintervalle);
+    zeitreihen = List.copyOf(zeitreihen);
   }
 
   public Optional<Pruefschablone> schablone(Pruefidentifikator pid) {

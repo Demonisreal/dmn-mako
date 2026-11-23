@@ -128,6 +128,7 @@ class InterchangePruefenTest {
                 assertThat(fehler.fehlercode()).isEqualTo("Z29");
                 assertThat(fehler.vorgangsnummer()).contains("V55078");
                 assertThat(fehler.fehlerort()).containsExactly("Beginn zum");
+                assertThat(fehler.information()).isEmpty();
               });
         });
     assertThat(einziges(PruefungFehlgeschlagen.GeschaeftsvorfallAbgelehnt.class).fehlercodes())
@@ -379,6 +380,42 @@ class InterchangePruefenTest {
 
     assertThat(alle(AntwortdateiZumVersand.class)).hasSize(1);
     assertThat(ergebnisse.ergebnisse).hasSize(2);
+  }
+
+  @Test
+  void lueckeImLastgangTraegtIhrenOrtImFreitext() {
+    pruefe(
+        gelesen(
+            text(13018)
+                .replace(
+                    "DTM+164:202609302215?+00:303'\nLIN+1'",
+                    "DTM+164:202609302230?+00:303'\nLIN+1'")));
+
+    assertThat(einziges(AntwortdateiZumVersand.class).aperaks().getFirst().anwendungsfehler())
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z30");
+          assertThat(fehler.information())
+              .containsExactly("LIN+1'", "Lücke 2026-09-30T22:15:00Z bis 2026-09-30T22:30:00Z");
+          assertThat(fehler.fehlerort()).isEmpty();
+        });
+  }
+
+  @Test
+  void negativesIntervallTraegtSeinePaarungImFreitext() {
+    pruefe(
+        gelesen(
+            text(13018)
+                .replace(
+                    "QTY+220:1.5'\nDTM+163:202609302200?+00:303'\nDTM+164:202609302215?+00:303'",
+                    "QTY+220:1.5'\nDTM+163:202609302200?+00:303'\nDTM+164:202609302200?+00:303'")));
+
+    assertThat(einziges(AntwortdateiZumVersand.class).aperaks().getFirst().anwendungsfehler())
+        .filteredOn(fehler -> fehler.fehlercode().equals("Z34"))
+        .singleElement()
+        .satisfies(fehler ->
+            assertThat(fehler.information())
+                .containsExactly("DTM+163:202609302200?+00:303'", "DTM+164:202609302200?+00:303'"));
   }
 
   @Test

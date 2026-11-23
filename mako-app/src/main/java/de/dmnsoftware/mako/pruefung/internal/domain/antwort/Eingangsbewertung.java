@@ -551,6 +551,7 @@ public final class Eingangsbewertung {
       Verstoss verstoss) {
     var information =
         verstoss.art() == Verstossart.ZEITINTERVALL_NEGATIV
+                || verstoss.art() == Verstossart.ZEITREIHE_UNVOLLSTAENDIG
             ? verstoss.ort().teile()
             : List.<String>of();
     return new Aperakbau.Fehler(
