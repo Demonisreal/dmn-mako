@@ -1,7 +1,6 @@
 package de.dmnsoftware.mako.plattform;
 
 import java.util.List;
-import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.BeanRegistrar;
 import org.springframework.beans.factory.BeanRegistry;
@@ -25,9 +24,7 @@ class FlywayConfig {
       for (String schema : SCHEMAS) {
         String flywayName = schema + "Flyway";
         registry.registerBean(
-            flywayName,
-            Flyway.class,
-            spec -> spec.supplier(context -> fuerSchema(context.bean(DataSource.class), schema)));
+            flywayName, Flyway.class, spec -> spec.supplier(context -> fuerSchema(env, schema)));
         registry.registerBean(
             flywayName + "Initializer",
             FlywayMigrationInitializer.class,
@@ -37,12 +34,15 @@ class FlywayConfig {
       }
     }
 
-    private static Flyway fuerSchema(DataSource dataSource, String schema) {
+    private static Flyway fuerSchema(Environment env, String schema) {
       return Flyway.configure()
-          .dataSource(dataSource)
+          .dataSource(
+              env.getRequiredProperty("spring.datasource.url"),
+              env.getRequiredProperty("mako.flyway.user"),
+              env.getRequiredProperty("mako.flyway.password"))
           .schemas(schema)
           .createSchemas(true)
-          .locations("classpath:db/migration/" + schema)
+          .locations("classpath:db/migration/" + schema, "classpath:db/callback")
           .load();
     }
   }

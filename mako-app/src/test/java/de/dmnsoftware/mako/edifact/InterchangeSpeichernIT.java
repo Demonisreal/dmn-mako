@@ -18,7 +18,6 @@ import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,18 +43,16 @@ class InterchangeSpeichernIT {
 
   private final DateiAnnehmen annehmen;
   private final JdbcClient jdbc;
-  private final DataSource quelle;
 
   @Autowired
-  InterchangeSpeichernIT(DateiAnnehmen annehmen, JdbcClient jdbc, DataSource quelle) {
+  InterchangeSpeichernIT(DateiAnnehmen annehmen, JdbcClient jdbc) {
     this.annehmen = annehmen;
     this.jdbc = jdbc;
-    this.quelle = quelle;
   }
 
   @AfterEach
   void offenePublikationNichtWeitergeben() {
-    TestUmgebung.leeren(quelle);
+    TestUmgebung.leeren();
   }
 
   @Test
