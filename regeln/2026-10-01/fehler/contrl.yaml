@@ -1,0 +1,281 @@
+"quelle":
+  "dokument": "CONTRL MIG 2.0b (Konsultationsfassung, 01.10.2021), Segmente UCI, UCM, UCS, UCD; CONTRL AHB 1.0 Kap. 2.1 bis 2.4"
+  "hinweis": "q = PDF-Seite:Zeile im pdftotext -layout. Erlaubte DE0085-Codes je Ebene sind die Codelisten der MIG; die Zuordnung Befund zu Code ist teils Lesart und so markiert."
+"strom":
+  "de0083": 4
+  "hinweis": "In der Sparte Strom wird CONTRL nur als Syntaxfehlermeldung gesendet (UCI DE0083 = 4); Empfangsbestätigung (7) nur Gas."
+  "quelle_ahb": "AHB-C Kap. 1.2 Seite 6 und Kap. 2.4 Seite 20"
+"erlaubte_codes":
+  "UCI": [2, 7, 12, 13, 16, 20, 21, 23, 25, 26, 28, 29, 32]
+  "UCM": [12, 13, 16, 21, 22, 26, 28, 29, 39]
+  "UCS": [13, 15, 16, 22, 35, 36]
+  "UCD": [12, 13, 16, 19, 21, 22, 37, 38, 39, 40]
+  "q":
+    "UCI": "5:170"
+    "UCM": "8:349"
+    "UCS": "11:486"
+    "UCD": "13:572"
+"pruefreihenfolge":
+  "text": "Von der höchsten zur tiefsten Ebene: erst UNA/UNB/UNZ (UCI), dann je Nachricht UNH/UNT (UCM), dann Segmente (UCS), dann Elemente (UCD). Ein Fehler auf einer Ebene beendet die Prüfung der tieferen Ebenen dieser Datei bzw. Nachricht."
+  "quelle_ahb": "AHB-C Kap. 2.2.2, Seite 15 f."
+"keine_contrl":
+- "befund": "UNB 0004, 0010 oder 0020 fehlt oder ist ungültig"
+  "quelle_ahb": "AHB-C Kap. 2.2.2.1, Seite 16"
+  "folge": "Datei wird nicht verarbeitet, Meldung auf anderem Weg"
+- "befund": "Eingang ist selbst eine CONTRL"
+  "quelle_ahb": "AHB-C Kap. 2.2.2.2, Seite 16"
+  "folge": "Weder CONTRL noch andere EDIFACT-Nachricht als Antwort"
+"befunde":
+- "befund": "Syntaxversion oder -ebene im UNB nicht unterstützt (nicht UNOC:3)"
+  "ebene": "UCI"
+  "de0085": 2
+  "bedeutung": "Die Datei verwendet eine Syntaxversion oder Zeichensatzebene, die der Empfänger nicht verarbeitet."
+  "q": "5:170"
+  "lesart": false
+- "befund": "UNB-Empfänger ist keine MP-ID des Mandanten"
+  "ebene": "UCI"
+  "de0085": 7
+  "bedeutung": "Die Empfänger-MP-ID der Datei gehört nicht dem tatsächlichen Empfänger."
+  "q": "5:173"
+  "lesart": false
+  "quelle_ahb": "AHB-C Kap. 2.1 Seite 12 (falscher Empfänger)"
+- "befund": "Pflichtelement im UNB (nicht 0004/0010/0020) fehlt"
+  "ebene": "UCI"
+  "de0085": 13
+  "bedeutung": "Ein Muss- oder Soll-Element im Kopfsegment der Datei fehlt."
+  "q": "5:182"
+  "lesart": true
+  "lesart_grund": "Aus der Codeliste und AHB-C Kap. 2 (Prüfung \"vorhanden\") abgeleitet, nicht für UNB einzeln beschrieben."
+- "befund": "Wert im UNB ungültig (Format oder Code)"
+  "ebene": "UCI"
+  "de0085": 12
+  "bedeutung": "Ein Element im UNB hat keinen zulässigen Wert."
+  "q": "5:177"
+  "lesart": true
+  "lesart_grund": "Abgeleitet aus der Codeliste, UNB-Elemente nicht einzeln aufgeführt."
+- "befund": "UNB hat zu viele Elemente"
+  "ebene": "UCI"
+  "de0085": 16
+  "bedeutung": "Das UNB enthält mehr Elemente oder Gruppenelemente als die Beschreibung erlaubt."
+  "q": "5:186"
+  "lesart": false
+- "befund": "Servicezeichen im UNA ungültig"
+  "ebene": "UCI"
+  "de0085": 20
+  "bedeutung": "Ein im UNA genanntes Zeichen kann nicht als Servicezeichen gelten."
+  "q": "5:190"
+  "lesart": false
+- "befund": "Ungültiges Zeichen im UNB/UNZ-Bereich"
+  "ebene": "UCI"
+  "de0085": 21
+  "bedeutung": "Ein Zeichen liegt außerhalb des im UNB angezeigten Zeichensatzes."
+  "q": "5:193"
+  "lesart": false
+- "befund": "Absender-MP-ID dem Empfänger unbekannt"
+  "ebene": "UCI"
+  "de0085": 23
+  "bedeutung": "Die Absender-MP-ID ist beim Empfänger nicht bekannt."
+  "q": "6:214"
+  "lesart": true
+  "lesart_grund": "Nur anwendbar, wenn eine Absenderliste geführt wird; derzeit nicht vorgesehen."
+- "befund": "Test-Kennzeichen kann nicht verarbeitet werden"
+  "ebene": "UCI"
+  "de0085": 25
+  "bedeutung": "UNB DE0035 verlangt Testverarbeitung, die der Empfänger nicht leistet."
+  "q": "6:218"
+  "lesart": false
+- "befund": "Gleiche Absender-Referenz (UNB 0004 und 0020), anderer Inhalt"
+  "ebene": "UCI"
+  "de0085": 26
+  "bedeutung": "Eine Datei mit derselben Datenaustauschreferenz des Absenders wurde schon empfangen."
+  "q": "6:222"
+  "lesart": true
+  "lesart_grund": "MIG nennt \"mögliches Duplikat einer früher empfangenen Datei\"; die Einengung auf \"anderer Inhalt\" folgt AHB-C Kap. 2.4.2 (Erneutes Einspielen darf kein Code 26 auslösen)."
+  "quelle_ahb": "AHB-C Seite 22 f. (Hinweis zu Code 26)"
+- "befund": "Referenz in UNB und UNZ verschieden"
+  "ebene": "UCI"
+  "de0085": 28
+  "bedeutung": "DE0020 im UNB stimmt nicht mit DE0020 im UNZ überein."
+  "q": "6:228"
+  "lesart": false
+- "befund": "UNZ-Zähler passt nicht zur Zahl der Nachrichten"
+  "ebene": "UCI"
+  "de0085": 29
+  "bedeutung": "Die Zahl der Nachrichten in der Datei weicht vom UNZ ab."
+  "q": "6:231"
+  "lesart": false
+- "befund": "Datei enthält keine Nachricht"
+  "ebene": "UCI"
+  "de0085": 32
+  "bedeutung": "Zwischen UNB und UNZ steht keine Nachricht."
+  "q": "6:235"
+  "lesart": false
+- "befund": "Nachrichtenkennung (S009) im UNH unbekannt, Formatversion nicht geladen"
+  "ebene": "UCM"
+  "de0085": 12
+  "bedeutung": "Typ, Version, Release oder Anwendungscode im UNH passen zu keinem bekannten Regelstand."
+  "q": "8:349"
+  "lesart": true
+  "lesart_grund": "ADR 0014: weder MIG noch AHB nennen den Fall; UCM 12 mit S011 auf UNH Element 2 Komponente 5 ist gewählt."
+  "s011":
+    "0098": 2
+    "0104": 5
+- "befund": "UNH oder UNT fehlt"
+  "ebene": "UCM"
+  "de0085": 13
+  "bedeutung": "Das Kopf- oder Endesegment der Nachricht fehlt."
+  "q": "8:354"
+  "lesart": false
+- "befund": "UNH/UNT mit zu vielen Elementen"
+  "ebene": "UCM"
+  "de0085": 16
+  "bedeutung": "UNH oder UNT enthält mehr Elemente als erlaubt."
+  "q": "8:357"
+  "lesart": false
+- "befund": "Ungültiges Zeichen im UNH/UNT"
+  "ebene": "UCM"
+  "de0085": 21
+  "bedeutung": "Ein Zeichen in UNH oder UNT liegt außerhalb des Zeichensatzes."
+  "q": "9:376"
+  "lesart": false
+- "befund": "Servicezeichen im UNH/UNT ungültig"
+  "ebene": "UCM"
+  "de0085": 22
+  "bedeutung": "Ein Servicezeichen ist dort ungültig."
+  "q": "9:382"
+  "lesart": false
+- "befund": "Nachricht doppelt in der Datei"
+  "ebene": "UCM"
+  "de0085": 26
+  "bedeutung": "Dieselbe Nachricht kommt in der Datei mehrfach vor."
+  "q": "9:391"
+  "lesart": false
+- "befund": "UNH-Referenz ungleich UNT-Referenz"
+  "ebene": "UCM"
+  "de0085": 28
+  "bedeutung": "DE0062 im UNH weicht von DE0062 im UNT ab."
+  "q": "9:394"
+  "lesart": false
+- "befund": "UNT-Segmentzahl falsch"
+  "ebene": "UCM"
+  "de0085": 29
+  "bedeutung": "Die Zahl der Segmente weicht von der Angabe im UNT ab."
+  "q": "9:397"
+  "lesart": false
+- "befund": "Element im UNH/UNT zu lang"
+  "ebene": "UCM"
+  "de0085": 39
+  "bedeutung": "Die Länge übersteigt das Maximum der Elementbeschreibung."
+  "q": "9:401"
+  "lesart": false
+- "befund": "Pflichtsegment (M/R) fehlt, Gruppe eröffnet"
+  "ebene": "UCS"
+  "de0085": 13
+  "bedeutung": "Ein Segment mit BDEW-Status M oder R fehlt an der verlangten Stelle."
+  "q": "11:486"
+  "lesart": false
+- "befund": "Prüfidentifikator fehlt (RFF+Z13)"
+  "ebene": "UCS"
+  "de0085": 13
+  "bedeutung": "Das PID-Segment fehlt."
+  "q": "11:486"
+  "lesart": true
+  "lesart_grund": "AHB-A Fn. 3 sagt nur \"Syntaxprüfung\"; UCS 13 folgt daraus, dass RFF+Z13 ein Segment mit Status M/R ist."
+- "befund": "Segment an dieser Stelle nicht erlaubt"
+  "ebene": "UCS"
+  "de0085": 15
+  "bedeutung": "Ein Segment steht dort, wo die MIG es nicht vorsieht."
+  "q": "11:489"
+  "lesart": false
+- "befund": "Segment hat zu viele Elemente"
+  "ebene": "UCS"
+  "de0085": 16
+  "bedeutung": "Das Segment enthält mehr Elemente oder Gruppen als beschrieben."
+  "q": "11:493"
+  "lesart": false
+- "befund": "Servicezeichen im Segment ungültig"
+  "ebene": "UCS"
+  "de0085": 22
+  "bedeutung": "Ein Servicezeichen ist im Segment ungültig."
+  "q": "11:496"
+  "lesart": false
+- "befund": "Segment zu oft wiederholt"
+  "ebene": "UCS"
+  "de0085": 35
+  "bedeutung": "Die Wiederholung übersteigt MaxWdh."
+  "q": "11:505"
+  "lesart": false
+- "befund": "Segmentgruppe zu oft wiederholt"
+  "ebene": "UCS"
+  "de0085": 36
+  "bedeutung": "Die Gruppenwiederholung übersteigt MaxWdh."
+  "q": "11:507"
+  "lesart": false
+- "befund": "Pflichtelement (M/R) fehlt"
+  "ebene": "UCD"
+  "de0085": 13
+  "bedeutung": "Ein Element, eine Gruppe oder ein Gruppenelement mit Status M oder R fehlt."
+  "q": "13:578"
+  "lesart": false
+- "befund": "Wert nicht im Wertevorrat der MIG"
+  "ebene": "UCD"
+  "de0085": 12
+  "bedeutung": "Der Wert eines Elements ist nicht aus dem in der MIG festgelegten Wertevorrat; gilt für M/R und, wenn belegt, auch für C/O/D."
+  "q": "13:572"
+  "lesart": false
+  "quelle_ahb": "AHB-C Kap. 2 Seite 11 (auch für C/O/D-Elemente \"sofern verwendet\")"
+- "befund": "Prüfidentifikator nicht in der Werteliste des Typs"
+  "ebene": "UCD"
+  "de0085": 12
+  "bedeutung": "RFF+Z13 DE1154 enthält keinen der im MIG aufgezählten PIDs."
+  "q": "13:572"
+  "lesart": true
+  "lesart_grund": "AHB-A Fn. 3: ungültiger PID wird \"bereits im Rahmen der Syntaxprüfung\" abgelehnt; die Wertemenge von DE1154 steht im MIG, daraus UCD 12 gefolgert."
+- "befund": "Element hat zu viele Gruppenelemente"
+  "ebene": "UCD"
+  "de0085": 16
+  "bedeutung": "Die Gruppe enthält mehr Gruppenelemente als beschrieben."
+  "q": "13:582"
+  "lesart": false
+- "befund": "Dezimalzeichen weicht vom UNA ab"
+  "ebene": "UCD"
+  "de0085": 19
+  "bedeutung": "Das verwendete Dezimalzeichen entspricht nicht dem im UNA angezeigten."
+  "q": "13:585"
+  "lesart": false
+- "befund": "Ungültiges Zeichen im Element"
+  "ebene": "UCD"
+  "de0085": 21
+  "bedeutung": "Ein Zeichen liegt außerhalb des Zeichensatzes."
+  "q": "13:589"
+  "lesart": false
+- "befund": "Servicezeichen im Element ungültig"
+  "ebene": "UCD"
+  "de0085": 22
+  "bedeutung": "Ein Servicezeichen ist ungültig."
+  "q": "13:595"
+  "lesart": false
+- "befund": "Zeichenart falsch (Ziffer/Buchstabe)"
+  "ebene": "UCD"
+  "de0085": 37
+  "bedeutung": "Ziffern in alphabetischem oder Buchstaben in numerischem Element."
+  "q": "13:604"
+  "lesart": false
+- "befund": "Ziffer vor dem Dezimalzeichen fehlt"
+  "ebene": "UCD"
+  "de0085": 38
+  "bedeutung": "Vor dem Dezimalzeichen steht keine Ziffer."
+  "q": "13:609"
+  "lesart": false
+- "befund": "Element zu lang"
+  "ebene": "UCD"
+  "de0085": 39
+  "bedeutung": "Die Länge übersteigt das Maximum der Elementbeschreibung."
+  "q": "13:612"
+  "lesart": false
+- "befund": "Element zu kurz"
+  "ebene": "UCD"
+  "de0085": 40
+  "bedeutung": "Die Länge unterschreitet das Minimum der Elementbeschreibung."
+  "q": "14:631"
+  "lesart": false

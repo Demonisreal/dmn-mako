@@ -1,0 +1,138 @@
+formatversion: 1
+nachricht: MSCONS
+ahb: {version: "3.2", mig: "2.5", gueltig_ab: "2026-10-01", datei: "BDEW_MSCONS-AHB_3.2_gueltig-2026-10-01.pdf", kapitel: "7.2.2", seiten: [69, 75]}
+pid: 13018
+name: "Lastgang Messlokation, Netzkoppelpunkt"
+lieferant: {rolle: "LF", richtung: eingang}
+antworten: []
+zeilenzahl: 153
+prozesse:
+  - {lfd_nr: 25670, prozess: "GPKE Teil 4", ablauf: "Geschäftsdatenanfrage", schritt: 4, absender: "MSB", empfaenger: "LF", zuordnung: {objekt: null, vorgang: "ZG-T42", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: null}
+  - {lfd_nr: 31590, prozess: "WiM Strom Teil 2", ablauf: "Aufbereitung und Übermittlung 2", absender: "MSB", empfaenger: "LF", zuordnung: {objekt: "ZO-T14", vorgang: null, erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: null}
+
+gruppen:
+  - {sg: "SG1", oeffnet: "00006", name: "Referenzangaben", status: [{s: "soll", wenn: "[1] ∧ [538]"}], q: "70:4199"}
+  - {sg: "SG1", oeffnet: "00009", name: "Prüfidentifikator", status: [{s: "muss"}], q: "70:4218"}
+  - {sg: "SG2", oeffnet: "00010", name: "MP-ID Absender", status: [{s: "muss"}], q: "70:4226"}
+  - {sg: "SG2", oeffnet: "00011", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "70:4239"}
+  - {sg: "SG5", oeffnet: "00013", name: "Name und Adresse", status: [{s: "muss", wenn: "[2001]"}], q: "71:4268"}
+  - {sg: "SG6", oeffnet: "00015", name: "Identifikationsangabe", status: [{s: "muss"}], q: "71:4273"}
+  - {sg: "SG9", oeffnet: "00024", name: "lfd. Position", status: [{s: "muss"}], q: "72:4337"}
+  - {sg: "SG10", oeffnet: "00026", name: "Mengenangaben", status: [{s: "muss"}], q: "72:4361"}
+
+segmente:
+  - segment: {nr: "00002", tag: "UNB", kennung: "UNB+UNOC", name: "Nutzdaten-Kopfsegment", status: [{s: "muss"}], q: "69:4123"}
+    elemente:
+      - {de: "0001", codes: [{c: "UNOC", op: X}], q: "69:4124"}
+      - {de: "0002", codes: [{c: "3", op: X}], q: "69:4125"}
+      - {de: "0004", name: "MP-ID Absender", op: X, q: "69:4126"}
+      - {de: "0007", occ: 1, codes: [{c: "14", op: X}, {c: "500", op: X}], q: "69:4127"}
+      - {de: "0010", name: "MP-ID Empfänger", op: X, q: "69:4132"}
+      - {de: "0007", occ: 2, codes: [{c: "14", op: X}, {c: "500", op: X}], q: "69:4133"}
+      - {de: "0017", name: "Datum der Erstellung", op: X, q: "69:4138"}
+      - {de: "0019", name: "Uhrzeit der Erstellung", op: X, q: "69:4139"}
+      - {de: "0020", name: "Datenaustauschreferenz", op: X, wenn: "[918]", q: "69:4140"}
+      - {de: "0026", codes: [{c: "TL", op: X}], q: "69:4145"}
+      - {de: "0035", codes: [{c: "1", op: S, wenn: "[155]"}], q: "69:4147"}
+  - segment: {nr: "00003", tag: "UNH", kennung: "UNH", name: "Nachrichtenkopfsegment", status: [{s: "muss"}], q: "69:4152"}
+    elemente:
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "69:4153"}
+      - {de: "0065", codes: [{c: "MSCONS", op: X}], q: "69:4154"}
+      - {de: "0052", codes: [{c: "D", op: X}], q: "69:4157"}
+      - {de: "0054", codes: [{c: "04B", op: X}], q: "69:4158"}
+      - {de: "0051", codes: [{c: "UN", op: X}], q: "69:4159"}
+      - {de: "0057", codes: [{c: "2.5", op: X}], q: "69:4160"}
+  - segment: {nr: "00004", tag: "BGM", kennung: "BGM+7", name: "Beginn der Nachricht", status: [{s: "muss"}], q: "69:4166"}
+    elemente:
+      - {de: "1001", codes: [{c: "7", op: X}], q: "69:4167"}
+      - {de: "1004", name: "Dokumentennummer", op: X, q: "69:4170"}
+      - {de: "1225", codes: [{c: "9", op: X}], q: "69:4171"}
+  - segment: {nr: "00005", tag: "DTM", kennung: "DTM+137", name: "Nachrichtendatum", status: [{s: "muss"}], q: "69:4173"}
+    elemente:
+      - {de: "2005", codes: [{c: "137", op: X}], q: "69:4174"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [494]", q: "70:4191"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "70:4197"}
+  - segment: {nr: "00006", sg: "SG1", tag: "RFF", kennung: "RFF+AGI", name: "Referenzangaben", status: [{s: "muss"}], q: "70:4207"}
+    elemente:
+      - {de: "1153", codes: [{c: "AGI", op: X}], q: "70:4208"}
+      - {de: "1154", name: "Referenznummer", op: X, wenn: "[529] ∨ [553]", q: "70:4209"}
+  - segment: {nr: "00009", sg: "SG1", tag: "RFF", kennung: "RFF+Z13", name: "Prüfidentifikator", status: [{s: "muss"}], q: "70:4219"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z13", op: X}], q: "70:4220"}
+      - {de: "1154", codes: [{c: "13018", op: X}], q: "70:4221"}
+  - segment: {nr: "00010", sg: "SG2", tag: "NAD", kennung: "NAD+MS", name: "MP-ID Absender", status: [{s: "muss"}], q: "70:4227"}
+    elemente:
+      - {de: "3035", codes: [{c: "MS", op: X}], q: "70:4228"}
+      - {de: "3039", name: "MP-ID", op: X, wenn: "[117]", q: "70:4231"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "70:4233"}
+  - segment: {nr: "00011", sg: "SG2", tag: "NAD", kennung: "NAD+MR", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "70:4240"}
+    elemente:
+      - {de: "3035", codes: [{c: "MR", op: X}], q: "70:4241"}
+      - {de: "3039", name: "MP-ID", op: X, wenn: "[117]", q: "70:4242"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "70:4244"}
+  - segment: {nr: "00012", tag: "UNS", kennung: "UNS+D", name: "Abschnitts-Kontrollsegment", status: [{s: "muss"}], q: "71:4264"}
+    elemente:
+      - {de: "0081", codes: [{c: "D", op: X}], q: "71:4265"}
+  - segment: {nr: "00013", sg: "SG5", tag: "NAD", kennung: "NAD+DP", name: "Name und Adresse", status: [{s: "muss"}], q: "71:4270"}
+    elemente:
+      - {de: "3035", codes: [{c: "DP", op: X}], q: "71:4271"}
+  - segment: {nr: "00015", sg: "SG6", tag: "LOC", kennung: "LOC+172", name: "Identifikationsangabe", status: [{s: "muss"}], q: "71:4274"}
+    elemente:
+      - {de: "3227", codes: [{c: "172", op: X}], q: "71:4275"}
+      - {de: "3225", name: "Bezeichnung", op: X, wenn: "([951] (([510] ∧ [35]) ∨ ([535] ∧ ([32] ∧ ([36] ∨ [80]))))) ⊻ ([960] [575] ∧ [35] ∧ ([36] ∨ [33]))", q: "71:4276"}
+  - segment: {nr: "00016", sg: "SG6", tag: "DTM", kennung: "DTM+163", name: "Beginn Messperiode Übertragungszeitraum", status: [{s: "muss"}], q: "71:4307"}
+    elemente:
+      - {de: "2005", codes: [{c: "163", op: X}], q: "71:4308"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931]", q: "71:4310"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "71:4312"}
+  - segment: {nr: "00017", sg: "SG6", tag: "DTM", kennung: "DTM+164", name: "Ende Messperiode Übertragungszeitraum", status: [{s: "muss"}], q: "71:4316"}
+    elemente:
+      - {de: "2005", codes: [{c: "164", op: X}], q: "71:4317"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931]", q: "71:4319"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "72:4335"}
+  - segment: {nr: "00024", sg: "SG9", tag: "LIN", kennung: "LIN", name: "lfd. Position", status: [{s: "muss"}], q: "72:4338"}
+    elemente:
+      - {de: "1082", name: "Positionsnummer", op: X, wenn: "[908]", q: "72:4339"}
+  - segment: {nr: "00025", sg: "SG9", tag: "PIA", kennung: "PIA+5", name: "Produktidentifikation", status: [{s: "muss"}], q: "72:4343"}
+    elemente:
+      - {de: "4347", codes: [{c: "5", op: X}], q: "72:4344"}
+      - {de: "7140", name: "Medium / OBIS-Kennzahl", op: X, wenn: "[501] ∧ [566]", q: "72:4345"}
+      - {de: "7143", codes: [{c: "SRW", op: X}], q: "72:4359"}
+  - segment: {nr: "00026", sg: "SG10", tag: "QTY", kennung: "QTY+220/67/Z18", name: "Mengenangaben", status: [{s: "muss"}], q: "72:4362"}
+    elemente:
+      - {de: "6063", codes: [{c: "220", op: X}, {c: "67", op: X, wenn: "[35] ∨ ([32] ∧ ([36] ∨ [80]))"}, {c: "Z18", op: X, wenn: "[35] ∨ ([32] ∧ ([36] ∨ [80]))"}], q: "72:4363"}
+      - {de: "6060", name: "Menge", op: X, wenn: "[902] ∧ [906]", q: "72:4373"}
+  - segment: {nr: "00027", sg: "SG10", tag: "DTM", kennung: "DTM+163", name: "Beginn Messperiode", status: [{s: "muss"}], q: "72:4379"}
+    elemente:
+      - {de: "2005", codes: [{c: "163", op: X}], q: "72:4380"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [495]", q: "72:4382"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "72:4386"}
+  - segment: {nr: "00028", sg: "SG10", tag: "DTM", kennung: "DTM+164", name: "Ende Messperiode", status: [{s: "muss"}], q: "72:4389"}
+    elemente:
+      - {de: "2005", codes: [{c: "164", op: X}], q: "72:4390"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [495]", q: "73:4407"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "73:4411"}
+  - segment: {nr: "00033", sg: "SG10", tag: "STS", kennung: "STS+Z33", name: "Plausibilisierungshinweis", status: [{s: "soll", wenn: "([92] ⊻ [93]) ∧ [126]"}], q: "73:4414"}
+    elemente:
+      - {de: "9015", codes: [{c: "Z33", op: X}], q: "73:4421"}
+      - {de: "9013", codes: [{c: "Z83", op: X, wenn: "[5P0..1]"}, {c: "Z84", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "Z85", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "Z86", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "Z87", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZC3", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}], q: "73:4422"}
+  - segment: {nr: "00034", sg: "SG10", tag: "STS", kennung: "STS+Z32", name: "Ersatzwertbildungsverfahre n", status: [{s: "muss", wenn: "[92]"}], q: "73:4436"}
+    elemente:
+      - {de: "9015", codes: [{c: "Z32", op: X}], q: "73:4438"}
+      - {de: "9013", codes: [{c: "Z88", op: X, wenn: "[4P0..1]"}, {c: "Z89", op: X, wenn: "[4P0..1]"}, {c: "Z92", op: X, wenn: "[4P0..1]"}, {c: "ZJ2", op: X, wenn: "[4P0..1]"}], q: "73:4440"}
+  - segment: {nr: "00035", sg: "SG10", tag: "STS", kennung: "STS+Z34", name: "Korrekturgrund", status: [{s: "soll", wenn: "[127] ∧ [551]"}], q: "74:4470"}
+    elemente:
+      - {de: "9015", codes: [{c: "Z34", op: X}], q: "74:4491"}
+      - {de: "9013", codes: [{c: "Z74", op: X, wenn: "[4P0..1]"}, {c: "Z75", op: X, wenn: "[4P0..1]"}, {c: "Z76", op: X, wenn: "[4P0..1]"}, {c: "Z77", op: X, wenn: "[4P0..1]"}, {c: "Z78", op: X, wenn: "[4P0..1]"}, {c: "Z79", op: X, wenn: "[4P0..1]"}, {c: "Z80", op: X, wenn: "[4P0..1]"}, {c: "Z81", op: X, wenn: "[4P0..1]"}, {c: "Z82", op: X, wenn: "[4P0..1]"}, {c: "ZA0", op: X, wenn: "[4P0..1]"}, {c: "ZA1", op: X, wenn: "[4P0..1]"}, {c: "ZA3", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZA4", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZA5", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZA6", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZA7", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZB0", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZB9", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZC2", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}, {c: "ZC4", op: X, wenn: "[4P0..1]"}, {c: "ZJ8", op: X, wenn: "[4P0..1]"}, {c: "ZJ9", op: X, wenn: "[4P0..1] ⊻ [5P0..1]"}], q: "74:4492"}
+  - segment: {nr: "00036", sg: "SG10", tag: "STS", kennung: "STS+Z40", name: "Grund der Ersatzwertbildung", status: [{s: "muss", wenn: "[92]"}], q: "75:4547"}
+    elemente:
+      - {de: "9015", codes: [{c: "Z40", op: X}], q: "75:4549"}
+      - {de: "9013", codes: [{c: "Z74", op: X, wenn: "[4P0..1]"}, {c: "Z75", op: X, wenn: "[4P0..1]"}, {c: "Z76", op: X, wenn: "[4P0..1]"}, {c: "Z77", op: X, wenn: "[4P0..1]"}, {c: "Z78", op: X, wenn: "[4P0..1]"}, {c: "Z79", op: X, wenn: "[4P0..1]"}, {c: "Z80", op: X, wenn: "[4P0..1]"}, {c: "Z81", op: X, wenn: "[4P0..1]"}, {c: "Z82", op: X, wenn: "[4P0..1]"}, {c: "ZA0", op: X, wenn: "[4P0..1]"}, {c: "ZA1", op: X, wenn: "[4P0..1]"}, {c: "ZA3", op: X, wenn: "[4P0..1]"}, {c: "ZA4", op: X, wenn: "[4P0..1]"}, {c: "ZA5", op: X, wenn: "[4P0..1]"}, {c: "ZA6", op: X, wenn: "[4P0..1]"}, {c: "ZA7", op: X, wenn: "[4P0..1]"}, {c: "ZB0", op: X, wenn: "[4P0..1]"}, {c: "ZB9", op: X, wenn: "[4P0..1]"}, {c: "ZC2", op: X, wenn: "[4P0..1]"}, {c: "ZC4", op: X, wenn: "[4P0..1]"}], q: "75:4551"}
+  - segment: {nr: "00039", tag: "UNT", kennung: "UNT", name: "Nachrichten-Endesegment", status: [{s: "muss"}], q: "75:4583"}
+    elemente:
+      - {de: "0074", name: "Anzahl der Segmente in einer Nachricht", op: X, q: "75:4584"}
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "75:4586"}
+  - segment: {nr: "00040", tag: "UNZ", kennung: "UNZ", name: "Nutzdaten-Endesegment", status: [{s: "muss"}], q: "75:4588"}
+    elemente:
+      - {de: "0036", name: "Datenaustauschzähler", op: X, q: "75:4589"}
+      - {de: "0020", name: "Datenaustauschreferenz", op: X, q: "75:4590"}

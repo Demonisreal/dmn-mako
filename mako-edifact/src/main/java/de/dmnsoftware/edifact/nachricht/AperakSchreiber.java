@@ -20,11 +20,23 @@ final class AperakSchreiber {
     aperak.bezugVorgang().ifPresent(vorgang -> bau.rff("TN", vorgang));
     bau.nad("MS", aperak.absender()).nad("MR", aperak.empfaenger());
     for (var fehler : aperak.anwendungsfehler()) {
-      bau.segment("ERC", Datenelement.of(fehler.fehlercode()))
-          .rff("ACW", fehler.nachrichtenreferenz())
-          .rff("AGO", fehler.dokumentennummer());
+      bau.segment("ERC", Datenelement.of(fehler.fehlercode()));
+      freitext(bau, "ABO", fehler.information());
+      bau.rff("ACW", fehler.nachrichtenreferenz()).rff("AGO", fehler.dokumentennummer());
       fehler.vorgangsnummer().ifPresent(vorgang -> bau.rff("TN", vorgang));
+      freitext(bau, "Z02", fehler.fehlerort());
     }
     return bau.segmente();
+  }
+
+  private static void freitext(Segmentbau bau, String qualifier, List<String> teile) {
+    if (!teile.isEmpty()) {
+      bau.segment(
+          "FTX",
+          Datenelement.of(qualifier),
+          Datenelement.LEER,
+          Datenelement.LEER,
+          new Datenelement(teile));
+    }
   }
 }

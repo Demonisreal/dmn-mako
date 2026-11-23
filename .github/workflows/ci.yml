@@ -42,6 +42,57 @@ jobs:
             **/target/failsafe-reports/
           if-no-files-found: warn
 
+  pit:
+    name: pit (${{ matrix.teil }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - teil: edifact
+            modul: mako-edifact
+            abhaengige: ""
+            edifact_aus: "false"
+            klassen: de.dmnsoftware.mako.pruefung.*
+            klassen2: de.dmnsoftware.mako.pruefung.*
+          - teil: pruefung-adapter
+            modul: mako-app
+            abhaengige: -am
+            edifact_aus: "true"
+            klassen: de.dmnsoftware.mako.pruefung.internal.adapter.*
+            klassen2: de.dmnsoftware.mako.pruefung.internal.adapter.*
+          - teil: pruefung-domain
+            modul: mako-app
+            abhaengige: -am
+            edifact_aus: "true"
+            klassen: de.dmnsoftware.mako.pruefung.internal.domain.*
+            klassen2: de.dmnsoftware.mako.pruefung.internal.application.*
+    env:
+      PIT_MODUL: ${{ matrix.modul }}
+      PIT_ABHAENGIGE: ${{ matrix.abhaengige }}
+      PIT_EDIFACT_AUS: ${{ matrix.edifact_aus }}
+      PIT_KLASSEN: ${{ matrix.klassen }}
+      PIT_KLASSEN2: ${{ matrix.klassen2 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Mutationstests
+        run: ./mvnw -B -Ppit -pl "$PIT_MODUL" $PIT_ABHAENGIGE verify -DskipITs "-Dpit.edifact.aus=$PIT_EDIFACT_AUS" "-Dpit.klassen=$PIT_KLASSEN" "-Dpit.klassen2=$PIT_KLASSEN2"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pit-reports-${{ matrix.teil }}
+          path: ${{ matrix.modul }}/target/pit-reports/
+          if-no-files-found: warn
+
   images:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -141,3 +192,59 @@ jobs:
           echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum -c -
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
       - run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
+
+  osv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OSV_VERSION: 2.7.1
+      OSV_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: SBOM je Modul erzeugen
+        run: |
+          ./mvnw -B compile org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DoutputFormat=json
+          mkdir "$RUNNER_TEMP/sbom"
+          for bom in mako-*/target/bom.json; do
+            cp "$bom" "$RUNNER_TEMP/sbom/$(basename "$(dirname "$(dirname "$bom")")").cdx.json"
+          done
+      - name: osv-scanner installieren
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SHA256}  ${RUNNER_TEMP}/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Abhängigkeiten gegen OSV prüfen
+        run: |
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source -r --format json --output-file "$RUNNER_TEMP/osv.json" "$RUNNER_TEMP/sbom" || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+          jq -r '
+            .results[].packages[]
+            | .package as $pkg
+            | . as $entry
+            | .groups[]
+            | select((.max_severity | tonumber? // 0) >= 7)
+            | . as $group
+            | [ $entry.vulnerabilities[]
+                | select(.id as $id | $group.ids | index($id))
+                | .affected[]?
+                | select(.package.name == $pkg.name)
+                | .ranges[]?.events[]?
+                | .fixed // empty ] as $fixed
+            | select($fixed | length > 0)
+            | "\($pkg.name)@\($pkg.version) \($group.ids[0]) CVSS \($group.max_severity) fix \($fixed | unique | join(", "))"
+          ' "$RUNNER_TEMP/osv.json" | tee "$RUNNER_TEMP/osv-befunde.txt"
+          test ! -s "$RUNNER_TEMP/osv-befunde.txt"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-report
+          path: ${{ runner.temp }}/osv.json
+          if-no-files-found: warn

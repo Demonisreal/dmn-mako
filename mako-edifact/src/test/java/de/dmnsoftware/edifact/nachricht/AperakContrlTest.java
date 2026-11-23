@@ -38,6 +38,7 @@ class AperakContrlTest {
                     Rohlinge.APERAK,
                     APERAK_KOPF
                         + "ERC+Z29'FTX+ABO+++Datum fehlt'RFF+ACW:7'RFF+AGO:DOK1'FTX+AAO+++x'RFF+TN:V1'"
+                        + "FTX+Z02+++Beginn zum:DTM?+92?:20261001?:303'"
                         + "ERC+Z10'RFF+ACW:8'RFF+AGO:DOK2'"));
 
     assertThat(aperak)
@@ -54,8 +55,14 @@ class AperakContrlTest {
                 UtilmdTest.NETZBETREIBER,
                 UtilmdTest.LIEFERANT,
                 List.of(
-                    new Aperak.Anwendungsfehler("Z29", "7", "DOK1", Optional.of("V1")),
-                    new Aperak.Anwendungsfehler("Z10", "8", "DOK2", Optional.empty()))));
+                    new Aperak.Anwendungsfehler(
+                        "Z29",
+                        List.of("Datum fehlt"),
+                        "7",
+                        "DOK1",
+                        Optional.of("V1"),
+                        List.of("Beginn zum", "DTM+92:20261001:303")),
+                    new Aperak.Anwendungsfehler("Z10", "8", "DOK2", Optional.empty(), List.of()))));
   }
 
   @Test
@@ -107,6 +114,149 @@ class AperakContrlTest {
             EdifactSyntaxFehler::elementposition,
             EdifactSyntaxFehler::komponentenposition)
         .containsExactly(grund, position, element, komponente);
+  }
+
+  @Test
+  void fehlerortStehtVorOderNachDerVorgangsnummer() {
+    var ohneVorgang =
+        new Aperak.Anwendungsfehler(
+            "Z29", "7", "DOK1", Optional.empty(), List.of("Nachrichtendatum"));
+    var mitVorgang =
+        new Aperak.Anwendungsfehler(
+            "Z35", "7", "DOK1", Optional.of("V1"), List.of("Beginn zum", "DTM+92:x:303"));
+    var aperak =
+        new Aperak(
+            new Nachrichtenkopf("1", Nachrichtenkennung.APERAK),
+            "313",
+            "AP3",
+            Instant.parse("2026-11-23T08:15:00Z"),
+            "REF7",
+            Instant.parse("2026-11-23T08:00:00Z"),
+            Optional.empty(),
+            Optional.empty(),
+            UtilmdTest.NETZBETREIBER,
+            UtilmdTest.LIEFERANT,
+            List.of(ohneVorgang, mitVorgang));
+
+    var text =
+        new AperakSchreiber()
+            .schreiben(aperak).stream()
+                .map(segment -> segment.alsText(Trennzeichen.STANDARD))
+                .reduce("", String::concat);
+
+    assertThat(text)
+        .contains("ERC+Z29'RFF+ACW:7'RFF+AGO:DOK1'FTX+Z02+++Nachrichtendatum'ERC+Z35'")
+        .endsWith("RFF+AGO:DOK1'RFF+TN:V1'FTX+Z02+++Beginn zum:DTM?+92?:x?:303'");
+    assertThat(new AperakLeser(Trennzeichen.STANDARD).lesen(Rohlinge.aus(Rohlinge.APERAK, text)))
+        .isEqualTo(aperak);
+  }
+
+  @Test
+  void informationStehtDirektNachDemErc() {
+    var zeitintervall =
+        new Aperak.Anwendungsfehler(
+            "Z34",
+            List.of("DTM+163:202610010000+00:303", "DTM+164:202609302200+00:303"),
+            "7",
+            "DOK1",
+            Optional.empty(),
+            List.of());
+    var aperak =
+        new Aperak(
+            new Nachrichtenkopf("1", Nachrichtenkennung.APERAK),
+            "313",
+            "AP3",
+            Instant.parse("2026-11-23T08:15:00Z"),
+            "REF7",
+            Instant.parse("2026-11-23T08:00:00Z"),
+            Optional.empty(),
+            Optional.empty(),
+            UtilmdTest.NETZBETREIBER,
+            UtilmdTest.LIEFERANT,
+            List.of(zeitintervall));
+
+    var text =
+        new AperakSchreiber()
+            .schreiben(aperak).stream()
+                .map(segment -> segment.alsText(Trennzeichen.STANDARD))
+                .reduce("", String::concat);
+
+    assertThat(text)
+        .endsWith(
+            "ERC+Z34'FTX+ABO+++DTM?+163?:202610010000?+00?:303:DTM?+164?:202609302200?+00?:303'"
+                + "RFF+ACW:7'RFF+AGO:DOK1'");
+    assertThat(new AperakLeser(Trennzeichen.STANDARD).lesen(Rohlinge.aus(Rohlinge.APERAK, text)))
+        .isEqualTo(aperak);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "FTX+ABO' | PFLICHTANGABE_FEHLT | 5 | 1",
+        "FTX+ABO+++:b' | PFLICHTANGABE_FEHLT | 5 | 1",
+        "FTX+ABO+++a:b:c' | WERT_UNGUELTIG | 5 | 3"
+      })
+  void informationUnvollstaendig(String ftx, Grund grund, int element, int komponente) {
+    assertThat(aperakFehler(APERAK_KOPF + "ERC+Z34'" + ftx.strip() + "RFF+ACW:7'RFF+AGO:DOK1'"))
+        .extracting(
+            EdifactSyntaxFehler::grund,
+            EdifactSyntaxFehler::segmentposition,
+            EdifactSyntaxFehler::elementposition,
+            EdifactSyntaxFehler::komponentenposition)
+        .containsExactly(grund, 9, element, komponente);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"FTX+ABO, ERC+Z34'", "FTX+Z02, ERC+Z29'RFF+ACW:7'RFF+AGO:DOK1'"})
+  void textteilMitHoechstens512Zeichen(String ftx, String davor) {
+    var passt = "x".repeat(512);
+    var zuLang = "x".repeat(513);
+    var danach = ftx.equals("FTX+ABO") ? "RFF+ACW:7'RFF+AGO:DOK1'" : "";
+
+    var aperak =
+        new AperakLeser(Trennzeichen.STANDARD)
+            .lesen(
+                Rohlinge.aus(
+                    Rohlinge.APERAK, APERAK_KOPF + davor + ftx + "+++a:" + passt + "'" + danach));
+    var fehler = aperakFehler(APERAK_KOPF + davor + ftx + "+++a:" + zuLang + "'" + danach);
+
+    var fehlerfall = aperak.anwendungsfehler().getFirst();
+    assertThat(ftx.equals("FTX+ABO") ? fehlerfall.information() : fehlerfall.fehlerort())
+        .containsExactly("a", passt);
+    assertThat(fehler)
+        .extracting(EdifactSyntaxFehler::grund, EdifactSyntaxFehler::komponentenposition)
+        .containsExactly(Grund.WERT_UNGUELTIG, 2);
+  }
+
+  @Test
+  void fehlerortMitZweiTextteilen() {
+    var aperak =
+        new AperakLeser(Trennzeichen.STANDARD)
+            .lesen(
+                Rohlinge.aus(
+                    Rohlinge.APERAK,
+                    APERAK_KOPF + "ERC+Z29'RFF+ACW:7'RFF+AGO:DOK1'FTX+Z02+++a:b'"));
+
+    assertThat(aperak.anwendungsfehler().getFirst().fehlerort()).containsExactly("a", "b");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "FTX+Z02' | PFLICHTANGABE_FEHLT | 5 | 1",
+        "FTX+Z02+++:b' | PFLICHTANGABE_FEHLT | 5 | 1",
+        "FTX+Z02+++a:b:c' | WERT_UNGUELTIG | 5 | 3"
+      })
+  void fehlerortUnvollstaendig(String ftx, Grund grund, int element, int komponente) {
+    assertThat(aperakFehler(APERAK_KOPF + "ERC+Z29'RFF+ACW:7'RFF+AGO:DOK1'" + ftx.strip()))
+        .extracting(
+            EdifactSyntaxFehler::grund,
+            EdifactSyntaxFehler::segmentposition,
+            EdifactSyntaxFehler::elementposition,
+            EdifactSyntaxFehler::komponentenposition)
+        .containsExactly(grund, 11, element, komponente);
   }
 
   @Test
@@ -303,8 +453,44 @@ class AperakContrlTest {
         regel("unbekannte Aktion", () -> Contrl.Aktion.ausCode("5"), "Unbekannte Aktion"),
         regel(
             "Anwendungsfehler ohne leere Vorgangsnummer",
-            () -> new Aperak.Anwendungsfehler("Z10", "1", "D", Optional.of("")),
+            () -> new Aperak.Anwendungsfehler("Z10", "1", "D", Optional.of(""), List.of()),
             "Anwendungsfehler"),
+        regel(
+            "Fehlerort ohne leeren Textteil",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z29", "1", "D", Optional.empty(), List.of("Beginn zum", "")),
+            "Anwendungsfehler"),
+        regel(
+            "Information ohne leeren Textteil",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z34", List.of("DTM+163", ""), "1", "D", Optional.empty(), List.of()),
+            "Anwendungsfehler"),
+        regel(
+            "Information mit höchstens 512 Zeichen je Textteil",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z34", List.of("x".repeat(513)), "1", "D", Optional.empty(), List.of()),
+            "512"),
+        regel(
+            "Fehlerort mit höchstens 512 Zeichen je Textteil",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z29", "1", "D", Optional.empty(), List.of("a", "x".repeat(513))),
+            "512"),
+        regel(
+            "Information mit höchstens zwei Textteilen",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z34", List.of("a", "b", "c"), "1", "D", Optional.empty(), List.of()),
+            "FTX+ABO"),
+        regel(
+            "Fehlerort mit höchstens zwei Textteilen",
+            () ->
+                new Aperak.Anwendungsfehler(
+                    "Z29", "1", "D", Optional.empty(), List.of("a", "b", "c")),
+            "FTX+Z02"),
         regel(
             "CONTRL mit passendem Kopf",
             () ->

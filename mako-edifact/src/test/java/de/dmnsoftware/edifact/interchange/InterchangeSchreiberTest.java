@@ -77,6 +77,63 @@ class InterchangeSchreiberTest {
   }
 
   @Test
+  void antwortGehtAuchAnEinenRohenEmpfaenger() throws IOException {
+    var unb =
+        Interchangekopf.unb(
+            Datenelement.of(LIEFERANT.id(), "500"),
+            Datenelement.of("9920000000028", "500"),
+            ERSTELLT,
+            "77",
+            Optional.empty(),
+            false);
+    var schreiber = new InterchangeSchreiber(ausgabe, Trennzeichen.STANDARD, unb);
+
+    schreiber.nachricht(new Nachrichtenkopf("1", Nachrichtenkennung.CONTRL), List.of());
+    schreiber.abschliessen();
+
+    assertThat(ausgabe.toString(ISO_8859_1))
+        .isEqualTo(
+            "UNB+UNOC:3+9910000000010:500+9920000000028:500+261123:0815+77'"
+                + "UNH+1+CONTRL:D:3:UN:2.0b'UNT+2+1'UNZ+1+77'");
+  }
+
+  static Stream<Arguments> ungueltigeRoheKoepfe() {
+    var partner = Datenelement.of(LIEFERANT.id(), "500");
+    return Stream.of(
+        Arguments.of(partner, Datenelement.LEER, ERSTELLT, "77", "Absender und Empfänger"),
+        Arguments.of(Datenelement.of("", ""), partner, ERSTELLT, "77", "Absender und Empfänger"),
+        Arguments.of(partner, partner, ERSTELLT, "a", "Zeichenregel"),
+        Arguments.of(partner, partner, ERSTELLT.plusSeconds(1), "77", "JJMMTT:HHMM"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("ungueltigeRoheKoepfe")
+  void roherKopfFolgtDenselbenRegeln(
+      Datenelement absender,
+      Datenelement empfaenger,
+      Instant erstellt,
+      String referenz,
+      String meldung) {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            Interchangekopf.unb(absender, empfaenger, erstellt, referenz, Optional.empty(), false))
+        .withMessageContaining(meldung);
+  }
+
+  @Test
+  void roherKopfMussEinUnbMitReferenzSein() {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            new InterchangeSchreiber(
+                ausgabe, Trennzeichen.STANDARD, new Segment("UNH", Datenelement.of("1"))));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            new InterchangeSchreiber(
+                ausgabe, Trennzeichen.STANDARD, new Segment("UNB", Datenelement.of("UNOC", "3"))));
+    assertThat(ausgabe.size()).isZero();
+  }
+
+  @Test
   void geschriebenesWirdWiederGelesen() throws IOException {
     var kopf =
         new Interchangekopf(LIEFERANT, NETZBETREIBER, ERSTELLT, "REF1", Optional.of("EM"), true);

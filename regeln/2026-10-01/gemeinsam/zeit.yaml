@@ -1,0 +1,161 @@
+formatversion: 1
+nachricht: gemeinsam
+inhalt: "Übergreifende Zeitbedingungen [UB1] bis [UB3] nach AF 6.1d Kap. 3.8; Zeitzone Europe/Berlin"
+dokument: {datei: "BDEW_Allgemeine-Festlegungen_6.1d_gueltig-2026-10-01.pdf"}
+zeittabelle:
+  quelle: "AF 6.1d Kap. 3.5 (Sommerzeit, Seite 35 ff.) und Kap. 3.6 (Winterzeit, Seite 37 ff.), Spalten Darstellung in UTC"
+  hinweis: "von inklusive, bis exklusive; lückenlos, Sommer- und Winterzeit wechseln sich ab"
+  abschnitte:
+    - {von: "2000-03-26T01:00:00Z", bis: "2000-10-29T01:00:00Z", sommerzeit: true, q: "35:1542"}
+    - {von: "2000-10-29T01:00:00Z", bis: "2001-03-25T01:00:00Z", sommerzeit: false, q: "37:1645"}
+    - {von: "2001-03-25T01:00:00Z", bis: "2001-10-28T01:00:00Z", sommerzeit: true, q: "35:1543"}
+    - {von: "2001-10-28T01:00:00Z", bis: "2002-03-31T01:00:00Z", sommerzeit: false, q: "37:1646"}
+    - {von: "2002-03-31T01:00:00Z", bis: "2002-10-27T01:00:00Z", sommerzeit: true, q: "35:1544"}
+    - {von: "2002-10-27T01:00:00Z", bis: "2003-03-30T01:00:00Z", sommerzeit: false, q: "37:1647"}
+    - {von: "2003-03-30T01:00:00Z", bis: "2003-10-26T01:00:00Z", sommerzeit: true, q: "35:1545"}
+    - {von: "2003-10-26T01:00:00Z", bis: "2004-03-28T01:00:00Z", sommerzeit: false, q: "37:1648"}
+    - {von: "2004-03-28T01:00:00Z", bis: "2004-10-31T01:00:00Z", sommerzeit: true, q: "35:1546"}
+    - {von: "2004-10-31T01:00:00Z", bis: "2005-03-27T01:00:00Z", sommerzeit: false, q: "37:1649"}
+    - {von: "2005-03-27T01:00:00Z", bis: "2005-10-30T01:00:00Z", sommerzeit: true, q: "35:1547"}
+    - {von: "2005-10-30T01:00:00Z", bis: "2006-03-26T01:00:00Z", sommerzeit: false, q: "37:1650"}
+    - {von: "2006-03-26T01:00:00Z", bis: "2006-10-29T01:00:00Z", sommerzeit: true, q: "35:1548"}
+    - {von: "2006-10-29T01:00:00Z", bis: "2007-03-25T01:00:00Z", sommerzeit: false, q: "37:1651"}
+    - {von: "2007-03-25T01:00:00Z", bis: "2007-10-28T01:00:00Z", sommerzeit: true, q: "35:1549"}
+    - {von: "2007-10-28T01:00:00Z", bis: "2008-03-30T01:00:00Z", sommerzeit: false, q: "37:1652"}
+    - {von: "2008-03-30T01:00:00Z", bis: "2008-10-26T01:00:00Z", sommerzeit: true, q: "35:1550"}
+    - {von: "2008-10-26T01:00:00Z", bis: "2009-03-29T01:00:00Z", sommerzeit: false, q: "37:1653"}
+    - {von: "2009-03-29T01:00:00Z", bis: "2009-10-25T01:00:00Z", sommerzeit: true, q: "35:1551"}
+    - {von: "2009-10-25T01:00:00Z", bis: "2010-03-28T01:00:00Z", sommerzeit: false, q: "37:1654"}
+    - {von: "2010-03-28T01:00:00Z", bis: "2010-10-31T01:00:00Z", sommerzeit: true, q: "35:1552"}
+    - {von: "2010-10-31T01:00:00Z", bis: "2011-03-27T01:00:00Z", sommerzeit: false, q: "37:1655"}
+    - {von: "2011-03-27T01:00:00Z", bis: "2011-10-30T01:00:00Z", sommerzeit: true, q: "35:1553"}
+    - {von: "2011-10-30T01:00:00Z", bis: "2012-03-25T01:00:00Z", sommerzeit: false, q: "37:1656"}
+    - {von: "2012-03-25T01:00:00Z", bis: "2012-10-28T01:00:00Z", sommerzeit: true, q: "35:1554"}
+    - {von: "2012-10-28T01:00:00Z", bis: "2013-03-31T01:00:00Z", sommerzeit: false, q: "37:1657"}
+    - {von: "2013-03-31T01:00:00Z", bis: "2013-10-27T01:00:00Z", sommerzeit: true, q: "35:1555"}
+    - {von: "2013-10-27T01:00:00Z", bis: "2014-03-30T01:00:00Z", sommerzeit: false, q: "37:1658"}
+    - {von: "2014-03-30T01:00:00Z", bis: "2014-10-26T01:00:00Z", sommerzeit: true, q: "35:1556"}
+    - {von: "2014-10-26T01:00:00Z", bis: "2015-03-29T01:00:00Z", sommerzeit: false, q: "37:1659"}
+    - {von: "2015-03-29T01:00:00Z", bis: "2015-10-25T01:00:00Z", sommerzeit: true, q: "35:1557"}
+    - {von: "2015-10-25T01:00:00Z", bis: "2016-03-27T01:00:00Z", sommerzeit: false, q: "37:1660"}
+    - {von: "2016-03-27T01:00:00Z", bis: "2016-10-30T01:00:00Z", sommerzeit: true, q: "35:1558"}
+    - {von: "2016-10-30T01:00:00Z", bis: "2017-03-26T01:00:00Z", sommerzeit: false, q: "37:1661"}
+    - {von: "2017-03-26T01:00:00Z", bis: "2017-10-29T01:00:00Z", sommerzeit: true, q: "35:1559"}
+    - {von: "2017-10-29T01:00:00Z", bis: "2018-03-25T01:00:00Z", sommerzeit: false, q: "37:1662"}
+    - {von: "2018-03-25T01:00:00Z", bis: "2018-10-28T01:00:00Z", sommerzeit: true, q: "35:1560"}
+    - {von: "2018-10-28T01:00:00Z", bis: "2019-03-31T01:00:00Z", sommerzeit: false, q: "37:1663"}
+    - {von: "2019-03-31T01:00:00Z", bis: "2019-10-27T01:00:00Z", sommerzeit: true, q: "35:1561"}
+    - {von: "2019-10-27T01:00:00Z", bis: "2020-03-29T01:00:00Z", sommerzeit: false, q: "37:1664"}
+    - {von: "2020-03-29T01:00:00Z", bis: "2020-10-25T01:00:00Z", sommerzeit: true, q: "35:1562"}
+    - {von: "2020-10-25T01:00:00Z", bis: "2021-03-28T01:00:00Z", sommerzeit: false, q: "37:1665"}
+    - {von: "2021-03-28T01:00:00Z", bis: "2021-10-31T01:00:00Z", sommerzeit: true, q: "35:1563"}
+    - {von: "2021-10-31T01:00:00Z", bis: "2022-03-27T01:00:00Z", sommerzeit: false, q: "37:1666"}
+    - {von: "2022-03-27T01:00:00Z", bis: "2022-10-30T01:00:00Z", sommerzeit: true, q: "35:1564"}
+    - {von: "2022-10-30T01:00:00Z", bis: "2023-03-26T01:00:00Z", sommerzeit: false, q: "37:1667"}
+    - {von: "2023-03-26T01:00:00Z", bis: "2023-10-29T01:00:00Z", sommerzeit: true, q: "35:1565"}
+    - {von: "2023-10-29T01:00:00Z", bis: "2024-03-31T01:00:00Z", sommerzeit: false, q: "37:1668"}
+    - {von: "2024-03-31T01:00:00Z", bis: "2024-10-27T01:00:00Z", sommerzeit: true, q: "35:1566"}
+    - {von: "2024-10-27T01:00:00Z", bis: "2025-03-30T01:00:00Z", sommerzeit: false, q: "37:1669"}
+    - {von: "2025-03-30T01:00:00Z", bis: "2025-10-26T01:00:00Z", sommerzeit: true, q: "35:1567"}
+    - {von: "2025-10-26T01:00:00Z", bis: "2026-03-29T01:00:00Z", sommerzeit: false, q: "37:1670"}
+    - {von: "2026-03-29T01:00:00Z", bis: "2026-10-25T01:00:00Z", sommerzeit: true, q: "35:1568"}
+    - {von: "2026-10-25T01:00:00Z", bis: "2027-03-28T01:00:00Z", sommerzeit: false, q: "37:1671"}
+    - {von: "2027-03-28T01:00:00Z", bis: "2027-10-31T01:00:00Z", sommerzeit: true, q: "35:1569"}
+    - {von: "2027-10-31T01:00:00Z", bis: "2028-03-26T01:00:00Z", sommerzeit: false, q: "37:1672"}
+    - {von: "2028-03-26T01:00:00Z", bis: "2028-10-29T01:00:00Z", sommerzeit: true, q: "35:1570"}
+    - {von: "2028-10-29T01:00:00Z", bis: "2029-03-25T01:00:00Z", sommerzeit: false, q: "37:1673"}
+    - {von: "2029-03-25T01:00:00Z", bis: "2029-10-28T01:00:00Z", sommerzeit: true, q: "35:1571"}
+    - {von: "2029-10-28T01:00:00Z", bis: "2030-03-31T01:00:00Z", sommerzeit: false, q: "37:1674"}
+    - {von: "2030-03-31T01:00:00Z", bis: "2030-10-27T01:00:00Z", sommerzeit: true, q: "35:1572"}
+    - {von: "2030-10-27T01:00:00Z", bis: "2031-03-30T01:00:00Z", sommerzeit: false, q: "37:1675"}
+    - {von: "2031-03-30T01:00:00Z", bis: "2031-10-26T01:00:00Z", sommerzeit: true, q: "35:1573"}
+    - {von: "2031-10-26T01:00:00Z", bis: "2032-03-28T01:00:00Z", sommerzeit: false, q: "37:1676"}
+    - {von: "2032-03-28T01:00:00Z", bis: "2032-10-31T01:00:00Z", sommerzeit: true, q: "35:1574"}
+    - {von: "2032-10-31T01:00:00Z", bis: "2033-03-27T01:00:00Z", sommerzeit: false, q: "37:1677"}
+bedingungen:
+  "490":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "40:1793"
+    beschreibung: "Der Zeitpunkt liegt in der deutschen Sommerzeit (Tabelle AF 3.5)."
+    hinweis: "Zeitpunkte außerhalb der zeittabelle sind nicht entscheidbar und gelten als nicht geprüft."
+    praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "sommerzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2032-10-31T01:00:00Z", tabelle_q: "AF 35:1574"}}
+  "491":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "40:1805"
+    beschreibung: "Der Zeitpunkt liegt in der deutschen Winterzeit (Tabelle AF 3.6)."
+    hinweis: "Zeitpunkte außerhalb der zeittabelle sind nicht entscheidbar und gelten als nicht geprüft."
+    praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "winterzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2033-03-27T01:00:00Z", tabelle_q: "AF 37:1677"}}
+  "492":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "45:1972"
+    beschreibung: "Der Empfänger (NAD+MR) gehört zur Sparte Strom."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Strom", von: "SG2/NAD+MR/3039"}}
+  "493":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "45:1976"
+    beschreibung: "Der Empfänger (NAD+MR) gehört zur Sparte Gas."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Gas", von: "SG2/NAD+MR/3039"}}
+  "932":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "41:1836"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 2200."
+    praedikat: {format: {uhrzeit_hhmm: "2200"}}
+  "933":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "41:1838"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 2300."
+    praedikat: {format: {uhrzeit_hhmm: "2300"}}
+  "934":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "43:1900"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 0400."
+    praedikat: {format: {uhrzeit_hhmm: "0400"}}
+  "935":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "43:1901"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 0500."
+    praedikat: {format: {uhrzeit_hhmm: "0500"}}
+  "UB1":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "40:1793"
+    beschreibung: "Beginn oder Ende eines Tages nach deutscher Zeit, in UTC angegeben: 22:00 im Sommer, 23:00 im Winter."
+    ausdruck: "([931] ∧ [932] [490]) ⊻ ([931] ∧ [933] [491])"
+  "UB2":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "42:1854"
+    beschreibung: "Beginn oder Ende des Gastages (6 Uhr deutscher Zeit), in UTC: 04:00 im Sommer, 05:00 im Winter."
+    ausdruck: "([931] ∧ [934] [490]) ⊻ ([931] ∧ [935] [491])"
+  "UB3":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "44:1918"
+    beschreibung: "Wie UB1 für Empfänger der Sparte Strom, wie UB2 für Empfänger der Sparte Gas."
+    ausdruck: "([931] ∧ [932] [492] ∧ [490]) ⊻ ([931] ∧ [933] [492] ∧ [491]) ⊻ ([931] ∧ [934] [493] ∧ [490]) ⊻ ([931] ∧ [935] [493] ∧ [491])"

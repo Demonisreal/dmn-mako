@@ -13,6 +13,10 @@ COPY mako-testdaten/pom.xml mako-testdaten/
 COPY mako-app/pom.xml mako-app/
 COPY mako-simulator/pom.xml mako-simulator/
 RUN ./mvnw -B -pl mako-simulator -am dependency:go-offline
+COPY mako-kalender/src mako-kalender/src
+COPY mako-edifact/src mako-edifact/src
+COPY mako-testdaten/src mako-testdaten/src
+COPY regeln regeln
 COPY mako-simulator/src mako-simulator/src
 RUN ./mvnw -B -pl mako-simulator -am package -DskipTests
 RUN java -Djarmode=tools -jar mako-simulator/target/mako-simulator-*.jar extract --layers --launcher --destination extracted
@@ -29,4 +33,4 @@ USER 10001:10001
 EXPOSE 8081
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
     CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081; printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3; read -r status <&3; [[ $status == *' 200 '* ]]"]
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "org.springframework.boot.loader.launch.JarLauncher"]

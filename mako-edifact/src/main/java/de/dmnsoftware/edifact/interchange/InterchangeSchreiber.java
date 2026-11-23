@@ -17,7 +17,7 @@ public final class InterchangeSchreiber {
 
   private final SegmentSchreiber schreiber;
   private final LeseGrenzen grenzen;
-  private final Interchangekopf kopf;
+  private final String referenz;
   private int nachrichten;
   private boolean defekt;
 
@@ -29,10 +29,24 @@ public final class InterchangeSchreiber {
   public InterchangeSchreiber(
       OutputStream ausgabe, Trennzeichen trennzeichen, LeseGrenzen grenzen, Interchangekopf kopf)
       throws IOException {
+    this(ausgabe, trennzeichen, grenzen, kopf.alsUnb());
+  }
+
+  public InterchangeSchreiber(OutputStream ausgabe, Trennzeichen trennzeichen, Segment unb)
+      throws IOException {
+    this(ausgabe, trennzeichen, LeseGrenzen.STANDARD, unb);
+  }
+
+  private InterchangeSchreiber(
+      OutputStream ausgabe, Trennzeichen trennzeichen, LeseGrenzen grenzen, Segment unb)
+      throws IOException {
+    if (!unb.tag().equals("UNB") || unb.komponente(4, 0).isEmpty()) {
+      throw new IllegalArgumentException("Interchange beginnt mit einem UNB samt Referenz");
+    }
     this.schreiber = new SegmentSchreiber(ausgabe, trennzeichen, grenzen);
     this.grenzen = grenzen;
-    this.kopf = kopf;
-    schreiber.schreibe(kopf.alsUnb());
+    this.referenz = unb.komponente(4, 0);
+    schreiber.schreibe(unb);
   }
 
   public void nachricht(Nachrichtenkopf nachrichtenkopf, List<Segment> segmente)
@@ -78,9 +92,7 @@ public final class InterchangeSchreiber {
     try {
       schreiber.schreibe(
           new Segment(
-              "UNZ",
-              Datenelement.of(Integer.toString(nachrichten)),
-              Datenelement.of(kopf.referenz())));
+              "UNZ", Datenelement.of(Integer.toString(nachrichten)), Datenelement.of(referenz)));
       schreiber.flush();
     } catch (IOException | RuntimeException e) {
       defekt = true;

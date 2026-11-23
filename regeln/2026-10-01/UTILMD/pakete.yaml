@@ -1,0 +1,39 @@
+formatversion: 1
+nachricht: UTILMD
+inhalt: "Pakete mit Paketvoraussetzung; Zählbereich siehe docs/adr/0004-ahb-regeln-als-daten.md"
+pakete:
+  "1P":
+    voraussetzung: null
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:312"
+    beschreibung: "Standardpaket ohne Voraussetzung, gilt immer."
+  "9P":
+    voraussetzung: "[37]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:338"
+    beschreibung: "Gilt bei befristeter Anmeldung oder Änderung."
+  "10P":
+    voraussetzung: "[66]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:340"
+    beschreibung: "Gilt, wenn die Priorisierung mehr als einmal vorkommt."
+  "11P":
+    voraussetzung: "[68]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:343"
+    beschreibung: "Gilt, wenn die Priorisierung mehr als zweimal vorkommt."
+  "12P":
+    voraussetzung: "[69]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:346"
+    beschreibung: "Gilt, wenn die Priorisierung mehr als dreimal vorkommt."
+  "13P":
+    voraussetzung: "[70]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:349"
+    beschreibung: "Gilt, wenn die Priorisierung fünfmal vorkommt."
+  "18P":
+    voraussetzung: "[480]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "9:378"
+    beschreibung: "Gilt, wenn die Ergänzung eine verbrauchende Marktlokation nennt."

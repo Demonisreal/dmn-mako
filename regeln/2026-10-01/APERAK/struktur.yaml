@@ -1,0 +1,1028 @@
+"typ": "APERAK"
+"quelle":
+  "dokument": "APERAK MIG"
+  "version": "2.2"
+  "datei": "BDEW_APERAK-MIG_2.2_gueltig-2026-10-01.pdf"
+  "hinweis": "Eigene Extraktion mit Fundstelle q = \"PDF-Seite:Zeile im pdftotext -layout\"; Namen sind die MIG-Bezeichnungen, keine Texte aus Bemerkungen."
+"gruppen":
+- "id": "SG2"
+  "ausloeser": "RFF"
+  "eltern": null
+  "ebene": 1
+  "maxwdh_std": 9
+  "q": "3:56"
+  "varianten":
+  - "nr": "00004"
+    "name": "Referenznummer/-version mit Datum"
+    "status_std": "C"
+    "status": "R"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": null
+    "q": "3:56"
+  - "nr": "00006"
+    "name": "Dokumentennummer der referenzierten Nachricht"
+    "status_std": "C"
+    "status": "D"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": null
+    "q": "3:59"
+  - "nr": "00007"
+    "name": "Referenznummer des Vorgangs"
+    "status_std": "C"
+    "status": "D"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": null
+    "q": "3:61"
+- "id": "SG3"
+  "ausloeser": "NAD"
+  "eltern": null
+  "ebene": 1
+  "maxwdh_std": 9
+  "q": "3:63"
+  "varianten":
+  - "nr": "00008"
+    "name": "MP-ID Absender"
+    "status_std": "C"
+    "status": "R"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": null
+    "q": "3:63"
+  - "nr": "00009"
+    "name": "MP-ID Empfänger"
+    "status_std": "C"
+    "status": "R"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": null
+    "q": "3:65"
+- "id": "SG4"
+  "ausloeser": "ERC"
+  "eltern": null
+  "ebene": 1
+  "maxwdh_std": 99999
+  "q": "3:67"
+  "varianten":
+  - "nr": "00010"
+    "name": "Fehlerbeschreibung"
+    "status_std": "C"
+    "status": "D"
+    "maxwdh_std": 99999
+    "maxwdh": 99999
+    "eltern_variante": null
+    "q": "3:67"
+- "id": "SG5"
+  "ausloeser": "RFF"
+  "eltern":
+  - "SG4"
+  "ebene": 2
+  "maxwdh_std": 9
+  "q": "3:70"
+  "varianten":
+  - "nr": "00012"
+    "name": "Referenznummer der Nachricht"
+    "status_std": "C"
+    "status": "R"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": "00010"
+    "q": "3:70"
+  - "nr": "00013"
+    "name": "Information zur fehlerhaften Nachricht"
+    "status_std": "C"
+    "status": "R"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": "00010"
+    "q": "3:72"
+  - "nr": "00016"
+    "name": "Informationen zum fehlerhaften Vorgang"
+    "status_std": "C"
+    "status": "D"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": "00010"
+    "q": "3:76"
+  - "nr": "00019"
+    "name": "Netzbetreiber"
+    "status_std": "C"
+    "status": "D"
+    "maxwdh_std": 9
+    "maxwdh": 1
+    "eltern_variante": "00010"
+    "q": "3:80"
+"segmente":
+- "nr": "00001"
+  "tag": "UNH"
+  "qualifier": null
+  "kennung": "UNH"
+  "gruppe": null
+  "gruppen_variante": null
+  "ebene": 0
+  "name": "Nachrichten-Kopfsegment"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:53"
+  "q_layout": "5:139"
+  "elemente":
+  - "id": "0062"
+    "pos": [1, 0]
+    "name": "Nachrichten-Referenznummer"
+    "status": "M"
+    "format": "an..14"
+    "q": "5:144"
+  - "id": "S009"
+    "pos": [2, 0]
+    "name": "Nachrichten-Kennung"
+    "status": "M"
+    "q": "5:148"
+  - "id": "0065"
+    "pos": [2, 1]
+    "name": "Nachrichtentyp-Kennung"
+    "status": "M"
+    "format": "an..6"
+    "werte":
+    - "APERAK"
+    "q": "5:149"
+  - "id": "0052"
+    "pos": [2, 2]
+    "name": "Versionsnummer des"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "D"
+    "q": "5:151"
+  - "id": "0054"
+    "pos": [2, 3]
+    "name": "Freigabenummer des"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "07B"
+    "q": "5:153"
+  - "id": "0051"
+    "pos": [2, 4]
+    "name": "Verwaltende Organisation"
+    "status": "M"
+    "format": "an..2"
+    "werte":
+    - "UN"
+    "q": "5:155"
+  - "id": "0057"
+    "pos": [2, 5]
+    "name": "Anwendungscode der"
+    "status": "R"
+    "format": "an..6"
+    "werte":
+    - "2.2"
+    "q": "5:156"
+- "nr": "00002"
+  "tag": "BGM"
+  "qualifier":
+  - "312"
+  - "313"
+  "kennung": "BGM"
+  "gruppe": null
+  "gruppen_variante": null
+  "ebene": 0
+  "name": "Beginn der Nachricht"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:54"
+  "q_layout": "6:183"
+  "elemente":
+  - "id": "C002"
+    "pos": [1, 0]
+    "name": "Dokumenten-/"
+    "status": "R"
+    "q": "6:188"
+  - "id": "1001"
+    "pos": [1, 1]
+    "name": "Dokumentenname, Code"
+    "status": "R"
+    "format": "an..3"
+    "werte":
+    - "312"
+    - "313"
+    "q": "6:190"
+  - "id": "C106"
+    "pos": [2, 0]
+    "name": "Dokumenten-/Nachrichten-"
+    "status": "R"
+    "q": "6:192"
+  - "id": "1004"
+    "pos": [2, 1]
+    "name": "Dokumentennummer"
+    "status": "R"
+    "format": "an..35"
+    "q": "6:194"
+- "nr": "00003"
+  "tag": "DTM"
+  "qualifier": "137"
+  "kennung": "DTM+137"
+  "gruppe": null
+  "gruppen_variante": null
+  "ebene": 1
+  "name": "Dokumentendatum"
+  "status_std": "C"
+  "status": "R"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:55"
+  "q_layout": "7:219"
+  "elemente":
+  - "id": "C507"
+    "pos": [1, 0]
+    "name": "Datum/Uhrzeit/Zeitspanne"
+    "status": "M"
+    "q": "7:224"
+  - "id": "2005"
+    "pos": [1, 1]
+    "name": "Datums- oder Uhrzeits- oder"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "137"
+    "q": "7:225"
+  - "id": "2380"
+    "pos": [1, 2]
+    "name": "Datum oder Uhrzeit oder"
+    "status": "R"
+    "format": "an..35"
+    "q": "7:228"
+  - "id": "2379"
+    "pos": [1, 3]
+    "name": "Datums- oder Uhrzeit- oder"
+    "status": "R"
+    "format": "an..3"
+    "werte":
+    - "303"
+    "q": "7:230"
+- "nr": "00004"
+  "tag": "RFF"
+  "qualifier": "ACE"
+  "kennung": "RFF+ACE"
+  "gruppe": "SG2"
+  "gruppen_variante": "00004"
+  "ebene": 1
+  "name": "Referenzangaben"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:57"
+  "q_layout": "8:257"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "8:262"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "ACE"
+    "q": "8:263"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "8:264"
+- "nr": "00005"
+  "tag": "DTM"
+  "qualifier": "171"
+  "kennung": "DTM+171"
+  "gruppe": "SG2"
+  "gruppen_variante": "00004"
+  "ebene": 2
+  "name": "Referenzdatum"
+  "status_std": "C"
+  "status": "R"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:58"
+  "q_layout": "9:291"
+  "elemente":
+  - "id": "C507"
+    "pos": [1, 0]
+    "name": "Datum/Uhrzeit/Zeitspanne"
+    "status": "M"
+    "q": "9:296"
+  - "id": "2005"
+    "pos": [1, 1]
+    "name": "Datums- oder Uhrzeits- oder"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "171"
+    "q": "9:297"
+  - "id": "2380"
+    "pos": [1, 2]
+    "name": "Datum oder Uhrzeit oder"
+    "status": "R"
+    "format": "an..35"
+    "q": "9:300"
+  - "id": "2379"
+    "pos": [1, 3]
+    "name": "Datums- oder Uhrzeit- oder"
+    "status": "R"
+    "format": "an..3"
+    "werte":
+    - "303"
+    "q": "9:302"
+- "nr": "00006"
+  "tag": "RFF"
+  "qualifier": "AGO"
+  "kennung": "RFF+AGO"
+  "gruppe": "SG2"
+  "gruppen_variante": "00006"
+  "ebene": 1
+  "name": "Dokumentennummer der referenzierten Nachricht"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:60"
+  "q_layout": "10:331"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "10:337"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "AGO"
+    "q": "10:338"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "10:339"
+- "nr": "00007"
+  "tag": "RFF"
+  "qualifier": "TN"
+  "kennung": "RFF+TN"
+  "gruppe": "SG2"
+  "gruppen_variante": "00007"
+  "ebene": 1
+  "name": "Referenznummer des Vorgangs"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:62"
+  "q_layout": "11:367"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "11:372"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "TN"
+    "q": "11:373"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "11:374"
+- "nr": "00008"
+  "tag": "NAD"
+  "qualifier": "MS"
+  "kennung": "NAD+MS"
+  "gruppe": "SG3"
+  "gruppen_variante": "00008"
+  "ebene": 1
+  "name": "MP-ID Absender"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:64"
+  "q_layout": "12:410"
+  "elemente":
+  - "id": "3035"
+    "pos": [1, 0]
+    "name": "Beteiligter, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "MS"
+    "q": "12:415"
+  - "id": "C082"
+    "pos": [2, 0]
+    "name": "Identifikation des Beteiligten"
+    "status": "R"
+    "q": "12:417"
+  - "id": "3039"
+    "pos": [2, 1]
+    "name": "Beteiligter, Identifikation"
+    "status": "M"
+    "format": "an..35"
+    "q": "12:418"
+  - "id": "1131"
+    "pos": [2, 2]
+    "name": "Codeliste, Code"
+    "status": "N"
+    "q": "12:419"
+  - "id": "3055"
+    "pos": [2, 3]
+    "name": "Verantwortliche Stelle für die"
+    "status": "R"
+    "format": "an..3"
+    "werte":
+    - "9"
+    - "293"
+    - "332"
+    "q": "12:420"
+- "nr": "00009"
+  "tag": "NAD"
+  "qualifier": "MR"
+  "kennung": "NAD+MR"
+  "gruppe": "SG3"
+  "gruppen_variante": "00009"
+  "ebene": 1
+  "name": "MP-ID Empfänger"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:66"
+  "q_layout": "13:453"
+  "elemente":
+  - "id": "3035"
+    "pos": [1, 0]
+    "name": "Beteiligter, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "MR"
+    "q": "13:458"
+  - "id": "C082"
+    "pos": [2, 0]
+    "name": "Identifikation des Beteiligten"
+    "status": "R"
+    "q": "13:459"
+  - "id": "3039"
+    "pos": [2, 1]
+    "name": "Beteiligter, Identifikation"
+    "status": "M"
+    "format": "an..35"
+    "q": "13:460"
+  - "id": "1131"
+    "pos": [2, 2]
+    "name": "Codeliste, Code"
+    "status": "N"
+    "q": "13:461"
+  - "id": "3055"
+    "pos": [2, 3]
+    "name": "Verantwortliche Stelle für die"
+    "status": "R"
+    "format": "an..3"
+    "werte":
+    - "9"
+    - "293"
+    - "332"
+    "q": "13:462"
+- "nr": "00010"
+  "tag": "ERC"
+  "qualifier":
+  - "Z10"
+  - "Z17"
+  - "Z18"
+  - "Z19"
+  - "Z20"
+  - "Z21"
+  - "Z24"
+  - "Z25"
+  - "Z26"
+  - "Z27"
+  - "Z30"
+  - "Z33"
+  - "Z42"
+  - "Z43"
+  - "Z44"
+  - "Z14"
+  - "Z15"
+  - "Z16"
+  - "Z29"
+  - "Z31"
+  - "Z34"
+  - "Z35"
+  - "Z37"
+  - "Z38"
+  - "Z39"
+  - "Z40"
+  - "Z41"
+  "kennung": "ERC"
+  "gruppe": "SG4"
+  "gruppen_variante": "00010"
+  "ebene": 1
+  "name": "Fehlercode"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:68"
+  "q_layout": "14:494"
+  "elemente":
+  - "id": "C901"
+    "pos": [1, 0]
+    "name": "Anwendungsfehler"
+    "status": "M"
+    "q": "14:499"
+  - "id": "9321"
+    "pos": [1, 1]
+    "name": "Anwendungsfehler, Code"
+    "status": "M"
+    "format": "an..8"
+    "werte":
+    - "Z10"
+    - "Z17"
+    - "Z18"
+    - "Z19"
+    - "Z20"
+    - "Z21"
+    - "Z24"
+    - "Z25"
+    - "Z26"
+    - "Z27"
+    - "Z30"
+    - "Z33"
+    - "Z42"
+    - "Z43"
+    - "Z44"
+    - "Z14"
+    - "Z15"
+    - "Z16"
+    - "Z29"
+    - "Z31"
+    - "Z34"
+    - "Z35"
+    - "Z37"
+    - "Z38"
+    - "Z39"
+    - "Z40"
+    - "Z41"
+    "q": "14:500"
+- "nr": "00011"
+  "tag": "FTX"
+  "qualifier": "ABO"
+  "kennung": "FTX+ABO"
+  "gruppe": "SG4"
+  "gruppen_variante": "00010"
+  "ebene": 2
+  "name": "Freier Text"
+  "status_std": "C"
+  "status": "D"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:69"
+  "q_layout": "16:598"
+  "elemente":
+  - "id": "4451"
+    "pos": [1, 0]
+    "name": "Textbezug, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "ABO"
+    "q": "16:603"
+  - "id": "4453"
+    "pos": [2, 0]
+    "name": "Textfunktion, Code"
+    "status": "N"
+    "q": "16:604"
+  - "id": "C107"
+    "pos": [3, 0]
+    "name": "Text-Referenz"
+    "status": "N"
+    "q": "16:605"
+  - "id": "4441"
+    "pos": [3, 1]
+    "name": "Freier Text, Code"
+    "status": "N"
+    "q": "16:606"
+  - "id": "C108"
+    "pos": [4, 0]
+    "name": "Text"
+    "status": "R"
+    "q": "16:607"
+  - "id": "4440"
+    "pos": [4, 1]
+    "name": "Freier Text"
+    "status": "M"
+    "format": "an..512"
+    "q": "16:609"
+  - "id": "4440"
+    "pos": [4, 2]
+    "name": "Freier Text"
+    "status": "D"
+    "format": "an..512"
+    "q": "16:615"
+- "nr": "00012"
+  "tag": "RFF"
+  "qualifier": "ACW"
+  "kennung": "RFF+ACW"
+  "gruppe": "SG5"
+  "gruppen_variante": "00012"
+  "ebene": 2
+  "name": "Referenznummer der Nachricht"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:71"
+  "q_layout": "18:697"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "18:702"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "ACW"
+    "q": "18:703"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "18:705"
+- "nr": "00013"
+  "tag": "RFF"
+  "qualifier": "AGO"
+  "kennung": "RFF+AGO"
+  "gruppe": "SG5"
+  "gruppen_variante": "00013"
+  "ebene": 2
+  "name": "Dokumentennummer der referenzierten Nachricht"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:73"
+  "q_layout": "19:736"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "19:742"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "AGO"
+    "q": "19:743"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "19:744"
+- "nr": "00014"
+  "tag": "FTX"
+  "qualifier": "AAO"
+  "kennung": "FTX+AAO"
+  "gruppe": "SG5"
+  "gruppen_variante": "00013"
+  "ebene": 3
+  "name": "Fehlerbeschreibung"
+  "status_std": "C"
+  "status": "O"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:74"
+  "q_layout": "20:775"
+  "elemente":
+  - "id": "4451"
+    "pos": [1, 0]
+    "name": "Textbezug, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "AAO"
+    "q": "20:780"
+  - "id": "4453"
+    "pos": [2, 0]
+    "name": "Textfunktion, Code"
+    "status": "N"
+    "q": "20:781"
+  - "id": "C107"
+    "pos": [3, 0]
+    "name": "Text-Referenz"
+    "status": "N"
+    "q": "20:782"
+  - "id": "4441"
+    "pos": [3, 1]
+    "name": "Freier Text, Code"
+    "status": "N"
+    "q": "20:783"
+  - "id": "C108"
+    "pos": [4, 0]
+    "name": "Text"
+    "status": "R"
+    "q": "20:784"
+  - "id": "4440"
+    "pos": [4, 1]
+    "name": "Freier Text"
+    "status": "M"
+    "format": "an..512"
+    "q": "20:785"
+  - "id": "4440"
+    "pos": [4, 2]
+    "name": "Freier Text"
+    "status": "D"
+    "format": "an..512"
+    "q": "20:786"
+- "nr": "00015"
+  "tag": "FTX"
+  "qualifier": "Z02"
+  "kennung": "FTX+Z02"
+  "gruppe": "SG5"
+  "gruppen_variante": "00013"
+  "ebene": 3
+  "name": "Ortsangabe des AHB-Fehlers"
+  "status_std": "C"
+  "status": "D"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:75"
+  "q_layout": "21:816"
+  "elemente":
+  - "id": "4451"
+    "pos": [1, 0]
+    "name": "Textbezug, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "Z02"
+    "q": "21:821"
+  - "id": "4453"
+    "pos": [2, 0]
+    "name": "Textfunktion, Code"
+    "status": "N"
+    "q": "21:822"
+  - "id": "C107"
+    "pos": [3, 0]
+    "name": "Text-Referenz"
+    "status": "N"
+    "q": "21:823"
+  - "id": "4441"
+    "pos": [3, 1]
+    "name": "Freier Text, Code"
+    "status": "N"
+    "q": "21:824"
+  - "id": "C108"
+    "pos": [4, 0]
+    "name": "Text"
+    "status": "R"
+    "q": "21:825"
+  - "id": "4440"
+    "pos": [4, 1]
+    "name": "Freier Text"
+    "status": "M"
+    "format": "an..512"
+    "q": "21:826"
+  - "id": "4440"
+    "pos": [4, 2]
+    "name": "Freier Text"
+    "status": "O"
+    "format": "an..512"
+    "q": "21:827"
+- "nr": "00016"
+  "tag": "RFF"
+  "qualifier": "TN"
+  "kennung": "RFF+TN"
+  "gruppe": "SG5"
+  "gruppen_variante": "00016"
+  "ebene": 2
+  "name": "Referenznummer des Vorgangs"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:77"
+  "q_layout": "22:872"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "22:877"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "TN"
+    "q": "22:878"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..70"
+    "q": "22:879"
+- "nr": "00017"
+  "tag": "FTX"
+  "qualifier": "AAO"
+  "kennung": "FTX+AAO"
+  "gruppe": "SG5"
+  "gruppen_variante": "00016"
+  "ebene": 3
+  "name": "Fehlerbeschreibung"
+  "status_std": "C"
+  "status": "O"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:78"
+  "q_layout": "23:922"
+  "elemente":
+  - "id": "4451"
+    "pos": [1, 0]
+    "name": "Textbezug, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "AAO"
+    "q": "23:927"
+  - "id": "4453"
+    "pos": [2, 0]
+    "name": "Textfunktion, Code"
+    "status": "N"
+    "q": "23:928"
+  - "id": "C107"
+    "pos": [3, 0]
+    "name": "Text-Referenz"
+    "status": "N"
+    "q": "23:929"
+  - "id": "4441"
+    "pos": [3, 1]
+    "name": "Freier Text, Code"
+    "status": "N"
+    "q": "23:930"
+  - "id": "C108"
+    "pos": [4, 0]
+    "name": "Text"
+    "status": "R"
+    "q": "23:931"
+  - "id": "4440"
+    "pos": [4, 1]
+    "name": "Freier Text"
+    "status": "M"
+    "format": "an..512"
+    "q": "23:932"
+  - "id": "4440"
+    "pos": [4, 2]
+    "name": "Freier Text"
+    "status": "D"
+    "format": "an..512"
+    "q": "23:933"
+- "nr": "00018"
+  "tag": "FTX"
+  "qualifier": "Z02"
+  "kennung": "FTX+Z02"
+  "gruppe": "SG5"
+  "gruppen_variante": "00016"
+  "ebene": 3
+  "name": "Ortsangabe des AHB-Fehlers"
+  "status_std": "C"
+  "status": "D"
+  "maxwdh_std": 9
+  "maxwdh": 1
+  "q": "3:79"
+  "q_layout": "24:963"
+  "elemente":
+  - "id": "4451"
+    "pos": [1, 0]
+    "name": "Textbezug, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "Z02"
+    "q": "24:968"
+  - "id": "4453"
+    "pos": [2, 0]
+    "name": "Textfunktion, Code"
+    "status": "N"
+    "q": "24:969"
+  - "id": "C107"
+    "pos": [3, 0]
+    "name": "Text-Referenz"
+    "status": "N"
+    "q": "24:970"
+  - "id": "4441"
+    "pos": [3, 1]
+    "name": "Freier Text, Code"
+    "status": "N"
+    "q": "24:971"
+  - "id": "C108"
+    "pos": [4, 0]
+    "name": "Text"
+    "status": "R"
+    "q": "24:972"
+  - "id": "4440"
+    "pos": [4, 1]
+    "name": "Freier Text"
+    "status": "M"
+    "format": "an..512"
+    "q": "24:973"
+  - "id": "4440"
+    "pos": [4, 2]
+    "name": "Freier Text"
+    "status": "O"
+    "format": "an..512"
+    "q": "24:974"
+- "nr": "00019"
+  "tag": "RFF"
+  "qualifier": "Z08"
+  "kennung": "RFF+Z08"
+  "gruppe": "SG5"
+  "gruppen_variante": "00019"
+  "ebene": 2
+  "name": "Netzbetreiber"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:81"
+  "q_layout": "25:1019"
+  "elemente":
+  - "id": "C506"
+    "pos": [1, 0]
+    "name": "Referenz"
+    "status": "M"
+    "q": "25:1024"
+  - "id": "1153"
+    "pos": [1, 1]
+    "name": "Referenz, Qualifier"
+    "status": "M"
+    "format": "an..3"
+    "werte":
+    - "Z08"
+    "q": "25:1025"
+  - "id": "1154"
+    "pos": [1, 2]
+    "name": "Referenz, Identifikation"
+    "status": "R"
+    "format": "an..35"
+    "q": "25:1026"
+- "nr": "00020"
+  "tag": "UNT"
+  "qualifier": null
+  "kennung": "UNT"
+  "gruppe": null
+  "gruppen_variante": null
+  "ebene": 0
+  "name": "Nachrichten-Endesegment"
+  "status_std": "M"
+  "status": "M"
+  "maxwdh_std": 1
+  "maxwdh": 1
+  "q": "3:82"
+  "q_layout": "26:1051"
+  "elemente":
+  - "id": "0074"
+    "pos": [1, 0]
+    "name": "Anzahl der Segmente in einer"
+    "status": "M"
+    "format": "n..6"
+    "q": "26:1056"
+  - "id": "0062"
+    "pos": [2, 0]
+    "name": "Nachrichten-Referenznummer"
+    "status": "M"
+    "format": "an..14"
+    "q": "26:1058"

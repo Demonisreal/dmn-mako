@@ -1,0 +1,14 @@
+formatversion: 1
+nachricht: MSCONS
+inhalt: "Pakete mit Paketvoraussetzung; Zählbereich siehe docs/adr/0004-ahb-regeln-als-daten.md"
+pakete:
+  "4P":
+    voraussetzung: "[92]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:305"
+    beschreibung: "Gilt, wenn die Mengenangabe den Qualifier 67 trägt."
+  "5P":
+    voraussetzung: "[93]"
+    verstoss: {zu_viel: PAKET_UEBERSCHRITTEN, zu_wenig: PFLICHT_FEHLT}
+    q: "8:307"
+    beschreibung: "Gilt, wenn die Mengenangabe den Qualifier 220 trägt."

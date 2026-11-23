@@ -79,3 +79,21 @@ Ein Pfeil heißt „hängt ab von“.
 - Gut: `messwerte` lässt sich später herauslösen. Seine Events gehen dann über Kafka statt über die Registry, und das Schema zieht in eine eigene Datenbank um.
 - Schlecht: Alle Module teilen sich eine JVM und eine Datenbank. Ein Speicherleck oder eine teure Abfrage in einem Modul trifft alle.
 - Schlecht: Sieben Flyway-Instanzen (sechs Module und `ereignisse`) brauchen eigene Konfiguration statt der Boot-Automatik.
+
+## Nachtrag: Events und Schnittstellen der Eingangsprüfung
+
+Mit der Eingangsprüfung haben die Events ihre endgültigen Namen bekommen. Die Regel Meldung/Auftrag bleibt unverändert.
+
+| Modul (`api`) | Meldungen | Aufträge, die das Modul annimmt | Schnittstellen |
+| --- | --- | --- | --- |
+| `transport` | `DateiEmpfangen` | `DateiZumVersand` | `Eingangsdateien` (Inhalt einer eingegangenen Datei öffnen) |
+| `edifact` | `InterchangeGelesen`, `InterchangeUnlesbar`, `InterchangeAbgebrochen` | `NachrichtZumVersand` mit `ContrlZumVersand` und `AntwortdateiZumVersand` | `Nachrichten` (Rohling einer gelesenen Nachricht für die Prüfung) |
+| `pruefung` | `NachrichtGeprueft`, `PruefungFehlgeschlagen` mit `UebertragungsdateiAbgelehnt`, `UebertragungsdateiZurKlaerung`, `NachrichtAbgelehnt`, `GeschaeftsvorfallAbgelehnt`, `GeschaeftsvorfallZurKlaerung` | | `Zuordnungsauskunft`, `Ausgangspruefung` |
+
+- **Mandant:** Jedes Event trägt den Mandanten, damit kein Listener ihn aus einer ID herleiten muss.
+- **Umbenennungen:**
+  - Aus `NachrichtEmpfangen` wurde `DateiEmpfangen`, weil `transport` Dateien kennt und keine Nachrichten.
+  - Aus `NachrichtGelesen` und `NachrichtUnlesbar` wurden die drei Interchange-Events, weil eine Übertragungsdatei mehrere Nachrichten tragen kann und als Ganzes abgelehnt wird.
+- **Zuordnungsauskunft:** Sie ist ein Port in `pruefung.api`, den `prozesse` umsetzt. So fragt die Prüfung nach dem Vorgang, ohne von `prozesse` abzuhängen. Gibt es keine Umsetzung, gilt die Zuordnung als „nicht geprüft“, und der Grund steht im Prüfergebnis.
+- **Ausgangspruefung:** Sie prüft ausgehende UTILMD gegen dieselben Schablonen, bevor `prozesse` einen Versand beauftragt.
+- **Werktagskalender:** Er ist kein App-Modul, sondern die Bibliothek `mako-kalender` (ADR 0013), weil `pruefung` und `prozesse` ihn beide brauchen. Die Bean stellt `plattform` bereit, ebenso eine gemeinsame `Clock`.

@@ -4,21 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class EdifactSyntaxFehlerTest {
-
-  private static final Map<Ebene, Set<Integer>> ERLAUBT_LAUT_CONTRL_MIG =
-      Map.of(
-          Ebene.UCI, Set.of(2, 7, 12, 13, 16, 20, 21, 23, 25, 26, 28, 29, 32),
-          Ebene.UCM, Set.of(12, 13, 16, 21, 22, 26, 28, 29, 39),
-          Ebene.UCS, Set.of(13, 15, 16, 22, 35, 36),
-          Ebene.UCD, Set.of(12, 13, 16, 19, 21, 22, 37, 38, 39, 40));
 
   private static final GelesenesSegment LOC =
       new GelesenesSegment(
@@ -28,16 +18,6 @@ class EdifactSyntaxFehlerTest {
               Datenelement.of("51234567895"),
               Datenelement.of("x".repeat(60))),
           new Fundstelle(7, 300));
-
-  @ParameterizedTest
-  @EnumSource(Grund.class)
-  void jederGrundHatJeEbeneEinenErlaubtenCode(Grund grund) {
-    for (var ebene : Ebene.values()) {
-      assertThat(ERLAUBT_LAUT_CONTRL_MIG.get(ebene))
-          .as("%s auf %s", grund, ebene)
-          .contains(grund.contrlCode(ebene));
-    }
-  }
 
   @Test
   void ebeneFolgtAusDemOrtDesFehlers() {
@@ -67,7 +47,9 @@ class EdifactSyntaxFehlerTest {
     "NACHRICHT_ZU_GROSS, QTY, 1, UCS",
     "ZU_VIELE_KOMPONENTEN, QTY, 2, UCD",
     "WERT_UNGUELTIG, UNT, 2, UCM",
-    "PFLICHTANGABE_FEHLT, UNH, 0, UCS"
+    "PFLICHTANGABE_FEHLT, UNH, 0, UCS",
+    "EMPFAENGER_FALSCH, BGM, 2, UCI",
+    "DUBLETTE, BGM, 2, UCI"
   })
   void ebeneJeGrundInDerNachricht(Grund grund, String tag, int elementposition, Ebene ebene) {
     var fehler =

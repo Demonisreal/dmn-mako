@@ -51,7 +51,11 @@ Netzbetreiber und Messstellenbetreiber werden in Tests und in der Demo durch `ma
 
 ## 4 Lösungsstrategie
 
-Offen. Kurzfassung bis dahin: modularer Monolith mit Spring Modulith ([ADR 0002](../adr/0002-modularer-monolith.md)), Outbox über die Event Publication Registry ([ADR 0006](../adr/0006-outbox-ueber-spring-modulith.md)), Anmeldung über Keycloak ([ADR 0011](../adr/0011-keycloak.md)).
+- **Struktur:** modularer Monolith mit Spring Modulith ([ADR 0002](../adr/0002-modularer-monolith.md)). Module sprechen über Events, abgesichert durch eine Outbox in der Event Publication Registry ([ADR 0006](../adr/0006-outbox-ueber-spring-modulith.md)).
+- **EDIFACT:** eine eigene, streamende EDIFACT-Bibliothek ohne Framework ([ADR 0003](../adr/0003-eigener-edifact-parser.md)).
+- **AHB-Regeln als Daten:** Sie liegen versioniert unter `regeln/`, werden beim Start vollständig geprüft und dreiwertig ausgewertet ([ADR 0004](../adr/0004-ahb-regeln-als-daten.md)). Wann eine Datei mit CONTRL oder APERAK beantwortet wird, folgt den BDEW-Dokumenten ([ADR 0014](../adr/0014-antworten-auf-eingehende-dateien.md)).
+- **Fristen:** Werktage der Marktkommunikation kommen aus Daten je Jahr ([ADR 0013](../adr/0013-werktagskalender-als-daten.md)).
+- **Anmeldung:** über Keycloak ([ADR 0011](../adr/0011-keycloak.md)).
 
 ## 5 Bausteinsicht
 
@@ -61,6 +65,7 @@ Offen. Kurzfassung bis dahin: modularer Monolith mit Spring Modulith ([ADR 0002]
 | `mako-edifact` | Java-Bibliothek ohne Framework (`de.dmnsoftware.edifact`) | EDIFACT lesen und schreiben, typisierte Sichten, Kennungen mit Prüfziffer, siehe [ADR 0003](../adr/0003-eigener-edifact-parser.md) |
 | `mako-testdaten` | Java-Bibliothek, nur in Tests | gültige Nachrichten für Tests der anderen Bausteine |
 | `mako-app` | Spring-Boot-Anwendung | die sechs fachlichen Module |
+| `regeln/` | Daten (YAML) | AHB- und MIG-Regeln je Formatversion, Abdeckung in [docs/pruefung/abdeckung.md](../pruefung/abdeckung.md) |
 | `mako-simulator` | Spring-Boot-Anwendung | simulierter Netzbetreiber und Messstellenbetreiber |
 | `mako-cockpit` | Angular-Anwendung (geplant) | Klärfall-Cockpit |
 
@@ -74,13 +79,39 @@ Module in `mako-app`:
 | `prozesse` | Lieferantenwechsel, Abmeldung, Fristen | `pruefung`, `edifact` |
 | `messwerte` | MSCONS-Import, Plausibilisierung, Ersatzwerte | `pruefung`, `edifact` |
 | `klaerfall` | Klärfälle, Verlauf, Audit-Log | alle anderen Fachmodule |
-| `plattform` | technischer Querschnitt: Flyway-Instanzen, Security, Rollen aus dem Token | keinem Fachmodul |
+| `plattform` | technischer Querschnitt: Flyway-Instanzen, Security, Rollen aus dem Token, Uhr und Werktagskalender als Beans | keinem Fachmodul |
 
 Jedes Fachmodul hat ein eigenes Datenbankschema und eine eigene Flyway-Instanz, dazu kommt das Schema `ereignisse` für die Event Publication Registry. Andere Module sehen nur sein Paket `api`. Warum die Abhängigkeiten in diese Richtung zeigen, steht in [ADR 0002](../adr/0002-modularer-monolith.md).
 
 ## 6 Laufzeitsicht
 
-Offen. Kommt mit dem Lieferantenwechsel (Ablauf Ende zu Ende).
+### Eingang bis Antwort
+
+```mermaid
+sequenceDiagram
+  participant P as Partner
+  participant T as transport
+  participant E as edifact
+  participant Pr as pruefung
+  P->>T: Datei
+  T->>T: Größe prüfen, speichern, Dublette per SHA-256
+  T-->>E: DateiEmpfangen
+  E->>E: Interchange lesen, ohne Transaktion, Zeitlimit
+  E-->>Pr: InterchangeGelesen / InterchangeUnlesbar / InterchangeAbgebrochen
+  Pr->>Pr: Hülle, Syntax, AHB je Geschäftsvorfall, Prüfzeitgrenze
+  Pr-->>E: ContrlZumVersand / AntwortdateiZumVersand
+  E-->>T: DateiZumVersand
+  T->>P: CONTRL bzw. APERAK 313 und 312
+  Pr-->>Pr: NachrichtGeprueft / PruefungFehlgeschlagen
+```
+
+- Jeder Pfeil mit gestrichelter Linie ist ein Event über die Outbox. Jeder Schritt läuft in eigener Transaktion und schreibt zuerst seine eigene Zeile. Ein zweites Mal zugestellt, tut er nichts.
+- Die Ergebnisse `NachrichtGeprueft` und `PruefungFehlgeschlagen` lesen `prozesse`, `messwerte` und `klaerfall`.
+- Ein abgebrochenes Lesen (Zeitlimit, Lesefehler, Nachricht über 4 MiB) wird in `pruefung` zum Klärfall mit CONTRL-Frist, ohne Antwort.
+- Scheitert ein Listener, stellt `plattform` das Event im Takt erneut zu. Nach einer Höchstzahl an Versuchen gibt das System auf und zählt das als Metrik.
+- Welche Antwort in welchem Fall entsteht, steht in [ADR 0014](../adr/0014-antworten-auf-eingehende-dateien.md).
+
+Der Lieferantenwechsel kommt als zweiter Ablauf dazu.
 
 ## 7 Verteilungssicht
 
@@ -88,7 +119,25 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
 
 ## 8 Querschnittliche Konzepte
 
-Offen. Geplant: Mandanten, Zeit und Zeitzonen, Fehlerbehandlung und Problem Details, Idempotenz, Logging und Tracing.
+- **Mandant:**
+  - Jede Tabelle hat `mandant_id`, und jedes Event trägt den Mandanten.
+  - Der Mandant kommt aus dem Eingangskanal, nicht aus dem Inhalt der Datei.
+  - Seine Marktpartner-IDs stehen in `mako.mandanten`. Daraus entstehen UCI 7 und der Absender jeder Antwort.
+- **Zeit:**
+  - Gespeichert wird in UTC.
+  - Fristen und Kalendertage rechnen in `Europe/Berlin`.
+  - Die Uhr ist eine Bean (`Clock`). Domain-Code liest nie die Systemuhr, ArchUnit prüft das.
+- **Idempotenz:**
+  - Jeder Listener schreibt zuerst eine Zeile mit eindeutigem Schlüssel (insert first).
+  - Kommt ein Event noch einmal, entsteht weder eine zweite Zeile noch ein zweites Event.
+- **Feindliche Dateien:**
+  - Der EDIFACT-Leser hat Grenzen für Segmentlänge, Elemente und Komponenten, Dateigröße, Segmente je Nachricht und Nachrichten je Datei, dazu eine eigene Grenze für gesammelte Nachrichten.
+  - Das Lesen hat ein Zeitlimit, die Prüfung eine eigene Prüfzeitgrenze.
+  - Dateien über `mako.eingang.hoechstgroesse` nimmt `transport` gar nicht erst an.
+  - Nachrichten werden einzeln geprüft, damit der Speicher nicht mit der Dateigröße wächst.
+  - Fehlermeldungen enthalten keine Werte aus der Datei.
+- **Nachvollziehbarkeit:** Jedes Prüfergebnis speichert den Regelstand (Verzeichnis und SHA-256 aller Regeldateien).
+- **Offen:** Problem Details für die API, Logging und Tracing.
 
 ## 9 Architekturentscheidungen
 
@@ -115,3 +164,7 @@ Offen.
 | AHB | Anwendungshandbuch, Regeln je Anwendungsfall |
 | Prüfidentifikator | fünfstellige Nummer des Anwendungsfalls einer Nachricht |
 | Klärfall | Vorgang, der nicht automatisch verarbeitet werden kann |
+| Geschäftsvorfall | bei UTILMD ein Vorgang (ab IDE), bei MSCONS eine Nachricht |
+| CONTRL | Syntaxfehlermeldung zu einer Übertragungsdatei |
+| APERAK | Ergebnis der AHB-Prüfung je Geschäftsvorfall: 312 verarbeitbar, 313 mit Fehlercode |
+| Regelstand | Verzeichnis unter `regeln/` plus SHA-256 aller Dateien |

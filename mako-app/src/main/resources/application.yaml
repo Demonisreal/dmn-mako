@@ -17,6 +17,25 @@ spring:
         schema: ereignisse
         schema-initialization:
           enabled: false
+      republish-outstanding-events-on-restart: true
+      completion-mode: delete
+
+mako:
+  mandanten: []
+  eingang:
+    hoechstgroesse: 32MB
+  edifact:
+    lesezeit: 30s
+    parallele-lesungen: 4
+  ereignisse:
+    neuzustellung:
+      takt: 1m
+      alter: 2m
+      hoechstversuche: 5
+  pruefung:
+    regeln:
+      - classpath*:regeln/
+    pruefzeit: 30s
 
 management:
   endpoints:
@@ -42,3 +61,9 @@ spring:
         jwt:
           issuer-uri: http://localhost:8080/realms/mako
           jwk-set-uri: http://localhost:8080/realms/mako/protocol/openid-connect/certs
+
+mako:
+  mandanten:
+    - id: demo
+      marktpartner-ids:
+        - "9900000000011"

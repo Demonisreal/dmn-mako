@@ -18,53 +18,38 @@ public final class EdifactSyntaxFehler extends RuntimeException {
   }
 
   public enum Grund {
-    UNERWARTETES_ENDE("Datei endet unerwartet", 13, 13, 13, 13),
-    FREIGABE_UNGUELTIG("Freigabezeichen ohne gültiges Folgezeichen", 21, 22, 22, 22),
-    UNGUELTIGES_ZEICHEN("Ungültiges Zeichen", 21, 21, 22, 21),
-    UNA_UNGUELTIG("UNA-Segment ungültig", 20, 22, 22, 22),
-    SEGMENTKENNUNG_UNGUELTIG("Segmentkennung ungültig", 12, 12, 15, 12),
-    SEGMENT_ZU_LANG("Segment zu lang", 16, 39, 16, 39),
-    ZU_VIELE_ELEMENTE("Zu viele Datenelemente", 16, 16, 16, 16),
-    ZU_VIELE_KOMPONENTEN("Zu viele Gruppendatenelemente", 16, 16, 16, 16),
-    DATEI_ZU_GROSS("Datei zu groß", 16, 16, 16, 16),
-    NACHRICHT_ZU_GROSS("Nachricht zu groß", 16, 16, 35, 16),
-    ZU_VIELE_SEGMENTE("Zu viele Segmente in der Nachricht", 16, 16, 35, 16),
-    ZU_VIELE_NACHRICHTEN("Zu viele Nachrichten im Interchange", 16, 16, 16, 16),
-    UNT_FEHLT("UNT fehlt", 13, 13, 13, 13),
-    ZEICHENSATZ_NICHT_UNTERSTUETZT("Syntaxkennung oder -version nicht unterstützt", 2, 12, 15, 12),
-    UNERWARTETES_SEGMENT("Segment an dieser Stelle nicht erlaubt", 16, 13, 15, 12),
-    KEINE_NACHRICHT("Interchange ohne Nachricht", 32, 13, 13, 13),
-    ZAEHLER_FALSCH("Kontrollzähler stimmt nicht", 29, 29, 16, 12),
-    REFERENZ_FALSCH("Referenzen stimmen nicht überein", 28, 28, 15, 12),
-    PFLICHTANGABE_FEHLT("Pflichtangabe fehlt", 13, 13, 13, 13),
-    WERT_UNGUELTIG("Ungültiger Wert", 12, 12, 15, 12),
-    DEZIMALZEICHEN_FALSCH("Dezimalzeichen passt nicht zum UNA", 12, 12, 15, 19);
+    UNERWARTETES_ENDE("Datei endet unerwartet"),
+    FREIGABE_UNGUELTIG("Freigabezeichen ohne gültiges Folgezeichen"),
+    UNGUELTIGES_ZEICHEN("Ungültiges Zeichen"),
+    UNA_UNGUELTIG("UNA-Segment ungültig"),
+    SEGMENTKENNUNG_UNGUELTIG("Segmentkennung ungültig"),
+    SEGMENT_ZU_LANG("Segment zu lang"),
+    ZU_VIELE_ELEMENTE("Zu viele Datenelemente"),
+    ZU_VIELE_KOMPONENTEN("Zu viele Gruppendatenelemente"),
+    DATEI_ZU_GROSS("Datei zu groß"),
+    NACHRICHT_ZU_GROSS("Nachricht zu groß"),
+    ZU_VIELE_SEGMENTE("Zu viele Segmente in der Nachricht"),
+    ZU_VIELE_NACHRICHTEN("Zu viele Nachrichten im Interchange"),
+    UNT_FEHLT("UNT fehlt"),
+    ZEICHENSATZ_NICHT_UNTERSTUETZT("Syntaxkennung oder -version nicht unterstützt"),
+    UNERWARTETES_SEGMENT("Segment an dieser Stelle nicht erlaubt"),
+    KEINE_NACHRICHT("Interchange ohne Nachricht"),
+    ZAEHLER_FALSCH("Kontrollzähler stimmt nicht"),
+    REFERENZ_FALSCH("Referenzen stimmen nicht überein"),
+    PFLICHTANGABE_FEHLT("Pflichtangabe fehlt"),
+    WERT_UNGUELTIG("Ungültiger Wert"),
+    DEZIMALZEICHEN_FALSCH("Dezimalzeichen passt nicht zum UNA"),
+    EMPFAENGER_FALSCH("Empfänger der Übertragungsdatei ist nicht der tatsächliche Empfänger"),
+    DUBLETTE("Übertragungsdatei mit dieser Referenz ist schon eingegangen");
 
     private final String text;
-    private final int uci;
-    private final int ucm;
-    private final int ucs;
-    private final int ucd;
 
-    Grund(String text, int uci, int ucm, int ucs, int ucd) {
+    Grund(String text) {
       this.text = text;
-      this.uci = uci;
-      this.ucm = ucm;
-      this.ucs = ucs;
-      this.ucd = ucd;
     }
 
     public String text() {
       return text;
-    }
-
-    public int contrlCode(Ebene ebene) {
-      return switch (ebene) {
-        case UCI -> uci;
-        case UCM -> ucm;
-        case UCS -> ucs;
-        case UCD -> ucd;
-      };
     }
   }
 
@@ -165,7 +150,9 @@ public final class EdifactSyntaxFehler extends RuntimeException {
           ZEICHENSATZ_NICHT_UNTERSTUETZT,
           DATEI_ZU_GROSS,
           ZU_VIELE_NACHRICHTEN,
-          KEINE_NACHRICHT ->
+          KEINE_NACHRICHT,
+          EMPFAENGER_FALSCH,
+          DUBLETTE ->
           Ebene.UCI;
       case UNT_FEHLT -> Ebene.UCM;
       case SEGMENTKENNUNG_UNGUELTIG,
@@ -186,7 +173,7 @@ public final class EdifactSyntaxFehler extends RuntimeException {
   }
 
   public int contrlCode() {
-    return grund.contrlCode(ebene());
+    return Syntaxfehlercode.fuer(grund, ebene());
   }
 
   public String detail() {
