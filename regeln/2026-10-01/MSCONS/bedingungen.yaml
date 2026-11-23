@@ -251,13 +251,6 @@ bedingungen:
     q: "24:1264"
     beschreibung: "Die Datei ist eine Testübertragung."
     praedikat: {wert: {pfad: "UNB/0035", bereich: {art: "uebertragungsdatei"}, gleich: "1"}}
-  "492":
-    art: voraussetzung
-    wirkung: voraussetzung
-    pruefbarkeit: extern
-    q: "32:1794"
-    beschreibung: "Der Empfänger gehört zur Sparte Strom."
-    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Strom", von: "SG2/NAD+MR/3039"}}
   "494":
     art: voraussetzung
     wirkung: anforderung
