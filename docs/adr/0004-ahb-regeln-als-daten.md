@@ -105,7 +105,7 @@ Die Logik ist dreiwertig: wahr, falsch, unbekannt (Kleene).
 
 Eine unbekannte Bedingung erzeugt nie einen Fehler. Die Stelle steht mit Grund unter `nicht_geprueft` im Prüfergebnis. `docs/pruefung/abdeckung.md` zeigt je PID, wie viele Bedingungen und Zeilen maschinell prüfbar sind. `AbdeckungTest` hält die Datei aktuell.
 
-**Sommer- und Winterzeit ([490], [491]):** Sie werden über die Tabellen der Allgemeinen Festlegungen (Kap. 3.5 und 3.6) entschieden, nicht über die Zonenregel von `Europe/Berlin`. Die Bedingungen verweisen ausdrücklich auf diese Tabellen. Die Tabellen reichen bis 31.10.2032 bzw. 27.03.2033, für die Vergangenheit ab 1996, weil die Quelle dafür keine Grenze nennt. Außerhalb ist das Ergebnis unbekannt, statt still weiterzurechnen. Ein Test gleicht die Tabellen sekundengenau mit der Zonenregel ab.
+**Sommer- und Winterzeit ([490], [491]):** Sie werden über die Tabellen der Allgemeinen Festlegungen (Kap. 3.5 und 3.6) entschieden, nicht über die Zonenregel von `Europe/Berlin`. Die Bedingungen verweisen ausdrücklich auf diese Tabellen. Die Tabellen stehen als Daten in `gemeinsam/zeit.yaml` und reichen vom 26.03.2000 bis 27.03.2033. Außerhalb ist das Ergebnis unbekannt, statt still weiterzurechnen. Ein Test gleicht die Tabellen sekundengenau mit der Zonenregel ab.
 
 ### Laden und Prüfung beim Start
 

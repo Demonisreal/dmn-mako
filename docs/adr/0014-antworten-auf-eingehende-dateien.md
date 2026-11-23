@@ -106,3 +106,4 @@ Nach der AHB-Prüfung kommt die Zuordnung zu einem Vorgang (AHB APERAK Kap. 2.1.
 - **Schlecht:**
   - Für Lieferanten-PIDs ohne Prüfschablone läuft die APERAK-Frist von Hand.
   - Die CONTRL-Regeln stützen sich auf die Konsultationsfassung der CONTRL-MIG 2.0b. Ändert sich die endgültige Fassung, ändern sich die Daten unter `regeln/`.
+  - Den Absender im UNB glaubt die Prüfung, solange der Eingangskanal ihn nicht bestätigt. Ein Kanal, über den jemand fremde Absender eintragen kann, ließe ihn Referenzen anderer verbrauchen (UCI 26) oder Antworten an Dritte auslösen. Deshalb muss jeder echte Eingangskanal (AS4, Verzeichnis) an die Absender gebunden sein, die über ihn liefern dürfen. Eine Datei mit einem anderen Absender wird dann zum Klärfall.

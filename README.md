@@ -90,6 +90,7 @@ Grenzen im heutigen Stand:
 - **Nicht maschinell prüfbar:** Bedingungen, die externe Daten oder fehlende Codelisten brauchen, zählen als „nicht geprüft“ und führen nie zu einem Fehler. Wie viele das je Prüfidentifikator sind, steht in [docs/pruefung/abdeckung.md](docs/pruefung/abdeckung.md).
 - **Ein Regelstand:** Produktiv gibt es heute einen Regelstand. Der nächste kommt frühestens mit einer neuen BDEW-Fassung. Dass zwei Stände nebeneinander gelten, belegt ein Test.
 - **CONTRL:** Die Regeln stützen sich auf die Konsultationsfassung der CONTRL-MIG 2.0b.
+- **Absender:** Den Absender im UNB prüft heute kein Eingangskanal, weil es noch keinen echten Transport gibt. Jeder Kanal muss an die Absender gebunden werden, die über ihn liefern dürfen (ADR 0014).
 
 ## Dokumentation
 
