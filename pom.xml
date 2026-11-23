@@ -14,6 +14,7 @@
   <modules>
     <module>mako-kalender</module>
     <module>mako-edifact</module>
+    <module>mako-testdaten</module>
     <module>mako-app</module>
     <module>mako-simulator</module>
   </modules>
