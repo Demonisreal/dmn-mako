@@ -13,6 +13,6 @@ class PruefungConfig {
   @ConditionalOnMissingBean
   Zuordnungsauskunft zuordnungsauskunft() {
     return (mandant, pid, absender, bezugsvorgang, malo, stichtag) ->
-        new Zuordnungsbefund.NichtGeprueft("Zuordnungsprüfung folgt mit dem Lieferantenwechsel");
+        new Zuordnungsbefund.NichtGeprueft("Zuordnungsprüfung folgt mit prozesse");
   }
 }

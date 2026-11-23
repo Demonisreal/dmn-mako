@@ -13,10 +13,12 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
@@ -67,6 +69,21 @@ public final class TestUmgebung
                 "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
                 "http://" + address.getHostString() + ":" + address.getPort() + "/certs"))
         .applyTo(context);
+  }
+
+  public static void leeren(DataSource quelle) {
+    var jdbc = JdbcClient.create(quelle);
+    var tabellen =
+        jdbc.sql(
+                """
+                select string_agg(format('%I.%I', schemaname, tablename), ', ')
+                from pg_tables
+                where schemaname not in ('pg_catalog', 'information_schema')
+                  and tablename <> 'flyway_schema_history'
+                """)
+            .query(String.class)
+            .single();
+    jdbc.sql("truncate table " + tabellen).update();
   }
 
   public static RSAKey testschluessel() {
