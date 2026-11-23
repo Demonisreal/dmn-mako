@@ -2,6 +2,7 @@ package de.dmnsoftware.mako.edifact;
 
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import de.dmnsoftware.edifact.interchange.InterchangeLeser;
 import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
@@ -28,9 +29,11 @@ import de.dmnsoftware.mako.edifact.api.Umschlag;
 import de.dmnsoftware.mako.edifact.api.Unb;
 import de.dmnsoftware.mako.edifact.internal.application.Interchanges;
 import de.dmnsoftware.mako.transport.api.DateiZumVersand;
+import de.dmnsoftware.mako.transport.internal.application.Annahme;
 import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -89,7 +92,7 @@ class InterchangeIT {
     var datei = new Testinterchange(kennungen, JETZT).bytes(netzbetreiber, LIEFERANT, utilmd);
 
     scenario
-        .stimulate(() -> annehmen.annehmen("demo", datei, "test").orElseThrow())
+        .stimulate(() -> angenommen(datei))
         .andWaitForEventOfType(InterchangeGelesen.class)
         .matching(gelesen -> gelesen.unb().kopf().absender().equals(netzbetreiber))
         .toArriveAndVerify((gelesen, eingangId) -> {
@@ -139,7 +142,7 @@ class InterchangeIT {
     annehmen.annehmen("demo", erste, "test");
 
     scenario
-        .stimulate(() -> annehmen.annehmen("demo", zweite, "test").orElseThrow())
+        .stimulate(() -> angenommen(zweite))
         .andWaitForEventOfType(InterchangeGelesen.class)
         .matching(InterchangeGelesen::dublette)
         .toArriveAndVerify((gelesen, eingangId) -> {
@@ -158,7 +161,7 @@ class InterchangeIT {
             .bytes(netzbetreiber, fremd, eingang.gueltig(55037, netzbetreiber, fremd));
 
     scenario
-        .stimulate(() -> annehmen.annehmen("demo", datei, "test").orElseThrow())
+        .stimulate(() -> angenommen(datei))
         .andWaitForEventOfType(InterchangeUnlesbar.class)
         .matching(unlesbar ->
             unlesbar.unb() instanceof Unb.Gelesen gelesen
@@ -168,11 +171,59 @@ class InterchangeIT {
           assertThat(unlesbar.befunde())
               .singleElement()
               .satisfies(befund -> assertThat(befund.grund()).isEqualTo(Grund.EMPFAENGER_FALSCH));
+          assertThat(unlesbar.nachrichtentyp()).contains("UTILMD");
           assertThat(interchange(unlesbar.interchange()))
               .containsEntry("status", "UNLESBAR")
               .containsEntry("absender", null)
               .containsEntry("referenz", null);
         });
+  }
+
+  @Test
+  void contrlAnEineFremdeIdNenntIhrenTyp(Scenario scenario) {
+    var fremd = kennungen.codenummer();
+    var contrl = new Testnachrichten(JETZT).bestaetigung("REF9", netzbetreiber, fremd);
+    var datei = new Testinterchange(kennungen, JETZT).bytes(netzbetreiber, fremd, contrl);
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(InterchangeUnlesbar.class)
+        .matching(unlesbar ->
+            unlesbar.unb() instanceof Unb.Gelesen gelesen
+                && gelesen.kopf().empfaenger().equals(fremd))
+        .toArriveAndVerify(unlesbar -> {
+          assertThat(unlesbar.befunde())
+              .singleElement()
+              .satisfies(befund -> assertThat(befund.grund()).isEqualTo(Grund.EMPFAENGER_FALSCH));
+          assertThat(unlesbar.nachrichtentyp()).contains("CONTRL");
+        });
+  }
+
+  @Test
+  void einlesenSchliesstSeinePublicationAuchOhneTransaktionAb(Scenario scenario) {
+    var datei =
+        new Testinterchange(kennungen, JETZT)
+            .bytes(netzbetreiber, LIEFERANT, eingang.gueltig(55005, netzbetreiber, LIEFERANT));
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(InterchangeGelesen.class)
+        .matching(gelesen -> gelesen.unb().kopf().absender().equals(netzbetreiber))
+        .toArriveAndVerify((gelesen, eingangId) ->
+            await()
+                .atMost(Duration.ofSeconds(10))
+                .until(() -> offenePublikationen(eingangId) == 0));
+  }
+
+  private int offenePublikationen(UUID eingang) {
+    return jdbc.sql(
+            """
+            select count(*) from ereignisse.event_publication
+            where listener_id like '%InterchangeEinlesen%' and serialized_event like :eingang
+            """)
+        .param("eingang", "%" + eingang + "%")
+        .query(Integer.class)
+        .single();
   }
 
   @Test
@@ -187,7 +238,7 @@ class InterchangeIT {
             .getBytes(ISO_8859_1);
 
     scenario
-        .stimulate(() -> annehmen.annehmen("demo", datei, "test").orElseThrow())
+        .stimulate(() -> angenommen(datei))
         .andWaitForEventOfType(InterchangeUnlesbar.class)
         .matching(unlesbar ->
             unlesbar.unb() instanceof Unb.Gelesen gelesen
@@ -270,6 +321,10 @@ class InterchangeIT {
                 interchanges.naechsteDatenaustauschreferenz(),
                 JETZT))
         .isFalse();
+  }
+
+  private UUID angenommen(byte[] datei) {
+    return ((Annahme.Angenommen) annehmen.annehmen("demo", datei, "test")).eingang();
   }
 
   private Map<String, Object> interchange(UUID id) {

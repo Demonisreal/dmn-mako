@@ -7,6 +7,7 @@ import de.dmnsoftware.edifact.interchange.InterchangeLeser;
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.nachricht.Contrl;
+import de.dmnsoftware.edifact.syntax.LeseGrenzen;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
@@ -84,6 +85,11 @@ class NachrichtVersendenTest {
           @Override
           public Duration lesezeit() {
             return Duration.ofSeconds(30);
+          }
+
+          @Override
+          public LeseGrenzen lesegrenzen() {
+            return LeseGrenzen.STANDARD;
           }
 
           @Override

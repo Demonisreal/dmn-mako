@@ -2,9 +2,11 @@ package de.dmnsoftware.mako.edifact.internal.domain;
 
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.syntax.Segment;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
 import de.dmnsoftware.mako.edifact.api.Unb;
 import java.util.List;
+import java.util.Optional;
 
 public sealed interface Einlesung {
 
@@ -21,7 +23,8 @@ public sealed interface Einlesung {
     }
   }
 
-  record Unlesbar(Unb unb, Syntaxbefund befund) implements Einlesung {}
+  record Unlesbar(Unb unb, Syntaxbefund befund, Optional<String> nachrichtentyp)
+      implements Einlesung {}
 
-  record Abgebrochen(String grund) implements Einlesung {}
+  record Abgebrochen(Abbruchgrund grund) implements Einlesung {}
 }

@@ -22,6 +22,7 @@ import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversionswahl;
+import de.dmnsoftware.mako.transport.internal.application.Annahme;
 import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -215,7 +216,8 @@ class EingangBisAntwortIT {
   void gleicheDateiZweimalErgibtNichts() {
     var text = text(55078);
     eingang(text);
-    assertThat(annehmen.annehmen("demo", text.getBytes(ISO_8859_1), "test")).isEmpty();
+    assertThat(annehmen.annehmen("demo", text.getBytes(ISO_8859_1), "test"))
+        .isInstanceOf(Annahme.Doppelt.class);
     ruhe();
 
     assertThat(antworten()).hasSize(1);
@@ -505,7 +507,7 @@ class EingangBisAntwortIT {
   }
 
   private void roh(byte[] inhalt) {
-    annehmen.annehmen("demo", inhalt, "test").orElseThrow();
+    assertThat(annehmen.annehmen("demo", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
     ruhe();
   }
 

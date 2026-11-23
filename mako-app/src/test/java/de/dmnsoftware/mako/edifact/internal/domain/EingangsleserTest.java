@@ -13,6 +13,7 @@ import de.dmnsoftware.edifact.syntax.Datenelement;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
+import de.dmnsoftware.edifact.syntax.LeseGrenzen;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Eingangsnachrichten;
 import de.dmnsoftware.edifact.testdaten.Rohnachricht;
@@ -20,6 +21,7 @@ import de.dmnsoftware.edifact.testdaten.Segmentbau;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
 import de.dmnsoftware.mako.edifact.api.Unb;
@@ -154,7 +156,8 @@ class EingangsleserTest {
         interchange.bytes(
             netzbetreiber, lieferant, eingang.gueltig(55002, netzbetreiber, lieferant));
 
-    var einlesung = Eingangsleser.lesen(bytes, Set.of(kennungen.codenummer().id()));
+    var einlesung =
+        Eingangsleser.lesen(bytes, Set.of(kennungen.codenummer().id()), LeseGrenzen.STANDARD);
 
     assertThat(einlesung)
         .isInstanceOfSatisfying(
@@ -165,7 +168,139 @@ class EingangsleserTest {
                   .isEqualTo(
                       new Syntaxbefund(
                           Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty()));
+              assertThat(unlesbar.nachrichtentyp()).contains("UTILMD");
             });
+  }
+
+  @Test
+  void contrlAnEinenFremdenEmpfaengerNenntIhrenTyp() {
+    var contrl = new Testnachrichten(JETZT).bestaetigung("REF1", netzbetreiber, lieferant);
+    var bytes = interchange.bytes(netzbetreiber, lieferant, contrl);
+
+    var unlesbar =
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(bytes, Set.of(kennungen.codenummer().id()), LeseGrenzen.STANDARD);
+
+    assertThat(unlesbar.befund().grund()).isEqualTo(Grund.EMPFAENGER_FALSCH);
+    assertThat(unlesbar.nachrichtentyp()).contains("CONTRL");
+  }
+
+  @Test
+  void fremderEmpfaengerOhneNachrichtNenntKeinenTyp() {
+    var bytes =
+        "UNB+UNOC:3+9900000000003:500+9900000000011:500+261123:0815+REF1'UNZ+0+REF1'"
+            .getBytes(ISO_8859_1);
+
+    var unlesbar =
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(bytes, Set.of(lieferant.id()), LeseGrenzen.STANDARD);
+
+    assertThat(unlesbar.befund().grund()).isEqualTo(Grund.EMPFAENGER_FALSCH);
+    assertThat(unlesbar.nachrichtentyp()).isEmpty();
+  }
+
+  @Test
+  void uciFehlerHinterEinerContrlNenntIhrenTyp() {
+    var contrl = new Testnachrichten(JETZT).bestaetigung("REF1", netzbetreiber, lieferant);
+    var text =
+        new String(interchange.bytes(netzbetreiber, lieferant, contrl), ISO_8859_1)
+            .replaceFirst("UNZ\\+1", "UNZ+2");
+
+    var unlesbar =
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(
+                text.getBytes(ISO_8859_1), Set.of(lieferant.id()), LeseGrenzen.STANDARD);
+
+    assertThat(unlesbar.befund().ebene()).isEqualTo(Ebene.UCI);
+    assertThat(unlesbar.nachrichtentyp()).contains("CONTRL");
+  }
+
+  @Test
+  void fehlerImErstenUnhNenntDenTypAusDemFehler() {
+    var text =
+        new String(
+                interchange.bytes(
+                    netzbetreiber, lieferant, eingang.gueltig(55037, netzbetreiber, lieferant)),
+                ISO_8859_1)
+            .replaceFirst(":S2\\.2'", "'");
+
+    var unlesbar =
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(
+                text.getBytes(ISO_8859_1), Set.of(lieferant.id()), LeseGrenzen.STANDARD);
+
+    assertThat(unlesbar.befund().grund()).isEqualTo(Grund.PFLICHTANGABE_FEHLT);
+    assertThat(unlesbar.nachrichtentyp()).contains("UTILMD");
+  }
+
+  @Test
+  void fehlerImUnbNenntKeinenTyp() {
+    var unlesbar =
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(
+                "UNB+UNOC:3+9900000000001:500'".getBytes(ISO_8859_1),
+                Set.of(lieferant.id()),
+                LeseGrenzen.STANDARD);
+
+    assertThat(unlesbar.nachrichtentyp()).isEmpty();
+  }
+
+  @Test
+  void nachrichtUeberDerSammelgrenzeWirdAbgebrochen() {
+    var bau = new Segmentbau().segment("BGM+E01+DOK1");
+    var text = "x".repeat(500);
+    long segmente = Nachrichtensammler.STANDARD_BYTES_JE_NACHRICHT / 510 + 1;
+    for (long i = 0; i < segmente; i++) {
+      bau.segment("FTX+ACB+++" + text);
+    }
+    var kopf = eingang.gueltig(55002, netzbetreiber, lieferant).kopf();
+    var bytes = interchange.bytes(netzbetreiber, lieferant, new Rohnachricht(kopf, bau.segmente()));
+
+    var einlesung = Eingangsleser.lesen(bytes, Set.of(lieferant.id()), LeseGrenzen.STANDARD);
+
+    assertThat(einlesung).isEqualTo(new Einlesung.Abgebrochen(Abbruchgrund.NACHRICHT_ZU_GROSS));
+  }
+
+  @Test
+  void nachrichtUnterDerSammelgrenzeWirdGelesenUndAlsRohlingWiederhergestellt() {
+    var bau = new Segmentbau().segment("BGM+E01+DOK1");
+    var text = "x".repeat(500);
+    long segmente = Nachrichtensammler.STANDARD_BYTES_JE_NACHRICHT / 510 - 20;
+    for (long i = 0; i < segmente; i++) {
+      bau.segment("FTX+ACB+++" + text);
+    }
+    var kopf = eingang.gueltig(55002, netzbetreiber, lieferant).kopf();
+    var bytes = interchange.bytes(netzbetreiber, lieferant, new Rohnachricht(kopf, bau.segmente()));
+
+    var gelesen = gelesen(bytes);
+
+    var ausschnitt = gelesen.nachrichten().getFirst();
+    assertThat(
+            Eingangsleser.rohling(
+                    gelesen.kopfdaten(), gelesen.kopf().referenz(), ausschnitt.rohdaten())
+                .segmente())
+        .hasSize((int) segmente + 1);
+  }
+
+  @Test
+  void dateiUeberDerGesamtgrenzeIstUnlesbar() {
+    var bytes =
+        interchange.bytes(
+            netzbetreiber, lieferant, eingang.gueltig(13025, netzbetreiber, lieferant));
+    var standard = LeseGrenzen.STANDARD;
+    var klein =
+        new LeseGrenzen(
+            standard.segmentlaenge(),
+            standard.elementeJeSegment(),
+            standard.komponentenJeElement(),
+            bytes.length - 1L,
+            standard.segmenteJeNachricht(),
+            standard.nachrichtenJeInterchange());
+
+    var unlesbar = (Einlesung.Unlesbar) Eingangsleser.lesen(bytes, Set.of(lieferant.id()), klein);
+
+    assertThat(unlesbar.befund().grund()).isEqualTo(Grund.DATEI_ZU_GROSS);
+    assertThat(unlesbar.nachrichtentyp()).contains("MSCONS");
   }
 
   @Test
@@ -177,7 +312,9 @@ class EingangsleserTest {
                 ISO_8859_1)
             .replaceFirst("UNT\\+[0-9]+", "UNT+99");
 
-    var einlesung = Eingangsleser.lesen(text.getBytes(ISO_8859_1), Set.of(lieferant.id()));
+    var einlesung =
+        Eingangsleser.lesen(
+            text.getBytes(ISO_8859_1), Set.of(lieferant.id()), LeseGrenzen.STANDARD);
 
     var unlesbar = (Einlesung.Unlesbar) einlesung;
     assertThat(unlesbar.unb()).isInstanceOf(Unb.Gelesen.class);
@@ -206,7 +343,8 @@ class EingangsleserTest {
       })
   void kaputtesUnbIstRohOderUnbrauchbar(String datei, String art) {
     var einlesung =
-        Eingangsleser.lesen(datei.strip().getBytes(ISO_8859_1), Set.of("9900000000002"));
+        Eingangsleser.lesen(
+            datei.strip().getBytes(ISO_8859_1), Set.of("9900000000002"), LeseGrenzen.STANDARD);
 
     var unlesbar = (Einlesung.Unlesbar) einlesung;
     assertThat(unlesbar.unb())
@@ -225,7 +363,9 @@ class EingangsleserTest {
             .replaceFirst("UNZ\\+1", "UNZ+2");
 
     var unlesbar =
-        (Einlesung.Unlesbar) Eingangsleser.lesen(text.getBytes(ISO_8859_1), Set.of(lieferant.id()));
+        (Einlesung.Unlesbar)
+            Eingangsleser.lesen(
+                text.getBytes(ISO_8859_1), Set.of(lieferant.id()), LeseGrenzen.STANDARD);
 
     assertThat(unlesbar.unb()).isInstanceOf(Unb.Gelesen.class);
     assertThat(unlesbar.befund())
@@ -243,17 +383,19 @@ class EingangsleserTest {
         Thread.ofVirtual()
             .unstarted(() -> {
               Thread.currentThread().interrupt();
-              ergebnis[0] = Eingangsleser.lesen(bytes, Set.of(lieferant.id()));
+              ergebnis[0] =
+                  Eingangsleser.lesen(bytes, Set.of(lieferant.id()), LeseGrenzen.STANDARD);
             });
 
     lauf.start();
     lauf.join();
 
-    assertThat(ergebnis[0]).isInstanceOf(Einlesung.Abgebrochen.class);
+    assertThat(ergebnis[0]).isEqualTo(new Einlesung.Abgebrochen(Abbruchgrund.LESEN_FEHLGESCHLAGEN));
   }
 
   private Einlesung.Gelesen gelesen(byte[] bytes) {
-    return (Einlesung.Gelesen) Eingangsleser.lesen(bytes, Set.of(lieferant.id()));
+    return (Einlesung.Gelesen)
+        Eingangsleser.lesen(bytes, Set.of(lieferant.id()), LeseGrenzen.STANDARD);
   }
 
   private static byte[] mitZeilenumbruechen(byte[] bytes) {
