@@ -7,6 +7,7 @@ import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.MeloId;
 import de.dmnsoftware.edifact.nachricht.Mscons;
+import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Messwertnachrichten;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.mako.TestUmgebung;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -438,6 +440,19 @@ class MesswertimportIT {
     assertThat(zahl("select count(*) from messwerte.lieferung")).isZero();
     assertThat(ereignis(ereignisse, MesswertlieferungAbgewiesen.class).grund())
         .isEqualTo(Abweisungsgrund.UNVERWERTBAR);
+  }
+
+  @Test
+  @Disabled("Nachrichtenrohling bringt die Trennzeichen aus UNA noch nicht mit")
+  void msconsMitDezimalkommaBrauchtDieTrennzeichenDesRohlings() {
+    var nachricht =
+        einlieferung.einliefern(
+            lastgang(kennungen.malo(), "1.5", "2.25"), Trennzeichen.ausUna(":+,? '"));
+
+    einlieferung.importieren();
+
+    assertThat(posten(nachricht)).isEqualTo("ERLEDIGT");
+    assertThat(aktuelleWerte()).containsExactly(new BigDecimal("1.5"), new BigDecimal("2.25"));
   }
 
   private Mscons lastgang(MaloId malo, String... werte) {

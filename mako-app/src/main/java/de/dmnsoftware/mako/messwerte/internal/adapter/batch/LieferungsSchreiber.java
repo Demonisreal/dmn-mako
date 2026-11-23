@@ -56,7 +56,15 @@ class LieferungsSchreiber implements ItemWriter<Postenlesung> {
     for (var lesung : chunk) {
       List<Object> veroeffentlichen;
       try {
-        veroeffentlichen = savepoint.execute(status -> verarbeitung.verarbeite(lesung, gesperrt));
+        veroeffentlichen =
+            savepoint.execute(status -> {
+              lesung
+                  .programmfehler()
+                  .ifPresent(fehler -> {
+                    throw fehler;
+                  });
+              return verarbeitung.verarbeite(lesung, gesperrt);
+            });
       } catch (RuntimeException ausnahme) {
         veroeffentlichen = verarbeitung.fehlschlag(lesung.posten(), ausnahme);
       }

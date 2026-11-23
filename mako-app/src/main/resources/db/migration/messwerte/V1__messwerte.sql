@@ -171,7 +171,7 @@ begin
           'create table messwerte.%I (like messwerte.messwert including defaults including constraints)',
           tabelle);
       execute format(
-          'grant select, insert, update, delete, truncate on messwerte.%I to mako_app',
+          'grant select, insert, update, delete on messwerte.%I to mako_app',
           tabelle);
       execute format(
           'alter table messwerte.messwert attach partition messwerte.%I for values from (%L) to (%L)',

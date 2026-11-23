@@ -3,6 +3,7 @@ package de.dmnsoftware.mako.messwerte;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
@@ -16,6 +17,7 @@ import de.dmnsoftware.mako.messwerte.api.MesswertlieferungAbgewiesen;
 import de.dmnsoftware.mako.messwerte.internal.application.Lieferungen;
 import de.dmnsoftware.mako.messwerte.internal.application.Partitionspflege;
 import de.dmnsoftware.mako.messwerte.internal.application.Zeitreihen;
+import de.dmnsoftware.mako.messwerte.internal.domain.lieferung.Lieferungsleser;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -47,6 +49,7 @@ class GiftpostenIT {
 
   @MockitoSpyBean private Lieferungen lieferungen;
   @MockitoSpyBean private Zeitreihen zeitreihen;
+  @MockitoSpyBean private Lieferungsleser lieferungsleser;
 
   private final Einlieferung einlieferung;
   private final Partitionspflege partitionspflege;
@@ -143,6 +146,41 @@ class GiftpostenIT {
 
     assertThat(status()).containsExactly("ERLEDIGT 0:3");
     assertThat(ereignisse.ofType(MesswerteImportiert.class)).hasSize(3);
+  }
+
+  @Test
+  void fehlerBeimLesenTrifftNurDenEigenenPosten(PublishedEvents ereignisse) {
+    var vorher = einlieferung.einliefern(lastgang());
+    var ohneRohling = einlieferung.einliefernOhneRohling(lastgang());
+    var datenbankfehler = einlieferung.einliefernMitDatenbankfehler(lastgang());
+    var programmfehler = einlieferung.einliefern(lastgang());
+    var nachher = einlieferung.einliefern(lastgang());
+    doThrow(new IllegalStateException("Programmfehler"))
+        .when(lieferungsleser)
+        .lesen(any(), any(), eq(programmfehler), any());
+
+    assertThat(einlieferung.importieren()).isEqualTo(BatchStatus.COMPLETED);
+
+    assertThat(posten(vorher)).isEqualTo("ERLEDIGT 0 ");
+    assertThat(posten(nachher)).isEqualTo("ERLEDIGT 0 ");
+    assertThat(posten(ohneRohling)).isEqualTo("ABGEWIESEN 0 TECHNISCH");
+    assertThat(posten(datenbankfehler)).isEqualTo("ABGEWIESEN 0 TECHNISCH");
+    assertThat(posten(programmfehler)).isEqualTo("OFFEN 1 IllegalStateException");
+    assertThat(ereignisse.ofType(MesswerteImportiert.class)).hasSize(2);
+    assertThat(ereignisse.ofType(MesswertlieferungAbgewiesen.class))
+        .extracting(MesswertlieferungAbgewiesen::nachricht)
+        .containsExactlyInAnyOrder(ohneRohling, datenbankfehler);
+  }
+
+  private String posten(UUID nachricht) {
+    return jdbc.sql(
+            """
+            select status || ' ' || versuche || ' ' || coalesce(grund, '')
+            from messwerte.importposten where nachricht_id = :nachricht
+            """)
+        .param("nachricht", nachricht)
+        .query(String.class)
+        .single();
   }
 
   private Mscons lastgang() {

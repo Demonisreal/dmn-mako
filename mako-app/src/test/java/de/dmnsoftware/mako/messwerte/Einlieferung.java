@@ -4,6 +4,7 @@ import de.dmnsoftware.edifact.interchange.InterchangeLeser;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.nachricht.Mscons;
+import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.mako.edifact.api.Nachrichten;
@@ -15,25 +16,38 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 final class Einlieferung {
 
   static final Instant BEGINN = Instant.parse("2026-11-23T08:15:00Z");
 
   private static final Map<UUID, Nachrichtenrohling> ROHLINGE = new ConcurrentHashMap<>();
+  private static final Set<UUID> DATENBANKFEHLER = ConcurrentHashMap.newKeySet();
 
   @TestConfiguration(proxyBeanMethods = false)
   static class Umgebung {
 
     @Bean
-    Nachrichten nachrichten() {
-      return (mandant, nachricht) -> ROHLINGE.get(nachricht);
+    Nachrichten nachrichten(JdbcClient jdbc) {
+      return (mandant, nachricht) -> {
+        if (DATENBANKFEHLER.contains(nachricht)) {
+          jdbc.sql("select 1 / 0").query(Integer.class).single();
+        }
+        var rohling = ROHLINGE.get(nachricht);
+        if (rohling == null) {
+          throw new EmptyResultDataAccessException(1);
+        }
+        return rohling;
+      };
     }
 
     @Bean
@@ -60,7 +74,11 @@ final class Einlieferung {
   }
 
   UUID einliefern(Mscons mscons) {
-    var nachricht = ablegen(mscons);
+    return einliefern(mscons, Trennzeichen.STANDARD);
+  }
+
+  UUID einliefern(Mscons mscons, Trennzeichen trennzeichen) {
+    var nachricht = ablegen(mscons, trennzeichen);
     importposten.anlegen(
         new Neuerposten(
             mscons.empfaenger().id(),
@@ -72,9 +90,26 @@ final class Einlieferung {
     return nachricht;
   }
 
+  UUID einliefernOhneRohling(Mscons mscons) {
+    var nachricht = einliefern(mscons);
+    ROHLINGE.remove(nachricht);
+    return nachricht;
+  }
+
+  UUID einliefernMitDatenbankfehler(Mscons mscons) {
+    var nachricht = einliefern(mscons);
+    DATENBANKFEHLER.add(nachricht);
+    return nachricht;
+  }
+
   UUID ablegen(Mscons mscons) {
+    return ablegen(mscons, Trennzeichen.STANDARD);
+  }
+
+  private UUID ablegen(Mscons mscons, Trennzeichen trennzeichen) {
     var bytes =
         new Testinterchange(kennungen, uhr.instant().truncatedTo(ChronoUnit.MINUTES))
+            .mitTrennzeichen(trennzeichen)
             .bytes(mscons.absender(), mscons.empfaenger(), mscons);
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(bytes))) {
       var nachricht = UUID.randomUUID();
