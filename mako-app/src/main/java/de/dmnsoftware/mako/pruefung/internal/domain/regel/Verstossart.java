@@ -1,0 +1,13 @@
+package de.dmnsoftware.mako.pruefung.internal.domain.regel;
+
+public enum Verstossart {
+  PFLICHT_FEHLT,
+  FORMAT,
+  CODE_NICHT_ERLAUBT,
+  PAKET_UEBERSCHRITTEN,
+  WIEDERHOLUNG,
+  ZEIT_UNPLAUSIBEL,
+  REFERENZ_INTERN,
+  ZEITINTERVALL_NEGATIV,
+  PID_NICHT_VERARBEITET
+}
