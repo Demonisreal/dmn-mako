@@ -222,6 +222,12 @@ class YamlRegelwerkLaderTest {
                     "\"UCS\": [13, 15, 16, 22, 36]"),
             "fehler/contrl.yaml: erlaubte_codes.UCS: Code 35 für NACHRICHT_ZU_GROSS fehlt"),
         fall(
+            "CONTRL-Befund auf unbekannter Ebene",
+            kopie ->
+                kopie.ersetzeErstes(
+                    "fehler/contrl.yaml", "\"ebene\": \"UCI\"", "\"ebene\": \"UCX\""),
+            "fehler/contrl.yaml: befunde[0].ebene: unbekannte Ebene UCX"),
+        fall(
             "Schablone nutzt einen EBD ohne Antwortcodes",
             kopie -> kopie.ersetze("gemeinsam/ebd-antwortcodes.yaml", "\"E_0624\":", "\"E_0699\":"),
             "gemeinsam/ebd-antwortcodes.yaml: ebd: E_0624 fehlt"),

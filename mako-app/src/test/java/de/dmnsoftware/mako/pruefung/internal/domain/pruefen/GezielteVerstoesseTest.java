@@ -39,6 +39,8 @@ class GezielteVerstoesseTest {
         "13017 | QTY+220:12345.6' | QTY+220:-5' | FORMAT | Menge",
         "13017 | +MK13017++VL' | +MK13017++TL' | CODE_NICHT_ERLAUBT | Nutzdaten-Kopfsegment",
         "13018 | DTM+164:202609302215?+00:303' | DTM+164:202609302200?+00:303' | ZEITINTERVALL_NEGATIV | DTM+163",
+        "55005 | IDE+24+V55005' | IDE+24+V55005'\\nDTM+92:202612012300?+00:303' | ZEITINTERVALL_NEGATIV | DTM+92",
+        "55078 | STS+7++E03+ZW0' | STS+7++E03' | PFLICHT_FEHLT | Transaktionsgrund",
       })
   void gezielterVerstossErgibtGenauDiesenFehler(
       int pid, String alt, String neu, Verstossart art, String ort) {
@@ -194,8 +196,83 @@ class GezielteVerstoesseTest {
     var ahb =
         new AhbPruefer(
                 Pruefumgebung.VERSION, rohling.unb(), Pruefumgebung.JETZT, Trennzeichen.STANDARD)
-            .pruefe("UTILMD", syntax, _ -> true);
+            .pruefe("UTILMD", syntax, _ -> true, Pruefzeit.UNBEGRENZT);
     return ((Vorfallergebnis.Geprueft) ahb.vorfaelle().getFirst()).befund().verstoesse();
+  }
+
+  @Test
+  void zeitintervallePaarenNurInDerselbenGruppe() {
+    var zweiWerte =
+        nachricht(13018)
+            .replace(
+                "UNT+17+1'",
+                "QTY+220:1.5'\nDTM+163:202609302215?+00:303'\nDTM+164:ENDE'\nUNT+20+1'");
+
+    assertThat(verstoesse(zweiWerte.replace("ENDE", "202609302230?+00:303")))
+        .noneSatisfy(
+            verstoss -> assertThat(verstoss.art()).isEqualTo(Verstossart.ZEITINTERVALL_NEGATIV));
+    assertThat(verstoesse(zweiWerte.replace("ENDE", "202609302210?+00:303")))
+        .filteredOn(verstoss -> verstoss.art() == Verstossart.ZEITINTERVALL_NEGATIV)
+        .singleElement()
+        .satisfies(verstoss ->
+            assertThat(verstoss.ort().bezeichnung()).isEqualTo("DTM+163:202609302215?+00:303'"));
+  }
+
+  @Test
+  void negativesZeitintervallZaehltNurImVorgangUndNichtImKopf() {
+    var ergebnis =
+        Pruefumgebung.pruefe(
+            rohling(
+                nachricht(55005)
+                    .replace("IDE+24+V55005'", "IDE+24+V55005'\nDTM+92:202612012300?+00:303'")));
+
+    assertThat(ergebnis.ahb().kopf().verstoesse()).isEmpty();
+    assertThat(
+            ((Vorfallergebnis.Geprueft) ergebnis.ahb().vorfaelle().getFirst())
+                .befund()
+                .verstoesse())
+        .extracting(Verstoss::art)
+        .containsExactly(Verstossart.ZEITINTERVALL_NEGATIV);
+  }
+
+  @Test
+  void offeneBedingungenWerdenJeOrtEinmalVermerkt() {
+    var ergebnis = Pruefumgebung.pruefe(Pruefumgebung.minimalnachricht(55078));
+    var offen =
+        ((Vorfallergebnis.Geprueft) ergebnis.ahb().vorfaelle().getFirst()).befund().nichtGeprueft();
+
+    assertThat(offen)
+        .isNotEmpty()
+        .allSatisfy(eintrag -> {
+          assertThat(eintrag.geschaeftsvorfall()).isEqualTo(1);
+          assertThat(eintrag.bedingung()).isPresent();
+          assertThat(eintrag.ort()).isNotBlank();
+          assertThat(eintrag.grund())
+              .matches("(nicht entscheidbar|ohne Prädikat), Prüfbarkeit (EXTERN|NEIN)");
+        });
+    assertThat(
+            offen.stream()
+                .map(eintrag -> eintrag.bedingung().orElseThrow().nummer() + "|" + eintrag.ort()))
+        .doesNotHaveDuplicates();
+  }
+
+  @Test
+  void paketGenauAnSeinenGrenzen(@TempDir Path wurzel) {
+    var kopie =
+        Regelkopie.von(wurzel, "2026-10-01")
+            .ersetze(
+                "MSCONS/13017.yaml",
+                "{de: \"6063\", codes: [{c: \"220\", op: X},",
+                "{de: \"6063\", codes: [{c: \"220\", op: X, wenn: \"[5P2..2]\"},");
+    var version = Regelkopie.lade(List.of(kopie.wurzelmuster())).versionen().getFirst();
+    var wert = "QTY+220:1.5'\nDTM+7:202609302215?+00:303'\n";
+    var basis = nachricht(13017);
+
+    assertThat(arten(version, basis)).contains(Verstossart.PFLICHT_FEHLT);
+    assertThat(arten(version, basis.replace("UNT+", wert + "UNT+")))
+        .doesNotContain(Verstossart.PFLICHT_FEHLT, Verstossart.PAKET_UEBERSCHRITTEN);
+    assertThat(arten(version, basis.replace("UNT+", wert + wert + "UNT+")))
+        .contains(Verstossart.PAKET_UEBERSCHRITTEN);
   }
 
   private static List<Verstossart> arten(Formatversion version, String text) {

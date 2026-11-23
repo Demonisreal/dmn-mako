@@ -360,6 +360,46 @@ class AuswerterTest {
   }
 
   @Test
+  void anzahlJeZaehltInJederBezugsgruppeEinzeln() {
+    var ungleich =
+        Ministruktur.baum(
+            "UNH+1+UTILMD:D:11A:UN:S2.2",
+            "BGM+E01+DOK1",
+            "DTM+137:202610011200?+00:303",
+            "NAD+MS+" + Ministruktur.ABSENDER + "::293",
+            "NAD+MR+" + Ministruktur.EMPFAENGER + "::293",
+            "IDE+24+V1",
+            "SEQ+Z79+1",
+            "PIA+5+X:Z11",
+            "CCI+Z66",
+            "SEQ+Z79+2",
+            "PIA+5+Y:Z11",
+            "CCI+Z66",
+            "CCI+Z66",
+            "CCI+Z66");
+    var vorgang = ungleich.wurzel().gruppen().get(2);
+    var sg10 =
+        vorgang
+            .mitNachfahren()
+            .filter(instanz -> instanz.name().equals("SG10"))
+            .findFirst()
+            .orElseThrow();
+    var zweiJePaket =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG8"), Optional.of(Segmentmuster.aus("SEQ+Z79")), 2, false);
+    var hoechstensDreiJePaket =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG8"), Optional.of(Segmentmuster.aus("SEQ+Z79")), 3, true);
+    var stelle =
+        new Pruefstelle(
+            ungleich, vorgang, Ministruktur.rohling("UNH+1+UTILMD:D:11A:UN:S2.2").unb(), EMPFANGEN);
+
+    assertThat(Auswerter.werte(zweiJePaket, stelle.fuer(sg10.definition()))).isEqualTo(FALSCH);
+    assertThat(Auswerter.werte(hoechstensDreiJePaket, stelle.fuer(sg10.definition())))
+        .isEqualTo(WAHR);
+  }
+
+  @Test
   void jeProduktpaketGenauEinmal() {
     var praedikat = new Praedikat.JeWertGenauEinmal(Wertpfad.aus("SG8/SEQ+Z79/1050"));
     var priorisierung = ersterVorgang.gruppen().get(4).definition();

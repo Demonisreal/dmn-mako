@@ -24,12 +24,15 @@ import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Geschaeftsvorfall;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Huelleneintrag;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Huellenpruefer;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.NichtGeprueft;
+import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Pruefzeit;
+import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Syntaxergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Syntaxpruefer;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Verstoss;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Vorfallergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversionswahl;
+import de.dmnsoftware.mako.pruefung.internal.domain.version.Pidangabe;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -110,13 +113,6 @@ public final class Eingangsbewertung {
 
     public Bewertung {
       nachrichten = List.copyOf(nachrichten);
-    }
-  }
-
-  private static final class Zeitueberschreitung extends RuntimeException {
-
-    Zeitueberschreitung() {
-      super(null, null, false, false);
     }
   }
 
@@ -213,15 +209,50 @@ public final class Eingangsbewertung {
               .interchangefehler(
                   "1", unb, Syntaxfehlercode.fuer(EdifactSyntaxFehler.Grund.DUBLETTE, Ebene.UCI)));
     }
-    var bis = uhr.instant().plus(pruefzeit);
+    var zeit = new Pruefzeit(uhr, uhr.instant().plus(pruefzeit));
     try {
       List<Huelleneintrag> huelle = new ArrayList<>();
       List<Contrlbau.Nachrichtenfehler> fehler = new ArrayList<>();
+      List<Zwischenstand> geprueft = new ArrayList<>();
       for (var nachricht : nachrichten) {
-        pruefeZeit(bis);
+        zeit.pruefe();
         var rohling = laden.apply(nachricht.id());
         huelle.add(Huelleneintrag.von(rohling));
-        syntaxfehler(rohling, version(kopf, nachricht)).ifPresent(fehler::add);
+        var version = version(kopf, nachricht);
+        var kennung = rohling.kopf().kennung().alsDatenelement();
+        var referenz = rohling.kopf().referenz();
+        if (version.isEmpty()) {
+          fehler.add(
+              new Contrlbau.Nachrichtenfehler(
+                  referenz, kennung, OptionalInt.of(UNBEKANNTE_FORMATVERSION), List.of()));
+          continue;
+        }
+        if (version.get().regeln(typ(rohling)).isEmpty()) {
+          continue;
+        }
+        var syntax = new Syntaxpruefer(version.get()).pruefe(rohling);
+        if (!syntax.befunde().isEmpty()) {
+          fehler.add(
+              new Contrlbau.Nachrichtenfehler(
+                  referenz,
+                  kennung,
+                  OptionalInt.empty(),
+                  syntax.befunde().stream().map(Contrlbau.Segmentbefund::von).toList()));
+        }
+        if (fehler.isEmpty()) {
+          geprueft.add(
+              ahb(
+                  kopf,
+                  unb,
+                  mandant,
+                  empfangenUm,
+                  jetzt,
+                  nachricht,
+                  rohling,
+                  version.get(),
+                  syntax,
+                  zeit));
+        }
       }
       if (Huellenpruefer.pruefe(huelle).isPresent()) {
         return klaerung(Klaerungsgrund.HUELLREGEL_VERLETZT);
@@ -247,151 +278,236 @@ public final class Eingangsbewertung {
                         false))
                 .toList());
       }
-      return ahb(kopf, unb, mandant, empfangenUm, jetzt, nummern, nachrichten, laden, bis);
-    } catch (Zeitueberschreitung e) {
+      return antworten(kopf, mandant, jetzt, nummern, geprueft, zeit);
+    } catch (Pruefzeit.Ueberschritten e) {
       return klaerung(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
     }
   }
 
-  private Optional<Contrlbau.Nachrichtenfehler> syntaxfehler(
-      Nachrichtenrohling rohling, Optional<Formatversion> version) {
-    var kennung = rohling.kopf().kennung().alsDatenelement();
-    var referenz = rohling.kopf().referenz();
-    if (version.isEmpty()) {
-      return Optional.of(
-          new Contrlbau.Nachrichtenfehler(
-              referenz, kennung, OptionalInt.of(UNBEKANNTE_FORMATVERSION), List.of()));
-    }
-    if (version.get().regeln(typ(rohling)).isEmpty()) {
-      return Optional.empty();
-    }
-    var befunde = new Syntaxpruefer(version.get()).pruefe(rohling).befunde();
-    if (befunde.isEmpty()) {
-      return Optional.empty();
-    }
-    return Optional.of(
-        new Contrlbau.Nachrichtenfehler(
-            referenz,
-            kennung,
-            OptionalInt.empty(),
-            befunde.stream().map(Contrlbau.Segmentbefund::von).toList()));
-  }
+  private record Anfrage(
+      Pruefidentifikator pid,
+      Optional<String> bezugsvorgang,
+      Optional<MaloId> malo,
+      LocalDate stichtag) {}
 
-  private Bewertung ahb(
+  private record Vorfall(
+      int position,
+      Optional<String> vorgangsnummer,
+      Optional<String> antwortvorgang,
+      Optional<String> pruefidentifikator,
+      Ausgang ausgang,
+      List<String> codes,
+      List<Aperakbau.Fehler> fehler,
+      Optional<Anfrage> anfrage) {}
+
+  private record Zwischenstand(
+      UUID nachricht,
+      String typ,
+      Formatversion version,
+      String referenz,
+      String dokument,
+      List<Verstoss> verstoesse,
+      List<NichtGeprueft> offen,
+      List<Aperakbau.Fehler> kopffehler,
+      List<Vorfall> vorfaelle) {}
+
+  private Zwischenstand ahb(
       Interchangekopf kopf,
       Segment unb,
       String mandant,
       Instant empfangenUm,
       Instant jetzt,
-      String nummern,
-      List<Eingangsnachricht> nachrichten,
-      Function<UUID, Nachrichtenrohling> laden,
-      Instant bis) {
-    var antwortversion = antwortversion(jetzt);
-    var erc = antwortversion.antwort().erc();
-    List<Aperakbau.Fehler> fehler = new ArrayList<>();
-    List<Aperakbau.Anerkennung> anerkennungen = new ArrayList<>();
-    List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
-    for (var nachricht : nachrichten) {
-      pruefeZeit(bis);
-      var rohling = laden.apply(nachricht.id());
-      var typ = typ(rohling);
-      var version = version(kopf, nachricht).orElseThrow();
-      var syntax = new Syntaxpruefer(version).pruefe(rohling);
-      var ahb =
-          new AhbPruefer(version, unb, empfangenUm, Trennzeichen.STANDARD).pruefe(typ, syntax);
-      var referenz = rohling.kopf().referenz();
-      var dokument = dokumentennummer(rohling);
-      List<Verstoss> verstoesse = new ArrayList<>(ahb.kopf().verstoesse());
-      List<NichtGeprueft> offen = new ArrayList<>(ahb.kopf().nichtGeprueft());
-      List<Vorfallbewertung> vorfaelle = new ArrayList<>();
-      boolean kopffehler = !ahb.kopf().verstoesse().isEmpty();
-      if (kopffehler) {
-        var codes = new ArrayList<String>();
-        for (var verstoss : ahb.kopf().verstoesse()) {
-          var code = erc.fuer(verstoss.art());
-          codes.add(code.erc());
-          fehler.add(fehler(referenz, dokument, Optional.empty(), code, verstoss));
-        }
-        for (var vorfall : syntax.geschaeftsvorfaelle()) {
+      Eingangsnachricht nachricht,
+      Nachrichtenrohling rohling,
+      Formatversion version,
+      Syntaxergebnis syntax,
+      Pruefzeit zeit) {
+    var erc = antwortversion(jetzt).antwort().erc();
+    var typ = typ(rohling);
+    var ahb =
+        new AhbPruefer(version, unb, empfangenUm, Trennzeichen.STANDARD)
+            .pruefe(typ, syntax, Pidangabe::empfaengerLieferant, zeit);
+    var referenz = rohling.kopf().referenz();
+    var dokument = dokumentennummer(rohling);
+    List<Verstoss> verstoesse = new ArrayList<>(ahb.kopf().verstoesse());
+    List<NichtGeprueft> offen = new ArrayList<>(ahb.kopf().nichtGeprueft());
+    List<Aperakbau.Fehler> kopffehler = new ArrayList<>();
+    List<Vorfall> vorfaelle = new ArrayList<>();
+    if (!ahb.kopf().verstoesse().isEmpty()) {
+      var codes = new ArrayList<String>();
+      for (var verstoss : ahb.kopf().verstoesse()) {
+        var code = erc.fuer(verstoss.art());
+        codes.add(code.erc());
+        kopffehler.add(fehler(referenz, dokument, Optional.empty(), code, verstoss));
+      }
+      for (var vorfall : syntax.geschaeftsvorfaelle()) {
+        vorfaelle.add(
+            vorfall(
+                vorfall, Optional.empty(), Ausgang.ABGELEHNT, codes, List.of(), Optional.empty()));
+      }
+      return new Zwischenstand(
+          nachricht.id(),
+          typ,
+          version,
+          referenz,
+          dokument,
+          verstoesse,
+          offen,
+          kopffehler,
+          vorfaelle);
+    }
+    for (var ergebnis : ahb.vorfaelle()) {
+      var vorfall = ergebnis.vorfall();
+      var antwortvorgang =
+          typ.equals("UTILMD") ? vorfall.vorgangsnummer() : Optional.<String>empty();
+      switch (ergebnis) {
+        case Vorfallergebnis.OhneSchablone _ ->
+            vorfaelle.add(
+                vorfall(
+                    vorfall,
+                    antwortvorgang,
+                    Ausgang.KLAERUNG,
+                    List.of(),
+                    List.of(),
+                    Optional.empty()));
+        case Vorfallergebnis.NichtVerarbeitet _ -> {
+          var code = erc.fuer(Verstossart.PID_NICHT_VERARBEITET);
           vorfaelle.add(
-              new Vorfallbewertung(
-                  vorfall.position(),
-                  vorfall.vorgangsnummer(),
-                  vorfall.pruefidentifikator(),
+              vorfall(
+                  vorfall,
+                  antwortvorgang,
                   Ausgang.ABGELEHNT,
-                  codes));
+                  List.of(code.erc()),
+                  List.of(
+                      new Aperakbau.Fehler(
+                          referenz,
+                          dokument,
+                          antwortvorgang,
+                          code,
+                          new Fehlerort("Prüfidentifikator"),
+                          List.of())),
+                  Optional.empty()));
         }
-      } else {
-        for (var ergebnis : ahb.vorfaelle()) {
-          var vorfall = ergebnis.vorfall();
-          var vorgangsnummer =
-              typ.equals("UTILMD") ? vorfall.vorgangsnummer() : Optional.<String>empty();
-          switch (ergebnis) {
-            case Vorfallergebnis.OhneSchablone _ ->
-                vorfaelle.add(bewertet(vorfall, Ausgang.KLAERUNG, List.of()));
-            case Vorfallergebnis.NichtVerarbeitet _ -> {
-              var code = erc.fuer(Verstossart.PID_NICHT_VERARBEITET);
-              fehler.add(
-                  new Aperakbau.Fehler(
-                      referenz,
-                      dokument,
-                      vorgangsnummer,
-                      code,
-                      new Fehlerort("Prüfidentifikator"),
-                      List.of()));
-              vorfaelle.add(bewertet(vorfall, Ausgang.ABGELEHNT, List.of(code.erc())));
-            }
-            case Vorfallergebnis.Geprueft(var _, var befund) -> {
-              verstoesse.addAll(befund.verstoesse());
-              offen.addAll(befund.nichtGeprueft());
-              List<String> codes = new ArrayList<>();
-              for (var verstoss : befund.verstoesse()) {
-                var code = erc.fuer(verstoss.art());
-                codes.add(code.erc());
-                fehler.add(fehler(referenz, dokument, vorgangsnummer, code, verstoss));
-              }
-              if (codes.isEmpty()) {
-                pruefeZeit(bis);
-                switch (zuordnung(kopf, mandant, vorfall, empfangenUm)) {
-                  case Zuordnungsbefund.NichtZugeordnet(var code) -> {
-                    codes.add(code);
-                    fehler.add(
-                        new Aperakbau.Fehler(
-                            referenz,
-                            dokument,
-                            vorgangsnummer,
-                            new ErcZuordnung.Fehlercode(code, false),
-                            new Fehlerort("Vorgang"),
-                            List.of()));
-                  }
-                  case Zuordnungsbefund.NichtGeprueft(var grund) ->
-                      offen.add(
-                          new NichtGeprueft(
-                              vorfall.position(), Optional.empty(), "Zuordnung", grund));
-                  case Zuordnungsbefund.Zugeordnet _ -> {}
-                }
-              }
-              if (codes.isEmpty()) {
-                anerkennungen.add(new Aperakbau.Anerkennung(referenz, dokument, vorgangsnummer));
-                vorfaelle.add(bewertet(vorfall, Ausgang.ANERKANNT, List.of()));
-              } else {
-                vorfaelle.add(bewertet(vorfall, Ausgang.ABGELEHNT, codes));
-              }
-            }
+        case Vorfallergebnis.Geprueft(var _, var befund) -> {
+          verstoesse.addAll(befund.verstoesse());
+          offen.addAll(befund.nichtGeprueft());
+          List<String> codes = new ArrayList<>();
+          List<Aperakbau.Fehler> vorfallfehler = new ArrayList<>();
+          for (var verstoss : befund.verstoesse()) {
+            var code = erc.fuer(verstoss.art());
+            codes.add(code.erc());
+            vorfallfehler.add(fehler(referenz, dokument, antwortvorgang, code, verstoss));
+          }
+          if (!codes.isEmpty()) {
+            vorfaelle.add(
+                vorfall(
+                    vorfall,
+                    antwortvorgang,
+                    Ausgang.ABGELEHNT,
+                    codes,
+                    vorfallfehler,
+                    Optional.empty()));
+          } else if (zuordnung.isEmpty()) {
+            offen.add(
+                new NichtGeprueft(
+                    vorfall.position(), Optional.empty(), "Zuordnung", OHNE_AUSKUNFT));
+            vorfaelle.add(
+                vorfall(
+                    vorfall,
+                    antwortvorgang,
+                    Ausgang.ANERKANNT,
+                    List.of(),
+                    List.of(),
+                    Optional.empty()));
+          } else {
+            vorfaelle.add(
+                vorfall(
+                    vorfall,
+                    antwortvorgang,
+                    Ausgang.ANERKANNT,
+                    List.of(),
+                    List.of(),
+                    Optional.of(anfrage(vorfall, empfangenUm))));
           }
         }
       }
+    }
+    return new Zwischenstand(
+        nachricht.id(), typ, version, referenz, dokument, verstoesse, offen, kopffehler, vorfaelle);
+  }
+
+  private Bewertung antworten(
+      Interchangekopf kopf,
+      String mandant,
+      Instant jetzt,
+      String nummern,
+      List<Zwischenstand> geprueft,
+      Pruefzeit zeit) {
+    var antwortversion = antwortversion(jetzt);
+    List<Aperakbau.Fehler> fehler = new ArrayList<>();
+    List<Aperakbau.Anerkennung> anerkennungen = new ArrayList<>();
+    List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
+    for (var stand : geprueft) {
+      List<NichtGeprueft> offen = new ArrayList<>(stand.offen());
+      List<Vorfallbewertung> vorfaelle = new ArrayList<>();
+      fehler.addAll(stand.kopffehler());
+      for (var vorfall : stand.vorfaelle()) {
+        var ausgang = vorfall.ausgang();
+        List<String> codes = new ArrayList<>(vorfall.codes());
+        fehler.addAll(vorfall.fehler());
+        if (vorfall.anfrage().isPresent()) {
+          zeit.pruefe();
+          var anfrage = vorfall.anfrage().get();
+          switch (zuordnung
+              .orElseThrow()
+              .pruefe(
+                  mandant,
+                  anfrage.pid(),
+                  kopf.absender(),
+                  anfrage.bezugsvorgang(),
+                  anfrage.malo(),
+                  anfrage.stichtag())) {
+            case Zuordnungsbefund.NichtZugeordnet(var code) -> {
+              ausgang = Ausgang.ABGELEHNT;
+              codes.add(code);
+              fehler.add(
+                  new Aperakbau.Fehler(
+                      stand.referenz(),
+                      stand.dokument(),
+                      vorfall.antwortvorgang(),
+                      new ErcZuordnung.Fehlercode(code, false),
+                      new Fehlerort("Vorgang"),
+                      List.of()));
+            }
+            case Zuordnungsbefund.NichtGeprueft(var grund) ->
+                offen.add(
+                    new NichtGeprueft(vorfall.position(), Optional.empty(), "Zuordnung", grund));
+            case Zuordnungsbefund.Zugeordnet _ -> {}
+          }
+        }
+        if (ausgang == Ausgang.ANERKANNT) {
+          anerkennungen.add(
+              new Aperakbau.Anerkennung(
+                  stand.referenz(), stand.dokument(), vorfall.antwortvorgang()));
+        }
+        vorfaelle.add(
+            new Vorfallbewertung(
+                vorfall.position(),
+                vorfall.vorgangsnummer(),
+                vorfall.pruefidentifikator(),
+                ausgang,
+                codes));
+      }
       bewertungen.add(
           new Nachrichtenbewertung(
-              nachricht.id(),
-              typ,
-              Optional.of(version),
+              stand.nachricht(),
+              stand.typ(),
+              Optional.of(stand.version()),
               gesamt(vorfaelle.stream().map(Vorfallbewertung::ausgang).toList()),
-              verstoesse,
+              stand.verstoesse(),
               offen,
               vorfaelle,
-              kopffehler));
+              !stand.kopffehler().isEmpty()));
     }
     var aperakbau = new Aperakbau(antwortversion.kennungen().get("APERAK"));
     var fehlermeldung = aperakbau.fehlermeldung(bezug(kopf, jetzt, nummern + "F"), fehler);
@@ -407,6 +523,24 @@ public final class Eingangsbewertung {
                 ? Ergebnis.KLAERUNG
                 : Ergebnis.VERARBEITBAR;
     return new Bewertung(antwort, gesamt, Optional.empty(), bewertungen);
+  }
+
+  private static Vorfall vorfall(
+      Geschaeftsvorfall vorfall,
+      Optional<String> antwortvorgang,
+      Ausgang ausgang,
+      List<String> codes,
+      List<Aperakbau.Fehler> fehler,
+      Optional<Anfrage> anfrage) {
+    return new Vorfall(
+        vorfall.position(),
+        vorfall.vorgangsnummer(),
+        antwortvorgang,
+        vorfall.pruefidentifikator(),
+        ausgang,
+        List.copyOf(codes),
+        List.copyOf(fehler),
+        anfrage);
   }
 
   private static Aperakbau.Fehler fehler(
@@ -472,11 +606,7 @@ public final class Eingangsbewertung {
     }
   }
 
-  private Zuordnungsbefund zuordnung(
-      Interchangekopf kopf, String mandant, Geschaeftsvorfall vorfall, Instant empfangenUm) {
-    if (zuordnung.isEmpty()) {
-      return new Zuordnungsbefund.NichtGeprueft(OHNE_AUSKUNFT);
-    }
+  private static Anfrage anfrage(Geschaeftsvorfall vorfall, Instant empfangenUm) {
     var segmente = vorfall.instanz().alleSegmente().map(vorkommen -> vorkommen.segment()).toList();
     var bezugsvorgang =
         segmente.stream()
@@ -503,21 +633,11 @@ public final class Eingangsbewertung {
             .flatMap(text -> datum(text).stream())
             .findFirst()
             .orElse(LocalDate.ofInstant(empfangenUm, BERLIN));
-    return zuordnung
-        .get()
-        .pruefe(
-            mandant,
-            Pruefidentifikator.aus(vorfall.pruefidentifikator().orElseThrow()),
-            kopf.absender(),
-            bezugsvorgang,
-            malo,
-            stichtag);
-  }
-
-  private void pruefeZeit(Instant bis) {
-    if (uhr.instant().isAfter(bis)) {
-      throw new Zeitueberschreitung();
-    }
+    return new Anfrage(
+        Pruefidentifikator.aus(vorfall.pruefidentifikator().orElseThrow()),
+        bezugsvorgang,
+        malo,
+        stichtag);
   }
 
   private Optional<Formatversion> version(Interchangekopf kopf, Eingangsnachricht nachricht) {
@@ -536,12 +656,6 @@ public final class Eingangsbewertung {
   private static Aperakbau.Bezug bezug(Interchangekopf kopf, Instant jetzt, String nummern) {
     return new Aperakbau.Bezug(
         kopf.empfaenger(), kopf.absender(), kopf.referenz(), kopf.erstellt(), jetzt, nummern);
-  }
-
-  private static Vorfallbewertung bewertet(
-      Geschaeftsvorfall vorfall, Ausgang ausgang, List<String> codes) {
-    return new Vorfallbewertung(
-        vorfall.position(), vorfall.vorgangsnummer(), vorfall.pruefidentifikator(), ausgang, codes);
   }
 
   private static Bewertung klaerung(Klaerungsgrund grund) {

@@ -46,6 +46,15 @@ public final class Syntaxpruefer {
                 .filter(instanz -> instanz.definition().ausloeser().nr().equals(vorgang.get()))
                 .toList()
             : List.of(baum.wurzel());
+    if (instanzen.isEmpty()) {
+      befunde.add(
+          new Strukturbefund(
+              Strukturfehler.SEGMENT_FEHLT,
+              rohling.segmente().size() + 1,
+              regeln.struktur().element(vorgang.orElseThrow()).orElseThrow().ausloeser().tag(),
+              0,
+              0));
+    }
     int position = 1;
     for (var instanz : instanzen) {
       var pid = pidsegment(instanz);
@@ -58,9 +67,12 @@ public final class Syntaxpruefer {
             new Strukturbefund(
                 Strukturfehler.SEGMENT_FEHLT, instanz.ausloeser().position(), "RFF", 0, 0));
       } else if (!gueltig(typ, pid.get().segment().komponente(0, 1))) {
-        befunde.add(
+        var befund =
             new Strukturbefund(
-                Strukturfehler.WERT_NICHT_ERLAUBT, pid.get().position(), "RFF", 2, 2));
+                Strukturfehler.WERT_NICHT_ERLAUBT, pid.get().position(), "RFF", 2, 2);
+        if (!befunde.contains(befund)) {
+          befunde.add(befund);
+        }
       }
       vorfaelle.add(
           new Geschaeftsvorfall(
@@ -69,7 +81,10 @@ public final class Syntaxpruefer {
               pid.map(segment -> segment.segment().komponente(0, 1)),
               instanz));
     }
-    return new Syntaxergebnis(baum, befunde, vorfaelle);
+    return new Syntaxergebnis(
+        baum,
+        befunde.subList(0, Math.min(befunde.size(), Strukturleser.HOECHSTENS_BEFUNDE)),
+        vorfaelle);
   }
 
   private boolean gueltig(String typ, String text) {

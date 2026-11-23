@@ -421,11 +421,10 @@ public final class Auswerter {
       return Wahrheit.UNBEKANNT;
     }
     if (bezug.isPresent()) {
-      long anzahl = vorkommen(gegenstand.get(), bezug.get());
-      return Wahrheit.von(regel.hoechstens() ? anzahl <= regel.anzahl() : anzahl == regel.anzahl());
+      return Wahrheit.von(passt(regel, vorkommen(gegenstand.get(), bezug.get()), 1));
     }
     var vorgang = stelle.instanz().vorgang(stelle.baum().struktur());
-    long bezuege =
+    var bezuege =
         vorgang
             .mitNachfahren()
             .filter(instanz -> regel.gruppe().map(instanz.name()::equals).orElse(false))
@@ -434,13 +433,21 @@ public final class Auswerter {
                     .ausloeser()
                     .map(muster -> muster.passt(instanz.ausloeser().segment()))
                     .orElse(true))
-            .count();
-    if (bezuege == 0) {
+            .toList();
+    if (bezuege.isEmpty()) {
       return Wahrheit.UNBEKANNT;
     }
+    var jeBezug = bezuege.stream().map(instanz -> vorkommen(gegenstand.get(), instanz)).toList();
     long anzahl = vorkommen(gegenstand.get(), vorgang);
+    if (jeBezug.stream().mapToLong(Long::longValue).sum() == anzahl) {
+      return Wahrheit.von(jeBezug.stream().allMatch(gezaehlt -> passt(regel, gezaehlt, 1)));
+    }
+    return Wahrheit.von(passt(regel, anzahl, bezuege.size()));
+  }
+
+  private static boolean passt(Praedikat.AnzahlJe regel, long anzahl, long bezuege) {
     long erwartet = regel.anzahl() * bezuege;
-    return Wahrheit.von(regel.hoechstens() ? anzahl <= erwartet : anzahl == erwartet);
+    return regel.hoechstens() ? anzahl <= erwartet : anzahl == erwartet;
   }
 
   private static Wahrheit jeWertGenauEinmal(Wertpfad quelle, Pruefstelle stelle) {

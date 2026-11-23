@@ -28,12 +28,13 @@ public final class AhbPruefer {
   }
 
   public Ahbergebnis pruefe(String typ, Syntaxergebnis syntax) {
-    return pruefe(typ, syntax, Pidangabe::empfaengerLieferant);
+    return pruefe(typ, syntax, Pidangabe::empfaengerLieferant, Pruefzeit.UNBEGRENZT);
   }
 
-  public Ahbergebnis pruefe(String typ, Syntaxergebnis syntax, Predicate<Pidangabe> anUns) {
+  public Ahbergebnis pruefe(
+      String typ, Syntaxergebnis syntax, Predicate<Pidangabe> anUns, Pruefzeit pruefzeit) {
     var regeln = version.regeln(typ).orElseThrow();
-    var pruefer = new Schablonenpruefer(regeln, unb, empfangenUm, trennzeichen);
+    var pruefer = new Schablonenpruefer(regeln, unb, empfangenUm, trennzeichen, pruefzeit);
     var baum = syntax.baum();
     var vorgang = regeln.struktur().vorgang();
     Set<Verstoss> kopf = new LinkedHashSet<>();

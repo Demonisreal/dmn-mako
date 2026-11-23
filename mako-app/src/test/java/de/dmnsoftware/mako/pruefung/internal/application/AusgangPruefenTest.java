@@ -74,6 +74,43 @@ class AusgangPruefenTest {
         .contains("Z29 Kunde des Lieferanten", "Z29 Daten des Kunden des Lieferanten");
   }
 
+  @Test
+  void syntaxbefundeUndAhbVerstoesseSindUnterscheidbar() {
+    var ohneVorgaenge = antwort(55011, Optional.of(ENDE), STATUS);
+    var unvollstaendig =
+        new Utilmd(
+            ohneVorgaenge.kopf(),
+            ohneVorgaenge.kategorie(),
+            ohneVorgaenge.dokumentennummer(),
+            ohneVorgaenge.nachrichtendatum(),
+            ohneVorgaenge.absender(),
+            ohneVorgaenge.empfaenger(),
+            List.of());
+
+    assertThat(verstoesse(unvollstaendig))
+        .isNotEmpty()
+        .allSatisfy(verstoss -> {
+          assertThat(verstoss.art()).isEqualTo(Ausgangsbefund.Art.SYNTAX);
+          assertThat(verstoss.fehlercode()).isEqualTo("13");
+          assertThat(verstoss.fehlerort()).containsExactly("IDE an Stelle 5");
+        });
+    assertThat(verstoesse(antwort(55011, Optional.empty(), STATUS)))
+        .allSatisfy(verstoss -> assertThat(verstoss.art()).isEqualTo(Ausgangsbefund.Art.AHB));
+  }
+
+  @Test
+  void pidOhneSchabloneIstEinBefundUndKeinAbbruch() {
+    var ohneSchablone = pruefen.pruefe("demo", antwort(55600, Optional.of(ENDE), STATUS));
+
+    assertThat(ohneSchablone).isInstanceOf(Ausgangsbefund.Fehlerhaft.class);
+    assertThat(((Ausgangsbefund.Fehlerhaft) ohneSchablone).verstoesse())
+        .singleElement()
+        .satisfies(verstoss -> {
+          assertThat(verstoss.art()).isEqualTo(Ausgangsbefund.Art.OHNE_SCHABLONE);
+          assertThat(verstoss.fehlerort()).containsExactly("Keine Schablone für 55600");
+        });
+  }
+
   private List<Ausgangsbefund.Ausgangsverstoss> verstoesse(Utilmd utilmd) {
     var befund = pruefen.pruefe("demo", utilmd);
     assertThat(befund).isInstanceOf(Ausgangsbefund.Fehlerhaft.class);

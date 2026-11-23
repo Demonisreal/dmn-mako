@@ -11,6 +11,7 @@ import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.api.Ausgangsbefund;
 import de.dmnsoftware.mako.pruefung.api.Ausgangspruefung;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.AhbPruefer;
+import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Pruefzeit;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Syntaxpruefer;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Vorfallergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversionswahl;
@@ -49,6 +50,7 @@ class AusgangPruefen implements Ausgangspruefung {
     for (var befund : syntax.befunde()) {
       verstoesse.add(
           new Ausgangsbefund.Ausgangsverstoss(
+              Ausgangsbefund.Art.SYNTAX,
               String.valueOf(befund.fehler().code()),
               "",
               List.of(befund.tag() + " an Stelle " + befund.segmentposition())));
@@ -57,18 +59,26 @@ class AusgangPruefen implements Ausgangspruefung {
       var erc = version.antwort().erc();
       var ahb =
           new AhbPruefer(version, rohling.unb(), utilmd.nachrichtendatum(), Trennzeichen.STANDARD)
-              .pruefe("UTILMD", syntax, _ -> true);
+              .pruefe("UTILMD", syntax, _ -> true, Pruefzeit.UNBEGRENZT);
       var alle = new ArrayList<>(ahb.kopf().verstoesse());
       for (var vorfall : ahb.vorfaelle()) {
-        if (!(vorfall instanceof Vorfallergebnis.Geprueft(var _, var befund))) {
-          throw new IllegalStateException(
-              "Keine Schablone für " + vorfall.vorfall().pruefidentifikator().orElse("?"));
+        if (vorfall instanceof Vorfallergebnis.Geprueft(var _, var befund)) {
+          alle.addAll(befund.verstoesse());
+        } else {
+          verstoesse.add(
+              new Ausgangsbefund.Ausgangsverstoss(
+                  Ausgangsbefund.Art.OHNE_SCHABLONE,
+                  "",
+                  "",
+                  List.of(
+                      "Keine Schablone für "
+                          + vorfall.vorfall().pruefidentifikator().orElse("den Vorgang"))));
         }
-        alle.addAll(befund.verstoesse());
       }
       for (var verstoss : alle) {
         verstoesse.add(
             new Ausgangsbefund.Ausgangsverstoss(
+                Ausgangsbefund.Art.AHB,
                 erc.fuer(verstoss.art()).erc(),
                 verstoss.bedingung().map(id -> "[" + id.nummer() + "]").orElse(""),
                 verstoss.ort().teile()));

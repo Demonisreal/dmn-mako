@@ -55,13 +55,19 @@ public final class Schablonenpruefer {
   private final Segment unb;
   private final Instant empfangenUm;
   private final Trennzeichen trennzeichen;
+  private final Pruefzeit pruefzeit;
 
   public Schablonenpruefer(
-      Nachrichtenregeln regeln, Segment unb, Instant empfangenUm, Trennzeichen trennzeichen) {
+      Nachrichtenregeln regeln,
+      Segment unb,
+      Instant empfangenUm,
+      Trennzeichen trennzeichen,
+      Pruefzeit pruefzeit) {
     this.regeln = regeln;
     this.unb = unb;
     this.empfangenUm = empfangenUm;
     this.trennzeichen = trennzeichen;
+    this.pruefzeit = pruefzeit;
   }
 
   public Pruefbefund pruefe(
@@ -138,6 +144,7 @@ public final class Schablonenpruefer {
     }
 
     void instanz(Gruppeninstanz instanz) {
+      pruefzeit.pruefe();
       for (var element : instanz.definition().inhalt()) {
         switch (element) {
           case Segmentdefinition segment when segment.tag().equals("UNT") -> {}

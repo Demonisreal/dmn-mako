@@ -14,7 +14,13 @@ public sealed interface Ausgangsbefund {
     }
   }
 
-  record Ausgangsverstoss(String fehlercode, String bedingung, List<String> fehlerort) {
+  enum Art {
+    SYNTAX,
+    AHB,
+    OHNE_SCHABLONE
+  }
+
+  record Ausgangsverstoss(Art art, String fehlercode, String bedingung, List<String> fehlerort) {
 
     public Ausgangsverstoss {
       fehlerort = List.copyOf(fehlerort);

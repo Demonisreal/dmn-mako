@@ -18,6 +18,8 @@ public final class Strukturleser {
     this(struktur, Set.of());
   }
 
+  public static final int HOECHSTENS_BEFUNDE = 99;
+
   public Strukturleser(Migstruktur struktur, Set<String> bevorzugt) {
     this.struktur = struktur;
     this.bevorzugt = Set.copyOf(bevorzugt);
@@ -94,6 +96,12 @@ public final class Strukturleser {
 
     private final Set<String> bevorzugt;
 
+    private void melde(Strukturbefund befund) {
+      if (befunde.size() < HOECHSTENS_BEFUNDE) {
+        befunde.add(befund);
+      }
+    }
+
     Lauf(Gruppeninstanz wurzel, Set<String> bevorzugt) {
       this.wurzel = wurzel;
       this.bevorzugt = bevorzugt;
@@ -111,7 +119,7 @@ public final class Strukturleser {
         tiefe++;
       }
       if (treffer < 0) {
-        befunde.add(
+        melde(
             new Strukturbefund(
                 Strukturfehler.SEGMENT_NICHT_ERLAUBT, position, gelesen.segment().tag(), 0, 0));
         return;
@@ -128,7 +136,7 @@ public final class Strukturleser {
           aktuell.instanz.fuegeHinzu(vorkommen);
           aktuell.letzte = position;
           if (aktuell.anzahl[treffer] > segment.maxWdh()) {
-            befunde.add(Strukturbefund.imSegment(Strukturfehler.SEGMENT_ZU_OFT, vorkommen));
+            melde(Strukturbefund.imSegment(Strukturfehler.SEGMENT_ZU_OFT, vorkommen));
           }
           pruefeElemente(vorkommen);
         }
@@ -137,7 +145,7 @@ public final class Strukturleser {
           var vorkommen = new Segmentvorkommen(gruppe.ausloeser(), gelesen, position);
           instanz.fuegeHinzu(vorkommen);
           if (aktuell.anzahl[treffer] > gruppe.maxWdh()) {
-            befunde.add(Strukturbefund.imSegment(Strukturfehler.GRUPPE_ZU_OFT, vorkommen));
+            melde(Strukturbefund.imSegment(Strukturfehler.GRUPPE_ZU_OFT, vorkommen));
           }
           var neu = new Rahmen(instanz, 1, bevorzugt);
           neu.anzahl[0] = 1;
@@ -161,7 +169,7 @@ public final class Strukturleser {
         if (element.status().pflicht()
             && geschlossen.anzahl[i] == 0
             && !element.ausloeser().tag().equals("UNT")) {
-          befunde.add(
+          melde(
               new Strukturbefund(
                   Strukturfehler.SEGMENT_FEHLT,
                   geschlossen.letzte,
@@ -180,19 +188,18 @@ public final class Strukturleser {
         var wert = vorkommen.segment().komponente(element.element(), element.komponente());
         if (wert.isEmpty()) {
           if (element.status().pflicht()) {
-            befunde.add(Strukturbefund.imElement(Strukturfehler.ELEMENT_FEHLT, vorkommen, element));
+            melde(Strukturbefund.imElement(Strukturfehler.ELEMENT_FEHLT, vorkommen, element));
           }
           continue;
         }
         element
             .format()
             .flatMap(format -> format.pruefe(wert))
-            .ifPresent(fehler -> befunde.add(Strukturbefund.imElement(fehler, vorkommen, element)));
+            .ifPresent(fehler -> melde(Strukturbefund.imElement(fehler, vorkommen, element)));
         if (element.status().pflicht()
             && !element.wertevorrat().isEmpty()
             && !element.wertevorrat().contains(wert)) {
-          befunde.add(
-              Strukturbefund.imElement(Strukturfehler.WERT_NICHT_ERLAUBT, vorkommen, element));
+          melde(Strukturbefund.imElement(Strukturfehler.WERT_NICHT_ERLAUBT, vorkommen, element));
         }
       }
     }

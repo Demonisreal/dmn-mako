@@ -3,6 +3,7 @@ package de.dmnsoftware.mako.pruefung.internal.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.edifact.interchange.InterchangeLeser;
+import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MaloId;
@@ -45,6 +46,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -56,6 +58,8 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -76,6 +80,7 @@ class InterchangePruefenTest {
   private final FakeErgebnisse ergebnisse = new FakeErgebnisse();
   private Optional<Zuordnungsauskunft> zuordnung = Optional.empty();
   private Clock uhr = Clock.fixed(JETZT, ZoneOffset.UTC);
+  private Consumer<UUID> beimLaden = _ -> {};
 
   @Test
   void gueltigeUtilmdErgibtEineAnerkennung() {
@@ -415,6 +420,44 @@ class InterchangePruefenTest {
   }
 
   @Test
+  void bestaetigteContrlMitNachrichtenfehlernIstKlaerfall() {
+    var fehler =
+        new Contrl.Nachrichtenantwort(
+            "1",
+            Nachrichtenkennung.UTILMD.alsDatenelement(),
+            Contrl.Aktion.ZURUECKGEWIESEN,
+            OptionalInt.of(12),
+            Optional.empty(),
+            Optional.empty(),
+            List.of());
+
+    pruefe(
+        contrl(
+            Contrl.Aktion.BESTAETIGT,
+            "CONTRL:D:3:UN:2.0b",
+            List.of(fehler),
+            UnaryOperator.identity()));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
+  void nichtLesbareContrlIstKlaerfall() {
+    pruefe(
+        contrl(
+            Contrl.Aktion.BESTAETIGT,
+            "CONTRL:D:3:UN:2.0b",
+            List.of(),
+            text -> text.replaceFirst("(UCI\\+[^']*)\\+7'", "$1+9'")));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
   void eingehendeBestaetigungIstVerarbeitbar() {
     pruefe(contrl(Contrl.Aktion.BESTAETIGT, "CONTRL:D:3:UN:2.0b"));
 
@@ -551,12 +594,12 @@ class InterchangePruefenTest {
           }
 
           @Override
-          public java.time.ZoneId getZone() {
+          public ZoneId getZone() {
             return ZoneOffset.UTC;
           }
 
           @Override
-          public Clock withZone(java.time.ZoneId zone) {
+          public Clock withZone(ZoneId zone) {
             return this;
           }
         };
@@ -570,6 +613,16 @@ class InterchangePruefenTest {
         .singleElement()
         .extracting(Pruefergebnis::ergebnis)
         .isEqualTo(Pruefergebnis.Ergebnis.KLAERUNG);
+  }
+
+  @Test
+  void utilmdOhneVorgangIstEinSyntaxfehler() {
+    var text = text(55002);
+    pruefe(gelesen(text.substring(0, text.indexOf("IDE+")) + "UNT+6+1'\nUNZ+1+MK55002'\n"));
+
+    assertThat(einziges(ContrlZumVersand.class).contrl().nachrichten().getFirst().segmentfehler())
+        .singleElement()
+        .satisfies(fehler -> assertThat(fehler.fehlercode()).hasValue(13));
   }
 
   @Test
@@ -734,7 +787,142 @@ class InterchangePruefenTest {
         .isEqualTo(EMPFANGEN.plusSeconds(6 * 60 * 60));
   }
 
+  @Test
+  void zeitUeberschreitungInnerhalbEinerNachrichtIstKlaerfall() {
+    var stoppuhr = new Stoppuhr();
+    uhr = stoppuhr;
+    beimLaden = _ -> stoppuhr.vor(Duration.ofSeconds(31));
+
+    pruefe(gelesen(55078));
+
+    assertThat(alle(AntwortdateiZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
+  }
+
+  @Test
+  void zeitUeberschreitungZwischenNachrichtenIstKlaerfall() {
+    var stoppuhr = new Stoppuhr();
+    uhr = stoppuhr;
+    beimLaden = _ -> stoppuhr.vor(Duration.ofSeconds(31));
+    var gut = text(13017);
+    var kopf = gut.substring(0, gut.indexOf("UNH+"));
+    var nachricht = gut.substring(gut.indexOf("UNH+"), gut.indexOf("UNZ+"));
+    var ohneUns = nachricht.replace("UNS+D'\n", "").replace("UNT+15+1'", "UNT+14+1'");
+
+    pruefe(
+        gelesen(
+            kopf
+                + ohneUns
+                + nachricht.replace("UNH+1+", "UNH+2+").replace("UNT+15+1'", "UNT+15+2'")
+                + "UNZ+2+MK13017'\n"));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
+  }
+
+  @Test
+  void zeitUeberschreitungVorDerZuordnungIstKlaerfall() {
+    var stoppuhr = new Stoppuhr();
+    uhr = stoppuhr;
+    zuordnung =
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) -> {
+          stoppuhr.vor(Duration.ofSeconds(31));
+          return new Zuordnungsbefund.Zugeordnet();
+        });
+
+    pruefe(gelesen(dreiVorgaenge()));
+
+    assertThat(alle(AntwortdateiZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
+  }
+
+  @Test
+  void knappUnterDerPruefzeitWirdGeantwortet() {
+    var stoppuhr = new Stoppuhr();
+    uhr = stoppuhr;
+    zuordnung =
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) -> {
+          stoppuhr.vor(Duration.ofMillis(9_900));
+          return new Zuordnungsbefund.Zugeordnet();
+        });
+
+    pruefe(gelesen(dreiVorgaenge()));
+
+    assertThat(alle(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class)).isEmpty();
+    assertThat(einziges(AntwortdateiZumVersand.class).aperaks()).hasSize(3);
+  }
+
+  @Test
+  void contrlMeldetJeNachrichtHoechstens99Befunde() {
+    var gut = text(13025);
+    var kopf = gut.substring(0, gut.indexOf("UNH+"));
+    var nachricht = gut.substring(gut.indexOf("UNH+"), gut.indexOf("UNT+"));
+    var fuellung = "ABC'".repeat(200_000);
+    var zweite = nachricht.replace("UNH+1+", "UNH+2+");
+
+    pruefe(
+        gelesen(
+            kopf
+                + nachricht
+                + fuellung
+                + "UNT+200017+1'\n"
+                + zweite
+                + fuellung
+                + "UNT+200017+2'\nUNZ+2+MK13025'\n"));
+
+    var contrl = einziges(ContrlZumVersand.class).contrl();
+    assertThat(contrl.nachrichten())
+        .hasSize(2)
+        .allSatisfy(antwort -> assertThat(antwort.segmentfehler()).hasSize(99));
+  }
+
+  private static String dreiVorgaenge() {
+    var text = text(55078);
+    var kopf = text.substring(0, text.indexOf("IDE+"));
+    var vorgang = text.substring(text.indexOf("IDE+"), text.indexOf("UNT+"));
+    return kopf
+        + vorgang.replace("V55078", "V1")
+        + vorgang.replace("V55078", "V2")
+        + vorgang.replace("V55078", "V3")
+        + "UNT+57+1'\nUNZ+1+MK55078'\n";
+  }
+
+  private static final class Stoppuhr extends Clock {
+
+    private Instant jetzt = JETZT;
+
+    void vor(Duration dauer) {
+      jetzt = jetzt.plus(dauer);
+    }
+
+    @Override
+    public Instant instant() {
+      return jetzt;
+    }
+
+    @Override
+    public ZoneId getZone() {
+      return ZoneOffset.UTC;
+    }
+
+    @Override
+    public Clock withZone(ZoneId zone) {
+      return this;
+    }
+  }
+
   private InterchangeGelesen contrl(Contrl.Aktion aktion, String kennung) {
+    return contrl(aktion, kennung, List.of(), UnaryOperator.identity());
+  }
+
+  private InterchangeGelesen contrl(
+      Contrl.Aktion aktion,
+      String kennung,
+      List<Contrl.Nachrichtenantwort> nachrichten,
+      UnaryOperator<String> aenderung) {
     var partner = new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
     var wir = new MarktpartnerId("9900000000011", Vergabestelle.BDEW);
     var bestaetigung =
@@ -751,13 +939,13 @@ class InterchangePruefenTest {
                 aktion == Contrl.Aktion.ZURUECKGEWIESEN ? OptionalInt.of(7) : OptionalInt.empty(),
                 Optional.empty(),
                 Optional.empty()),
-            List.of());
+            nachrichten);
     var text =
         new String(
             new Testinterchange(new Testkennungen(5), EMPFANGEN.minusSeconds(60))
                 .bytes(partner, wir, nachricht),
             StandardCharsets.ISO_8859_1);
-    return gelesen(text.replace("CONTRL:D:3:UN:2.0b", kennung));
+    return gelesen(aenderung.apply(text.replace("CONTRL:D:3:UN:2.0b", kennung)));
   }
 
   private static String ohneSchablone() {
@@ -775,7 +963,10 @@ class InterchangePruefenTest {
         new InterchangePruefen(
             WAHL,
             new Eingangsbewertung(WAHL, zuordnung, uhr, Duration.ofSeconds(30)),
-            (mandant, nachricht) -> rohlinge.get(nachricht),
+            (mandant, nachricht) -> {
+              beimLaden.accept(nachricht);
+              return rohlinge.get(nachricht);
+            },
             ergebnisse,
             ereignisse::add,
             KALENDER,

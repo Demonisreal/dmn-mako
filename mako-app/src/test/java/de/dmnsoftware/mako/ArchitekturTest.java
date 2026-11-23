@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import archfixtures.beispiel.api.EreignisMitInterna;
 import archfixtures.beispiel.api.VeraenderlichesEreignis;
 import archfixtures.beispiel.intern.domain.DomainImFalschenPaket;
+import archfixtures.beispiel.internal.adapter.AdapterMitEventInterna;
 import archfixtures.beispiel.internal.adapter.AdapterMitFeldInjektion;
 import archfixtures.beispiel.internal.adapter.AdapterMitJakartaTransaktion;
 import archfixtures.beispiel.internal.adapter.AdapterMitSchreibend;
@@ -167,6 +168,17 @@ class ArchitekturTest {
             basis + ".*.internal.adapter..");
   }
 
+  static ArchRule eventInternaNurInPlattform(String basis) {
+    return noClasses()
+        .that()
+        .resideInAPackage(basis + "..")
+        .and()
+        .resideOutsideOfPackage(basis + ".plattform..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("org.springframework.modulith.events.core..");
+  }
+
   static ArchRule unitTestsOhneSpring(String paket) {
     return noClasses()
         .that()
@@ -186,6 +198,7 @@ class ArchitekturTest {
   static Stream<ArchRule> regeln() {
     return Stream.of(
         modulStruktur("de.dmnsoftware.mako"),
+        eventInternaNurInPlattform("de.dmnsoftware.mako"),
         DOMAIN_OHNE_FRAMEWORK,
         HEXAGON,
         API_NUR_WERTTYPEN,
@@ -214,7 +227,8 @@ class ArchitekturTest {
         Arguments.of(DOMAIN_OHNE_SYSTEMUHR, DomainMitSystemuhr.class),
         Arguments.of(DOMAIN_OHNE_SYSTEMUHR, DomainMitZeitzone.class),
         Arguments.of(DOMAIN_OHNE_SYSTEMUHR, DomainMitSystemzeit.class),
-        Arguments.of(unitTestsOhneSpring("archfixtures"), KontextImUnitTest.class));
+        Arguments.of(unitTestsOhneSpring("archfixtures"), KontextImUnitTest.class),
+        Arguments.of(eventInternaNurInPlattform("archfixtures"), AdapterMitEventInterna.class));
   }
 
   @ParameterizedTest

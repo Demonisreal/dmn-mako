@@ -258,7 +258,12 @@ public final class YamlRegelwerkLader {
       }
     }
     for (var befund : datei.liste("befunde")) {
-      var ebene = Ebene.valueOf(befund.text("ebene"));
+      Ebene ebene;
+      try {
+        ebene = Ebene.valueOf(befund.text("ebene"));
+      } catch (IllegalArgumentException e) {
+        throw befund.kind("ebene").fehler("unbekannte Ebene " + befund.text("ebene"), e);
+      }
       if (!codes.get(ebene).contains(befund.zahl("de0085"))) {
         throw befund.kind("de0085").fehler("Code steht nicht in erlaubte_codes." + ebene);
       }
