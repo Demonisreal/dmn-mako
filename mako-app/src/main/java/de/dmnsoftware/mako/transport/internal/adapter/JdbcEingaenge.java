@@ -40,6 +40,22 @@ class JdbcEingaenge implements Eingaenge, Eingangsdateien {
   }
 
   @Override
+  public void zuGrossAnlegen(Eingang eingang) {
+    jdbc.sql(
+            """
+            insert into transport.eingang
+              (id, mandant_id, quelle, empfangen_um, groesse, status)
+            values (:id, :mandant, :quelle, :empfangenUm, :groesse, 'ZU_GROSS')
+            """)
+        .param("id", eingang.id())
+        .param("mandant", eingang.mandant())
+        .param("quelle", eingang.quelle())
+        .param("empfangenUm", Timestamp.from(eingang.empfangenUm()))
+        .param("groesse", eingang.groesse())
+        .update();
+  }
+
+  @Override
   public InputStream oeffnen(String mandant, UUID eingang) {
     var inhalt =
         jdbc.sql("select inhalt from transport.eingang where id = :id and mandant_id = :mandant")

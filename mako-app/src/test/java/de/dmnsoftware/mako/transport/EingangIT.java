@@ -145,7 +145,7 @@ class EingangIT {
     var inhalt = datei();
 
     scenario
-        .publish(new DateiZumVersand(auftrag, "demo", "CONTRL__a_b_20261123_1.txt", inhalt))
+        .publish(new DateiZumVersand(auftrag, "demo", "b", "CONTRL__a_b_20261123_1.txt", inhalt))
         .andWaitForStateChange(() -> ausgang(auftrag, "dateiname"), name -> name != null)
         .andVerify(name -> {
           assertThat(name).isEqualTo("CONTRL__a_b_20261123_1.txt");
@@ -155,7 +155,7 @@ class EingangIT {
 
   @Test
   void auftragWirdNurEinmalAbgelegt() {
-    var datei = new DateiZumVersand(UUID.randomUUID(), "demo", "x.txt", datei());
+    var datei = new DateiZumVersand(UUID.randomUUID(), "demo", "b", "x.txt", datei());
 
     assertThat(ausgaenge.anlegen(datei, JETZT)).isTrue();
     assertThat(ausgaenge.anlegen(datei, JETZT)).isFalse();

@@ -10,6 +10,7 @@ import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.NachrichtZumVersand;
+import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import de.dmnsoftware.mako.transport.api.DateiZumVersand;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -46,6 +47,7 @@ public final class Ausgangsdatei {
         switch (auftrag) {
           case ContrlZumVersand contrl -> List.of(contrl.contrl());
           case AntwortdateiZumVersand antwort -> List.copyOf(antwort.aperaks());
+          case UtilmdZumVersand utilmd -> List.of(utilmd.utilmd());
         };
     var unb =
         Interchangekopf.unb(
@@ -78,7 +80,7 @@ public final class Ausgangsdatei {
                 referenz)
             + ".txt";
     return new DateiZumVersand(
-        auftrag.auftrag(), auftrag.mandant(), dateiname, ausgabe.toByteArray());
+        auftrag.auftrag(), auftrag.mandant(), empfaenger.id(), dateiname, ausgabe.toByteArray());
   }
 
   private static String kennung(String id) {

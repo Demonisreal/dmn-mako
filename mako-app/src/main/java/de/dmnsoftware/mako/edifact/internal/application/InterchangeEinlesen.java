@@ -2,6 +2,7 @@ package de.dmnsoftware.mako.edifact.internal.application;
 
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
+import de.dmnsoftware.mako.edifact.internal.domain.Absenderbindung;
 import de.dmnsoftware.mako.edifact.internal.domain.Eingangsleser;
 import de.dmnsoftware.mako.edifact.internal.domain.Einlesung;
 import de.dmnsoftware.mako.transport.api.DateiEmpfangen;
@@ -37,7 +38,7 @@ class InterchangeEinlesen {
   @Async
   @TransactionalEventListener
   void einlesen(DateiEmpfangen datei) {
-    speichern.speichern(datei, lesen(datei));
+    speichern.speichern(datei, Absenderbindung.pruefen(lesen(datei), datei.kanal()));
   }
 
   private Einlesung lesen(DateiEmpfangen datei) {

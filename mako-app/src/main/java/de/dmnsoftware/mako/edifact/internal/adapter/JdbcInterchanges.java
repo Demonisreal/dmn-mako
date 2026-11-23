@@ -2,6 +2,7 @@ package de.dmnsoftware.mako.edifact.internal.adapter;
 
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
+import de.dmnsoftware.mako.edifact.internal.application.Ausgehend;
 import de.dmnsoftware.mako.edifact.internal.application.Interchanges;
 import de.dmnsoftware.mako.edifact.internal.domain.Interchangestatus;
 import de.dmnsoftware.mako.edifact.internal.domain.Nachrichtenausschnitt;
@@ -169,5 +170,36 @@ class JdbcInterchanges implements Interchanges {
             .param("erfasstUm", Timestamp.from(erfasstUm))
             .update()
         == 1;
+  }
+
+  @Override
+  public Optional<Ausgehend> alsVersendet(String mandant, UUID auftrag, Instant versendetUm) {
+    return jdbc.sql(
+            """
+            update edifact.interchange set versendet_um = :versendetUm
+            where mandant_id = :mandant and auftrag_id = :auftrag and versendet_um is null
+            returning id, referenz
+            """)
+        .param("versendetUm", Timestamp.from(versendetUm))
+        .param("mandant", mandant)
+        .param("auftrag", auftrag)
+        .query((zeile, nummer) ->
+            new Ausgehend(zeile.getObject("id", UUID.class), zeile.getString("referenz")))
+        .optional();
+  }
+
+  @Override
+  public Optional<UUID> auftragZu(String mandant, String absender, String referenz) {
+    return jdbc.sql(
+            """
+            select auftrag_id from edifact.interchange
+            where mandant_id = :mandant and richtung = 'AUSGANG'
+              and absender = :absender and referenz = :referenz
+            """)
+        .param("mandant", mandant)
+        .param("absender", absender)
+        .param("referenz", referenz)
+        .query(UUID.class)
+        .optional();
   }
 }

@@ -20,6 +20,7 @@ import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.TestUmgebung;
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
@@ -295,6 +296,39 @@ class InterchangeIT {
                         .lesen(new Nachrichtensammler(leser).next()))
                 .isEqualTo(auftrag.contrl());
           }
+        });
+  }
+
+  @Test
+  void eingehendeContrlWirdIhremAuftragZugeordnet(Scenario scenario) {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF8", netzbetreiber, LIEFERANT);
+    var auftrag =
+        new ContrlZumVersand(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
+            bestaetigung);
+    scenario
+        .publish(auftrag)
+        .andWaitForEventOfType(DateiZumVersand.class)
+        .matching(datei -> datei.auftrag().equals(auftrag.auftrag()))
+        .toArrive();
+    var unsere =
+        jdbc.sql("select referenz from edifact.interchange where auftrag_id = :auftrag")
+            .param("auftrag", auftrag.auftrag())
+            .query(String.class)
+            .single();
+    var antwort = new Testnachrichten(JETZT).bestaetigung(unsere, LIEFERANT, netzbetreiber);
+    var datei = new Testinterchange(kennungen, JETZT).bytes(netzbetreiber, LIEFERANT, antwort);
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(ContrlEmpfangen.class)
+        .matching(empfangen -> empfangen.auftrag().equals(auftrag.auftrag()))
+        .toArriveAndVerify(empfangen -> {
+          assertThat(empfangen.datenaustauschreferenz()).isEqualTo(unsere);
+          assertThat(empfangen.aktion()).isEqualTo(Contrl.Aktion.BESTAETIGT);
+          assertThat(empfangen.mandant()).isEqualTo("demo");
         });
   }
 
