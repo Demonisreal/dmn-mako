@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: mako-app
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: mako-app
+  modulith:
+    events:
+      jdbc:
+        schema: ereignisse
+        schema-initialization:
+          enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mako
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/mako
+          jwk-set-uri: http://localhost:8080/realms/mako/protocol/openid-connect/certs
