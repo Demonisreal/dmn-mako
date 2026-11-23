@@ -542,6 +542,23 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void lastgangMitEigenemUnaUndDezimalkommaIstFehlerfrei() {
+    var text = text(13018);
+    assertThat(text).contains("QTY+220:1.5'");
+
+    eingang("UNA:+,? '\n" + text.replace("QTY+220:1.5'", "QTY+220:1,5'"));
+
+    var datei = einzige(antworten());
+    assertThat(datei.aperaks())
+        .singleElement()
+        .satisfies(aperak -> {
+          assertThat(aperak.dokumentenname()).isEqualTo("312");
+          assertThat(aperak.anwendungsfehler()).isEmpty();
+        });
+    assertThat(ergebnisse()).containsOnly("VERARBEITBAR");
+  }
+
+  @Test
   void msconsMitFehlerInDerDrittenNachrichtErgibt313Und312() {
     eingang(mscons(text(13017).replace("DTM+7:202609302200?+00:303'\n", "")));
 
@@ -638,7 +655,7 @@ class EingangBisAntwortIT {
   private static Antwortdatei lies(byte[] inhalt) {
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(inhalt))) {
       var sammler = new Nachrichtensammler(leser);
-      var nachrichtenleser = new Nachrichtenleser(leser.trennzeichen());
+      var nachrichtenleser = new Nachrichtenleser();
       List<Nachrichtenkennung> kennungen = new ArrayList<>();
       List<Nachricht> nachrichten = new ArrayList<>();
       while (sammler.hasNext()) {

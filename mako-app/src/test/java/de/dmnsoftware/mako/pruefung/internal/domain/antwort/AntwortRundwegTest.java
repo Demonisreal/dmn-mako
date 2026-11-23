@@ -196,7 +196,7 @@ class AntwortRundwegTest {
   private static List<Nachricht> rundweg(Nachricht... nachrichten) {
     var bytes = new Testinterchange(new Testkennungen(1), JETZT).bytes(WIR, PARTNER, nachrichten);
     var leser = new InterchangeLeser(new ByteArrayInputStream(bytes));
-    var lesend = new Nachrichtenleser(leser.trennzeichen());
+    var lesend = new Nachrichtenleser();
     List<Nachricht> gelesen = new ArrayList<>();
     new Nachrichtensammler(leser).forEachRemaining(rohling -> gelesen.add(lesend.lesen(rohling)));
     return gelesen;

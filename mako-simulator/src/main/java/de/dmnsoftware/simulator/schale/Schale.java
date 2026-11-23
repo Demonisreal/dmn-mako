@@ -7,7 +7,6 @@ import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.syntax.EdifactLesefehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Anlass;
 import de.dmnsoftware.simulator.messstellenbetreiber.Messstellenbetreiber;
 import de.dmnsoftware.simulator.netzbetreiber.Altlieferant;
@@ -72,7 +71,7 @@ public final class Schale {
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
       var kopf = leser.kopf();
       var sammler = new Nachrichtensammler(leser);
-      var nachrichtenleser = new Nachrichtenleser(Trennzeichen.STANDARD);
+      var nachrichtenleser = new Nachrichtenleser();
       while (sammler.hasNext()) {
         var rohling = sammler.next();
         if (nachrichtenleser.lesen(rohling) instanceof Utilmd utilmd) {

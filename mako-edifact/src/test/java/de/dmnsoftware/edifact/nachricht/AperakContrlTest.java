@@ -32,7 +32,7 @@ class AperakContrlTest {
   @Test
   void liestAperakMitAnwendungsfehlern() {
     var aperak =
-        new AperakLeser(Trennzeichen.STANDARD)
+        new AperakLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.APERAK,
@@ -88,8 +88,7 @@ class AperakContrlTest {
                 .reduce("", String::concat);
 
     assertThat(text).contains("RFF+AGO:DOK1'RFF+TN:V1'NAD+MS");
-    assertThat(new AperakLeser(Trennzeichen.STANDARD).lesen(Rohlinge.aus(Rohlinge.APERAK, text)))
-        .isEqualTo(aperak);
+    assertThat(new AperakLeser().lesen(Rohlinge.aus(Rohlinge.APERAK, text))).isEqualTo(aperak);
   }
 
   @ParameterizedTest
@@ -147,8 +146,7 @@ class AperakContrlTest {
     assertThat(text)
         .contains("ERC+Z29'RFF+ACW:7'RFF+AGO:DOK1'FTX+Z02+++Nachrichtendatum'ERC+Z35'")
         .endsWith("RFF+AGO:DOK1'RFF+TN:V1'FTX+Z02+++Beginn zum:DTM?+92?:x?:303'");
-    assertThat(new AperakLeser(Trennzeichen.STANDARD).lesen(Rohlinge.aus(Rohlinge.APERAK, text)))
-        .isEqualTo(aperak);
+    assertThat(new AperakLeser().lesen(Rohlinge.aus(Rohlinge.APERAK, text))).isEqualTo(aperak);
   }
 
   @Test
@@ -185,8 +183,7 @@ class AperakContrlTest {
         .endsWith(
             "ERC+Z34'FTX+ABO+++DTM?+163?:202610010000?+00?:303:DTM?+164?:202609302200?+00?:303'"
                 + "RFF+ACW:7'RFF+AGO:DOK1'");
-    assertThat(new AperakLeser(Trennzeichen.STANDARD).lesen(Rohlinge.aus(Rohlinge.APERAK, text)))
-        .isEqualTo(aperak);
+    assertThat(new AperakLeser().lesen(Rohlinge.aus(Rohlinge.APERAK, text))).isEqualTo(aperak);
   }
 
   @ParameterizedTest
@@ -215,7 +212,7 @@ class AperakContrlTest {
     var danach = ftx.equals("FTX+ABO") ? "RFF+ACW:7'RFF+AGO:DOK1'" : "";
 
     var aperak =
-        new AperakLeser(Trennzeichen.STANDARD)
+        new AperakLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.APERAK, APERAK_KOPF + davor + ftx + "+++a:" + passt + "'" + danach));
@@ -232,7 +229,7 @@ class AperakContrlTest {
   @Test
   void fehlerortMitZweiTextteilen() {
     var aperak =
-        new AperakLeser(Trennzeichen.STANDARD)
+        new AperakLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.APERAK,
@@ -273,7 +270,7 @@ class AperakContrlTest {
   @Test
   void liestContrlMitAllenEbenen() {
     var contrl =
-        new ContrlLeser(Trennzeichen.STANDARD)
+        new ContrlLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.CONTRL,
@@ -323,7 +320,7 @@ class AperakContrlTest {
   @Test
   void contrlUciMitFehlerstelleImUnb() {
     var contrl =
-        new ContrlLeser(Trennzeichen.STANDARD)
+        new ContrlLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.CONTRL, "UCI+REF7+9910000000010:500+4000000000013:14+4+2+UNB+2:1'"));
@@ -357,9 +354,7 @@ class AperakContrlTest {
     var fehler =
         catchThrowableOfType(
             EdifactSyntaxFehler.class,
-            () ->
-                new ContrlLeser(Trennzeichen.STANDARD)
-                    .lesen(Rohlinge.aus(Rohlinge.CONTRL, segmente.strip())));
+            () -> new ContrlLeser().lesen(Rohlinge.aus(Rohlinge.CONTRL, segmente.strip())));
 
     assertThat(fehler)
         .extracting(
@@ -373,7 +368,7 @@ class AperakContrlTest {
   @Test
   void ucmKopiertUnvollstaendigeNachrichtenkennung() {
     var contrl =
-        new ContrlLeser(Trennzeichen.STANDARD)
+        new ContrlLeser()
             .lesen(
                 Rohlinge.aus(
                     Rohlinge.CONTRL,
@@ -388,7 +383,7 @@ class AperakContrlTest {
   @Test
   void uciKopiertUngueltigeMarktpartnerUnveraendert() {
     var contrl =
-        new ContrlLeser(Trennzeichen.STANDARD)
+        new ContrlLeser()
             .lesen(Rohlinge.aus(Rohlinge.CONTRL, "UCI+REF7+9910000000011:500+X1+4+12+UNB+3'"));
 
     assertThat(contrl.antwort().absender())
@@ -516,7 +511,7 @@ class AperakContrlTest {
 
   @Test
   void leserWaehltNachTyp() {
-    var leser = new Nachrichtenleser(Trennzeichen.STANDARD);
+    var leser = new Nachrichtenleser();
 
     assertThat(leser.lesen(Rohlinge.aus(Rohlinge.APERAK, APERAK_KOPF))).isInstanceOf(Aperak.class);
     assertThat(
@@ -553,9 +548,7 @@ class AperakContrlTest {
     var fehler =
         catchThrowableOfType(
             EdifactSyntaxFehler.class,
-            () ->
-                new AperakLeser(Trennzeichen.STANDARD)
-                    .lesen(Rohlinge.aus(Rohlinge.APERAK, segmente)));
+            () -> new AperakLeser().lesen(Rohlinge.aus(Rohlinge.APERAK, segmente)));
     assertThat(fehler).as("Fehler für %s", segmente).isNotNull();
     return fehler;
   }

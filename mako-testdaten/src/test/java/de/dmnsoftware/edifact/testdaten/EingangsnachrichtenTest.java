@@ -13,7 +13,6 @@ import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.syntax.Datenelement;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Segment;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,7 +56,7 @@ class EingangsnachrichtenTest {
     assertThat(rohling.kopf()).isEqualTo(nachricht.kopf());
     assertThat(rohling.segmente().stream().map(GelesenesSegment::segment))
         .containsExactlyElementsOf(nachricht.segmente());
-    var typisiert = new Nachrichtenleser(Trennzeichen.STANDARD).lesen(rohling);
+    var typisiert = new Nachrichtenleser().lesen(rohling);
     var gelesen =
         switch (typisiert) {
           case Utilmd utilmd -> utilmd.vorgaenge().getFirst().pruefidentifikator();

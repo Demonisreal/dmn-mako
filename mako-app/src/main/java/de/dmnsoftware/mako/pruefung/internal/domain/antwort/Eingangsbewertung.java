@@ -13,7 +13,6 @@ import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
@@ -325,7 +324,7 @@ public final class Eingangsbewertung {
     var erc = antwortversion(jetzt).antwort().erc();
     var typ = typ(rohling);
     var ahb =
-        new AhbPruefer(version, unb, empfangenUm, Trennzeichen.STANDARD)
+        new AhbPruefer(version, unb, empfangenUm, rohling.trennzeichen())
             .pruefe(typ, syntax, Pidangabe::empfaengerLieferant, zeit);
     var referenz = rohling.kopf().referenz();
     var dokument = dokumentennummer(rohling);
@@ -571,7 +570,7 @@ public final class Eingangsbewertung {
       boolean dublette,
       List<Eingangsnachricht> nachrichten,
       Function<UUID, Nachrichtenrohling> laden) {
-    var leser = new Nachrichtenleser(Trennzeichen.STANDARD);
+    var leser = new Nachrichtenleser();
     boolean abgelehnt = dublette;
     List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
     for (var nachricht : nachrichten) {

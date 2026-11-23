@@ -36,7 +36,7 @@ class UtilmdLieferantenwechselTest {
           + "NAD+Z09+++Beispiel:Erika:::Dr.:Z01'"
           + "NAD+Z04+++Beispiel:Erika:::Dr.:Z01+Musterweg::12a:Nord+Musterstadt++01234+DE'";
 
-  private final UtilmdLeser leser = new UtilmdLeser(Trennzeichen.STANDARD);
+  private final UtilmdLeser leser = new UtilmdLeser();
   private final UtilmdSchreiber schreiber = new UtilmdSchreiber();
 
   @Test

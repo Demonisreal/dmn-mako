@@ -12,7 +12,6 @@ import de.dmnsoftware.edifact.nachricht.Mscons;
 import de.dmnsoftware.edifact.nachricht.Nachricht;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Ablehnung;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Anlass;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Vorgangskopf;
@@ -227,8 +226,7 @@ class PartnernachrichtenTest {
         new Testinterchange(KENNUNGEN, Instant.parse("2026-11-23T08:16:00Z"))
             .bytes(NETZBETREIBER, LIEFERANT, rohnachricht);
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(bytes))) {
-      return new Nachrichtenleser(Trennzeichen.STANDARD)
-          .lesen(new Nachrichtensammler(leser).next());
+      return new Nachrichtenleser().lesen(new Nachrichtensammler(leser).next());
     }
   }
 }

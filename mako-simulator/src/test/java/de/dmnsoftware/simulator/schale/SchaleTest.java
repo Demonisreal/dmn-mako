@@ -18,7 +18,6 @@ import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
@@ -329,7 +328,7 @@ class SchaleTest {
   private static Nachricht lesen(Datei datei) {
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
       var sammler = new Nachrichtensammler(leser);
-      var nachricht = new Nachrichtenleser(Trennzeichen.STANDARD).lesen(sammler.next());
+      var nachricht = new Nachrichtenleser().lesen(sammler.next());
       assertThat(sammler.hasNext()).isFalse();
       return nachricht;
     }

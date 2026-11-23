@@ -3,21 +3,14 @@ package de.dmnsoftware.edifact.nachricht;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.kennung.Meldepunkt;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Optional;
 
 final class MsconsLeser {
 
-  private final Trennzeichen trennzeichen;
-
-  MsconsLeser(Trennzeichen trennzeichen) {
-    this.trennzeichen = trennzeichen;
-  }
-
   Mscons lesen(Nachrichtenrohling rohling) {
-    var zeiger = new Lesezeiger(rohling, trennzeichen);
+    var zeiger = new Lesezeiger(rohling);
     var beleg = zeiger.belegkopf(true);
     Pruefidentifikator pruefidentifikator = null;
     for (; !zeiger.amEnde() && !zeiger.steht("UNS"); zeiger.weiter()) {

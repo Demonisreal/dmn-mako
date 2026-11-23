@@ -13,7 +13,6 @@ import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.nachricht.Nachricht;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
@@ -94,8 +93,7 @@ class AusgangsdateiTest {
         .isEqualTo("UTILMD__" + wir.id() + "_" + netzbetreiber.id() + "_20261123_4712.txt");
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
       var sammler = new Nachrichtensammler(leser);
-      assertThat(new Nachrichtenleser(Trennzeichen.STANDARD).lesen(sammler.next()))
-          .isEqualTo(anmeldung);
+      assertThat(new Nachrichtenleser().lesen(sammler.next())).isEqualTo(anmeldung);
       assertThat(sammler.hasNext()).isFalse();
     }
   }
@@ -211,7 +209,7 @@ class AusgangsdateiTest {
     var gelesen = new ArrayList<Nachricht>();
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(bytes))) {
       var sammler = new Nachrichtensammler(leser);
-      var nachrichtenleser = new Nachrichtenleser(Trennzeichen.STANDARD);
+      var nachrichtenleser = new Nachrichtenleser();
       sammler.forEachRemaining(rohling -> gelesen.add(nachrichtenleser.lesen(rohling)));
     }
     return gelesen;

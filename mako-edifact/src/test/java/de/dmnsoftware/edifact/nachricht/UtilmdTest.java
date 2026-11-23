@@ -37,7 +37,7 @@ class UtilmdTest {
           + "IDE+24+V1'DTM+92:202612312300?+00:303'STS+7++E03'"
           + "LOC+Z16+51234567895'LOC+Z17+DE0099200000271234500000000000042'RFF+Z13:55001'";
 
-  private final UtilmdLeser leser = new UtilmdLeser(Trennzeichen.STANDARD);
+  private final UtilmdLeser leser = new UtilmdLeser();
   private final UtilmdSchreiber schreiber = new UtilmdSchreiber();
 
   @Test

@@ -35,7 +35,7 @@ class MsconsTest {
           + "QTY+220:1.250:KWH'DTM+163:202611222300?+00:303'DTM+164:202611222315?+00:303'"
           + "QTY+67:-0.5'DTM+163:202611222315?+00:303'DTM+164:202611222330?+00:303'STS+Z32++Z88'";
 
-  private final MsconsLeser leser = new MsconsLeser(Trennzeichen.STANDARD);
+  private final MsconsLeser leser = new MsconsLeser();
 
   @Test
   void liestLastgang() {
@@ -106,7 +106,7 @@ class MsconsTest {
   @Test
   void dezimalzeichenAusDemUna() {
     var mscons =
-        new MsconsLeser(Trennzeichen.ausUna(":+,? '"))
+        new MsconsLeser()
             .lesen(
                 Rohlinge.aus(
                     "UNA:+,? '",
@@ -125,7 +125,7 @@ class MsconsTest {
         catchThrowableOfType(
             EdifactSyntaxFehler.class,
             () ->
-                new MsconsLeser(Trennzeichen.ausUna(":+,? '"))
+                new MsconsLeser()
                     .lesen(
                         Rohlinge.aus(
                             "UNA:+,? '",

@@ -3,23 +3,13 @@ package de.dmnsoftware.edifact.nachricht;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 
 public final class Nachrichtenleser {
 
-  private final Trennzeichen trennzeichen;
-  private final UtilmdLeser utilmd;
-  private final MsconsLeser mscons;
-  private final AperakLeser aperak;
-  private final ContrlLeser contrl;
-
-  public Nachrichtenleser(Trennzeichen trennzeichen) {
-    this.trennzeichen = trennzeichen;
-    this.utilmd = new UtilmdLeser(trennzeichen);
-    this.mscons = new MsconsLeser(trennzeichen);
-    this.aperak = new AperakLeser(trennzeichen);
-    this.contrl = new ContrlLeser(trennzeichen);
-  }
+  private final UtilmdLeser utilmd = new UtilmdLeser();
+  private final MsconsLeser mscons = new MsconsLeser();
+  private final AperakLeser aperak = new AperakLeser();
+  private final ContrlLeser contrl = new ContrlLeser();
 
   public Nachricht lesen(Nachrichtenrohling rohling) {
     var typ = rohling.kopf().kennung().typ();
@@ -33,7 +23,7 @@ public final class Nachrichtenleser {
                   Grund.WERT_UNGUELTIG,
                   "Nachrichtentyp ist nicht abgebildet",
                   rohling.unh(),
-                  trennzeichen,
+                  rohling.trennzeichen(),
                   3,
                   1)
               .mitUnb(rohling.unb())

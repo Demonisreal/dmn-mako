@@ -69,7 +69,8 @@ public final class Nachrichtensammler implements Iterator<Nachrichtenrohling> {
       segmente.add(segment);
     }
     var rohling =
-        new Nachrichtenrohling(leser.unb().segment(), beginn.kopf(), beginn.unh(), segmente);
+        new Nachrichtenrohling(
+            leser.unb().segment(), beginn.kopf(), beginn.unh(), segmente, leser.trennzeichen());
     beginn = null;
     return rohling;
   }
