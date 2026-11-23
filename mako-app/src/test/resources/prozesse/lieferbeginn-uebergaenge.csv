@@ -1,0 +1,55 @@
+zustand;ereignis;folge;aktionen;quelle
+ANGELEGT;VERSENDET;GESENDET;FristErledigen(VERSAND)|FristSetzen(APERAK)|FristSetzen(ANTWORT_NB);GPKE-1 S. 27 (Kap. 7, ÜZ), AHB-A S. 24 f. (Kap. 2.4.1), GPKE-2 S. 22 (SD Nr. 5 und 6)
+ANGELEGT;ANERKANNT;ANERKANNT;FristErledigen(VERSAND);AHB-A S. 24 f. (Kap. 2.4.1), Festlegung: Versandmeldung kann nach der APERAK eintreffen
+ANGELEGT;ABGEWIESEN;ABGEWIESEN;FristErledigen(VERSAND)|KlaerungMelden(ANMELDUNG_ABGEWIESEN, NORMAL)|VorgangAbschliessen;AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), AHB-C S. 20 (Kap. 2.4.1), Festlegung: Versandmeldung kann später eintreffen
+ANGELEGT;EXISTIERENDE_ZUORDNUNG;ANERKANNT;FristErledigen(VERSAND);GPKE-2 S. 20 (SD Nr. 2), Festlegung: 55036 setzt eine verarbeitete Anmeldung voraus
+ANGELEGT;BESTAETIGT;ZUGEORDNET;FristErledigen(VERSAND)|BelieferungAnlegen|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 5, Zuordnungsbeginn der 55002 gilt, Abweichung vom angefragten Beginn ergibt Klärung ZUORDNUNGSBEGINN_ABWEICHEND), Festlegung: Versandmeldung kann später eintreffen
+ANGELEGT;ABGELEHNT;ABGELEHNT;FristErledigen(VERSAND)|KlaerungMelden(ANMELDUNG_ABGELEHNT, NORMAL)|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 6), Festlegung: Versandmeldung kann später eintreffen
+ANGELEGT;FRIST_VERSAND;SELBST;KlaerungMelden(VERSAND_HAENGT, HOCH);GPKE-2 S. 18 (SD Nr. 1, unverzüglich), Festlegung: 15 Minuten
+ANGELEGT;FRIST_APERAK;SELBST;-;Festlegung: Frist ist nicht offen
+ANGELEGT;FRIST_ANTWORT_NB;SELBST;-;Festlegung: Frist ist nicht offen
+GESENDET;VERSENDET;SELBST;-;Festlegung: doppelte Versandmeldung
+GESENDET;ANERKANNT;ANERKANNT;FristErledigen(APERAK);AHB-A S. 24 f. (Kap. 2.4.1)
+GESENDET;ABGEWIESEN;ABGEWIESEN;FristErledigen(APERAK)|FristAufheben(ANTWORT_NB)|KlaerungMelden(ANMELDUNG_ABGEWIESEN, NORMAL)|VorgangAbschliessen;AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), AHB-C S. 20 (Kap. 2.4.1)
+GESENDET;EXISTIERENDE_ZUORDNUNG;ANERKANNT;FristErledigen(APERAK);GPKE-2 S. 20 (SD Nr. 2)
+GESENDET;BESTAETIGT;ZUGEORDNET;FristErledigen(APERAK)|FristErledigen(ANTWORT_NB)|BelieferungAnlegen|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 5, Zuordnungsbeginn der 55002 gilt, Abweichung vom angefragten Beginn ergibt Klärung ZUORDNUNGSBEGINN_ABWEICHEND), Festlegung: APERAK kann nach der Antwort eintreffen
+GESENDET;ABGELEHNT;ABGELEHNT;FristErledigen(APERAK)|FristErledigen(ANTWORT_NB)|KlaerungMelden(ANMELDUNG_ABGELEHNT, NORMAL)|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 6), Festlegung: APERAK kann nach der Antwort eintreffen
+GESENDET;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
+GESENDET;FRIST_APERAK;SELBST;KlaerungMelden(APERAK_FEHLT, NORMAL);AHB-A S. 24 f. (Kap. 2.4.1, 45 Minuten)
+GESENDET;FRIST_ANTWORT_NB;SELBST;KlaerungMelden(ANTWORT_NB_FEHLT, NORMAL);GPKE-2 S. 22 (SD Nr. 5 und 6, 11:00, keine Fiktion)
+ANERKANNT;VERSENDET;SELBST;-;Festlegung: Versandmeldung nach der APERAK
+ANERKANNT;ANERKANNT;SELBST;-;Festlegung: doppelte Anerkennung
+ANERKANNT;ABGEWIESEN;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), Festlegung: Abweisung nach Anerkennung widerspricht sich
+ANERKANNT;EXISTIERENDE_ZUORDNUNG;SELBST;-;GPKE-2 S. 20 (SD Nr. 2)
+ANERKANNT;BESTAETIGT;ZUGEORDNET;FristErledigen(ANTWORT_NB)|BelieferungAnlegen|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 5, Zuordnungsbeginn der 55002 gilt, Abweichung vom angefragten Beginn ergibt Klärung ZUORDNUNGSBEGINN_ABWEICHEND)
+ANERKANNT;ABGELEHNT;ABGELEHNT;FristErledigen(ANTWORT_NB)|KlaerungMelden(ANMELDUNG_ABGELEHNT, NORMAL)|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 6)
+ANERKANNT;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
+ANERKANNT;FRIST_APERAK;SELBST;-;Festlegung: Frist ist nicht offen
+ANERKANNT;FRIST_ANTWORT_NB;SELBST;KlaerungMelden(ANTWORT_NB_FEHLT, NORMAL);GPKE-2 S. 22 (SD Nr. 5 und 6, 11:00, keine Fiktion)
+ZUGEORDNET;VERSENDET;SELBST;-;Festlegung: Versandmeldung nach der Antwort
+ZUGEORDNET;ANERKANNT;SELBST;-;Festlegung: APERAK nach der Antwort
+ZUGEORDNET;ABGEWIESEN;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), Festlegung: Abweisung nach Zuordnung widerspricht sich
+ZUGEORDNET;EXISTIERENDE_ZUORDNUNG;SELBST;-;GPKE-2 S. 20 und 22 (SD Nr. 2 bis 07:00, Nr. 5 bis 11:00), Festlegung: Reihenfolge nicht garantiert
+ZUGEORDNET;BESTAETIGT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);GPKE-2 S. 22 (SD Nr. 5, eine Antwort je Anmeldung)
+ZUGEORDNET;ABGELEHNT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);GPKE-2 S. 22 (SD Nr. 5 und 6, eine Antwort je Anmeldung)
+ZUGEORDNET;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
+ZUGEORDNET;FRIST_APERAK;SELBST;-;Festlegung: Frist ist nicht offen
+ZUGEORDNET;FRIST_ANTWORT_NB;SELBST;-;Festlegung: Frist ist nicht offen
+ABGELEHNT;VERSENDET;SELBST;-;Festlegung: Versandmeldung nach der Antwort
+ABGELEHNT;ANERKANNT;SELBST;-;Festlegung: APERAK nach der Antwort
+ABGELEHNT;ABGEWIESEN;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), Festlegung: Abweisung nach Ablehnung widerspricht sich
+ABGELEHNT;EXISTIERENDE_ZUORDNUNG;SELBST;-;GPKE-2 S. 20 und 22 (SD Nr. 2 bis 07:00, Nr. 6 bis 11:00), Festlegung: Reihenfolge nicht garantiert
+ABGELEHNT;BESTAETIGT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);GPKE-2 S. 22 (SD Nr. 5 und 6, eine Antwort je Anmeldung)
+ABGELEHNT;ABGELEHNT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);GPKE-2 S. 22 (SD Nr. 6, eine Antwort je Anmeldung)
+ABGELEHNT;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
+ABGELEHNT;FRIST_APERAK;SELBST;-;Festlegung: Frist ist nicht offen
+ABGELEHNT;FRIST_ANTWORT_NB;SELBST;-;Festlegung: Frist ist nicht offen
+ABGEWIESEN;VERSENDET;SELBST;-;Festlegung: Versandmeldung nach der Abweisung
+ABGEWIESEN;ANERKANNT;SELBST;-;Festlegung: verspätete APERAK ändert die Abweisung nicht
+ABGEWIESEN;ABGEWIESEN;SELBST;-;AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), AHB-C S. 20 (Kap. 2.4.1), Festlegung: APERAK und CONTRL zur selben Datei
+ABGEWIESEN;EXISTIERENDE_ZUORDNUNG;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5, abgewiesene Datei gilt als nicht zugegangen)
+ABGEWIESEN;BESTAETIGT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5, abgewiesene Datei gilt als nicht zugegangen)
+ABGEWIESEN;ABGELEHNT;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5, abgewiesene Datei gilt als nicht zugegangen)
+ABGEWIESEN;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
+ABGEWIESEN;FRIST_APERAK;SELBST;-;Festlegung: Frist ist nicht offen
+ABGEWIESEN;FRIST_ANTWORT_NB;SELBST;-;Festlegung: Frist ist nicht offen
