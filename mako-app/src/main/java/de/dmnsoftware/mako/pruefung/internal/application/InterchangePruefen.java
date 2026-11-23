@@ -137,6 +137,7 @@ class InterchangePruefen {
         switch (abgebrochen.grund()) {
           case LESEZEIT_UEBERSCHRITTEN, LESEN_FEHLGESCHLAGEN -> Klaerungsgrund.LESEN_ABGEBROCHEN;
           case NACHRICHT_ZU_GROSS -> Klaerungsgrund.NACHRICHT_ZU_GROSS;
+          case ABSENDER_NICHT_IM_KANAL -> Klaerungsgrund.ABSENDER_NICHT_IM_KANAL;
         };
     verbuche(
         bewertung.abgebrochen(grund),

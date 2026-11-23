@@ -1,10 +1,12 @@
 package de.dmnsoftware.mako.edifact.internal.application;
 
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
 import de.dmnsoftware.mako.edifact.api.GeleseneNachricht;
 import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
 import de.dmnsoftware.mako.edifact.api.InterchangeUnlesbar;
 import de.dmnsoftware.mako.edifact.internal.application.Interchanges.Anlage;
+import de.dmnsoftware.mako.edifact.internal.domain.Contrlbezug;
 import de.dmnsoftware.mako.edifact.internal.domain.Einlesung;
 import de.dmnsoftware.mako.edifact.internal.domain.Interchangestatus;
 import de.dmnsoftware.mako.transport.api.DateiEmpfangen;
@@ -80,6 +82,9 @@ class InterchangeSpeichern {
               ausschnitt.referenz(),
               ausschnitt.geschaeftsvorfaelle()));
     }
+    if (anlage == Anlage.NEU) {
+      contrlZuordnen(id, datei, gelesen);
+    }
     ereignisse.publishEvent(
         new InterchangeGelesen(
             id,
@@ -89,5 +94,24 @@ class InterchangeSpeichern {
             gelesen.alsUnb(),
             anlage == Anlage.DUBLETTE,
             nachrichten));
+  }
+
+  private void contrlZuordnen(UUID id, DateiEmpfangen datei, Einlesung.Gelesen gelesen) {
+    for (var ausschnitt : gelesen.nachrichten()) {
+      Contrlbezug.aus(gelesen, ausschnitt)
+          .ifPresent(antwort ->
+              interchanges
+                  .auftragZu(
+                      datei.mandant(), antwort.absender().id(), antwort.datenaustauschreferenz())
+                  .ifPresent(auftrag ->
+                      ereignisse.publishEvent(
+                          new ContrlEmpfangen(
+                              id,
+                              datei.mandant(),
+                              auftrag,
+                              antwort.datenaustauschreferenz(),
+                              antwort.aktion(),
+                              datei.empfangenUm()))));
+    }
   }
 }

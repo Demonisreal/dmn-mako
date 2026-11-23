@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -311,6 +312,16 @@ class InterchangeEinlesenTest {
         String referenz,
         Instant erfasstUm) {
       return true;
+    }
+
+    @Override
+    public Optional<Ausgehend> alsVersendet(String mandant, UUID auftrag, Instant versendetUm) {
+      return Optional.empty();
+    }
+
+    @Override
+    public Optional<UUID> auftragZu(String mandant, String absender, String referenz) {
+      return Optional.empty();
     }
   }
 }

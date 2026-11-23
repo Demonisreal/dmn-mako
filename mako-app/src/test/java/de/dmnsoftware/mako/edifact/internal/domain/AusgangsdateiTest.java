@@ -19,6 +19,7 @@ import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.Umschlag;
+import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -70,6 +71,33 @@ class AusgangsdateiTest {
         .startsWith("UNB+UNOC:3+" + wir.id() + ":500+9900000000001:500+261123:0816+4711'UNH+C1+")
         .contains("UCI+REF7+9900000000001:500+")
         .endsWith("UNZ+1+4711'");
+  }
+
+  @Test
+  void utilmdGehtAlsEinzigeNachrichtInIhreDatei() {
+    var anmeldung = nachrichten.anmeldung(wir, netzbetreiber, kennungen.malo(), ERSTELLT);
+    var auftrag = UUID.randomUUID();
+
+    var datei =
+        Ausgangsdatei.fuer(
+            new UtilmdZumVersand(
+                auftrag,
+                "demo",
+                new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
+                anmeldung),
+            wir,
+            "4712",
+            ERSTELLT);
+
+    assertThat(datei.empfaenger()).isEqualTo(netzbetreiber.id());
+    assertThat(datei.dateiname())
+        .isEqualTo("UTILMD__" + wir.id() + "_" + netzbetreiber.id() + "_20261123_4712.txt");
+    try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
+      var sammler = new Nachrichtensammler(leser);
+      assertThat(new Nachrichtenleser(Trennzeichen.STANDARD).lesen(sammler.next()))
+          .isEqualTo(anmeldung);
+      assertThat(sammler.hasNext()).isFalse();
+    }
   }
 
   @Test

@@ -4,6 +4,7 @@ import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.mako.edifact.internal.domain.Interchangestatus;
 import de.dmnsoftware.mako.edifact.internal.domain.Nachrichtenausschnitt;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface Interchanges {
@@ -38,4 +39,8 @@ public interface Interchanges {
       String empfaenger,
       String referenz,
       Instant erfasstUm);
+
+  Optional<Ausgehend> alsVersendet(String mandant, UUID auftrag, Instant versendetUm);
+
+  Optional<UUID> auftragZu(String mandant, String absender, String referenz);
 }

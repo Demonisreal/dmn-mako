@@ -27,6 +27,11 @@ mako:
   edifact:
     lesezeit: 30s
     parallele-lesungen: 4
+  transport:
+    verzeichnis: /var/lib/mako/austausch
+    takt: 2s
+    abholung: 20
+    kanaele: []
   ereignisse:
     neuzustellung:
       takt: 1m

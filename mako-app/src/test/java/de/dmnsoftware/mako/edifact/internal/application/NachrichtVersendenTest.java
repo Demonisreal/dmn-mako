@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -143,6 +144,17 @@ class NachrichtVersendenTest {
               Instant erfasstUm) {
             ausgangsabsender.add(absender);
             return true;
+          }
+
+          @Override
+          public Optional<Ausgehend> alsVersendet(
+              String mandant, UUID auftrag, Instant versendetUm) {
+            return Optional.empty();
+          }
+
+          @Override
+          public Optional<UUID> auftragZu(String mandant, String absender, String referenz) {
+            return Optional.empty();
           }
         };
     return new NachrichtVersenden(
