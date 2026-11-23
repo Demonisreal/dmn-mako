@@ -6,19 +6,19 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
-final class Testuhr extends Clock {
+public final class Testuhr extends Clock {
 
   private volatile Instant jetzt;
 
-  Testuhr(Instant jetzt) {
+  public Testuhr(Instant jetzt) {
     this.jetzt = jetzt;
   }
 
-  void stellen(Instant zeitpunkt) {
+  public void stellen(Instant zeitpunkt) {
     jetzt = zeitpunkt;
   }
 
-  void vorstellen(Duration dauer) {
+  public void vorstellen(Duration dauer) {
     jetzt = jetzt.plus(dauer);
   }
 
