@@ -3,8 +3,11 @@ target/
 *.iml
 .vscode/
 .env
+.env.*
+!.env.example
 *.pem
 *.key
 .credentials
 /docs/FORTSCHRITT.md
 /docs/checkliste.md
+.jqwik-database
