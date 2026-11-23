@@ -13,6 +13,7 @@ In Entwicklung. Die Plattform steht: Module mit geprüften Grenzen, ein Schema j
 | Plattform | Module, Persistenz, Sicherheit, lokaler Stack, CI | vorhanden |
 | EDIFACT | UTILMD, MSCONS, APERAK und CONTRL lesen und schreiben | geplant |
 | Prüfung | Syntax- und AHB-Prüfung je Formatversion, CONTRL und APERAK | geplant |
+| Werktagskalender | Werktage der Marktkommunikation 2025 bis 2027, Fristen in Werktagen | vorhanden |
 | Lieferantenwechsel | Anmeldung als neuer, Abmeldung als alter Lieferant, Fristen, Simulator für Netz- und Messstellenbetreiber | geplant |
 | Messwerte | Zählerstände und Lastgänge, Plausibilisierung, Ersatzwerte | geplant |
 | Klärfall-Cockpit | Angular-Oberfläche für die Sachbearbeitung | geplant |
@@ -41,6 +42,7 @@ Die Testnutzer `sachbearbeitung`, `teamleitung` und `admin` haben das Passwort `
 
 | Baustein | Aufgabe |
 | --- | --- |
+| `mako-kalender` | Werktagskalender der Marktkommunikation mit Feiertagsdaten je Jahr, ohne Framework |
 | `mako-edifact` | EDIFACT-Bibliothek ohne Framework |
 | `mako-app` | Spring-Boot-Anwendung mit den Modulen `transport`, `edifact`, `pruefung`, `prozesse`, `messwerte`, `klaerfall` und dem technischen Modul `plattform` |
 | `mako-simulator` | simulierter Netzbetreiber und Messstellenbetreiber |
@@ -68,8 +70,8 @@ Spring Modulith prüft die Modulgrenzen in einem Test, ArchUnit die Schichten in
 
 | Ebene | Tests |
 | --- | --- |
-| Unit | 7 |
-| Architektur (Spring Modulith, ArchUnit) | 32 |
+| Unit und Property (davon Werktagskalender 118) | 126 |
+| Architektur (Spring Modulith, ArchUnit) | 35 |
 | Integration (Testcontainers, Spring-Kontext) | 27 |
 
 ## Grenzen
