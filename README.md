@@ -1,6 +1,6 @@
 # dmn-mako
 
-**English summary:** dmn-mako handles the German electricity market communication (MaKo) for a small electricity supplier: EDIFACT messages (UTILMD, MSCONS, APERAK, CONTRL), supplier switching within 24 hours, deadlines in market working days, meter readings and an exception cockpit. Java 25, Spring Boot 4, Spring Modulith, PostgreSQL, Kafka, Keycloak, Angular. In development: the platform (modules, persistence, security, local stack, CI) is in place, business processes follow.
+**English summary:** dmn-mako handles the German electricity market communication (MaKo) for a small electricity supplier: EDIFACT messages (UTILMD, MSCONS, APERAK, CONTRL), supplier switching within 24 hours, deadlines in market working days, meter readings and an exception cockpit. Java 25, Spring Boot 4, Spring Modulith, PostgreSQL, Kafka, Keycloak, Angular. In development: the platform (modules, persistence, security, local stack, CI) and a streaming EDIFACT library with typed message views are in place, business processes follow.
 
 dmn-mako übernimmt für einen kleinen Stromlieferanten die Marktkommunikation: EDIFACT-Nachrichten lesen, prüfen und schreiben, Lieferantenwechsel in 24 Stunden, Fristen in Werktagen der Marktkommunikation, Messwerte und ein Cockpit für Klärfälle.
 
@@ -11,7 +11,7 @@ In Entwicklung. Die Plattform steht: Module mit geprüften Grenzen, ein Schema j
 | Bereich | Inhalt | Stand |
 | --- | --- | --- |
 | Plattform | Module, Persistenz, Sicherheit, lokaler Stack, CI | vorhanden |
-| EDIFACT | UTILMD, MSCONS, APERAK und CONTRL lesen und schreiben | geplant |
+| EDIFACT | UTILMD, MSCONS, APERAK und CONTRL lesen und schreiben | vorhanden |
 | Prüfung | Syntax- und AHB-Prüfung je Formatversion, CONTRL und APERAK | geplant |
 | Werktagskalender | Werktage der Marktkommunikation 2025 bis 2027, Fristen in Werktagen | vorhanden |
 | Lieferantenwechsel | Anmeldung als neuer, Abmeldung als alter Lieferant, Fristen, Simulator für Netz- und Messstellenbetreiber | geplant |
@@ -43,7 +43,8 @@ Die Testnutzer `sachbearbeitung`, `teamleitung` und `admin` haben das Passwort `
 | Baustein | Aufgabe |
 | --- | --- |
 | `mako-kalender` | Werktagskalender der Marktkommunikation mit Feiertagsdaten je Jahr, ohne Framework |
-| `mako-edifact` | EDIFACT-Bibliothek ohne Framework |
+| `mako-edifact` | EDIFACT-Bibliothek ohne Framework: streamender Leser, Schreiber, typisierte Sichten, Kennungen mit Prüfziffer |
+| `mako-testdaten` | erzeugt gültige Nachrichten für Tests |
 | `mako-app` | Spring-Boot-Anwendung mit den Modulen `transport`, `edifact`, `pruefung`, `prozesse`, `messwerte`, `klaerfall` und dem technischen Modul `plattform` |
 | `mako-simulator` | simulierter Netzbetreiber und Messstellenbetreiber |
 
