@@ -240,7 +240,10 @@ class EingangBisAntwortIT {
   void falscherEmpfaengerErgibtUci7() {
     eingang(text(55078).replace("+9900000000011:500+", "+9900000000045:500+"));
 
-    var contrl = einzige(antworten()).contrl();
+    var datei = einzige(antworten());
+    assertThat(datei.kopf().absender()).isEqualTo(WIR);
+    assertThat(datei.kopf().empfaenger()).isEqualTo(PARTNER);
+    var contrl = datei.contrl();
     assertThat(contrl.antwort().fehlercode()).hasValue(7);
     assertThat(contrl.antwort().absender())
         .isEqualTo(new Contrl.Partnerangabe("9900000000029", "500"));

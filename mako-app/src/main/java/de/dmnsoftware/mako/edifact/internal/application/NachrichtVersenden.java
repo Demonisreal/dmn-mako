@@ -14,11 +14,17 @@ import org.springframework.stereotype.Component;
 class NachrichtVersenden {
 
   private final Interchanges interchanges;
+  private final Mandantenregeln regeln;
   private final ApplicationEventPublisher ereignisse;
   private final Clock uhr;
 
-  NachrichtVersenden(Interchanges interchanges, ApplicationEventPublisher ereignisse, Clock uhr) {
+  NachrichtVersenden(
+      Interchanges interchanges,
+      Mandantenregeln regeln,
+      ApplicationEventPublisher ereignisse,
+      Clock uhr) {
     this.interchanges = interchanges;
+    this.regeln = regeln;
     this.ereignisse = ereignisse;
     this.uhr = uhr;
   }
@@ -26,15 +32,17 @@ class NachrichtVersenden {
   @ApplicationModuleListener
   void versenden(NachrichtZumVersand auftrag) {
     var jetzt = Instant.now(uhr);
+    var vorschlag = auftrag.umschlag().absender();
+    var absender = Ausgangsdatei.absender(vorschlag, regeln.marktpartner(auftrag.mandant()));
     var referenz = interchanges.naechsteDatenaustauschreferenz();
-    var datei = Ausgangsdatei.fuer(auftrag, referenz, jetzt.truncatedTo(ChronoUnit.MINUTES));
-    var umschlag = auftrag.umschlag();
+    var datei =
+        Ausgangsdatei.fuer(auftrag, absender, referenz, jetzt.truncatedTo(ChronoUnit.MINUTES));
     if (interchanges.ausgangAnlegen(
         UUID.randomUUID(),
         auftrag.mandant(),
         auftrag.auftrag(),
-        umschlag.absender().id(),
-        umschlag.empfaenger().id(),
+        absender.id(),
+        auftrag.umschlag().empfaenger().id(),
         referenz,
         jetzt)) {
       ereignisse.publishEvent(datei);

@@ -58,6 +58,7 @@ class AusgangsdateiTest {
     var datei =
         Ausgangsdatei.fuer(
             new ContrlZumVersand(auftrag, "demo", new Umschlag(wir, empfaenger), contrl),
+            wir,
             "4711",
             ERSTELLT);
 
@@ -85,6 +86,7 @@ class AusgangsdateiTest {
                 "demo",
                 new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
                 List.of(erste, zweite)),
+            wir,
             "12",
             ERSTELLT);
 
@@ -100,6 +102,7 @@ class AusgangsdateiTest {
     var datei =
         Ausgangsdatei.fuer(
             new ContrlZumVersand(UUID.randomUUID(), "demo", new Umschlag(wir, empfaenger), contrl),
+            wir,
             "1",
             ERSTELLT);
 
@@ -114,7 +117,49 @@ class AusgangsdateiTest {
         new AntwortdateiZumVersand(
             UUID.randomUUID(), "demo", new Umschlag(wir, Contrl.Partnerangabe.aus(wir)), List.of());
 
-    assertThatIllegalStateException().isThrownBy(() -> Ausgangsdatei.fuer(auftrag, "1", ERSTELLT));
+    assertThatIllegalStateException()
+        .isThrownBy(() -> Ausgangsdatei.fuer(auftrag, wir, "1", ERSTELLT));
+  }
+
+  @Test
+  void vorgeschlagenerAbsenderBleibtWennErZumMandantenGehoert() {
+    var zweite = kennungen.codenummer();
+
+    assertThat(Ausgangsdatei.absender(zweite, List.of(wir, zweite))).isEqualTo(zweite);
+  }
+
+  @Test
+  void fremderAbsenderWirdDurchDieErsteEigeneMpIdErsetzt() {
+    var zweite = kennungen.codenummer();
+
+    assertThat(Ausgangsdatei.absender(netzbetreiber, List.of(wir, zweite))).isEqualTo(wir);
+  }
+
+  @Test
+  void ohneEigeneMpIdGibtEsKeinenVersand() {
+    assertThatIllegalStateException()
+        .isThrownBy(() -> Ausgangsdatei.absender(wir, List.of()))
+        .withMessageContaining("keine eigene MP-ID");
+  }
+
+  @Test
+  void unbTraegtDenGewaehltenAbsender() {
+    var contrl = nachrichten.bestaetigung("REF7", netzbetreiber, netzbetreiber);
+
+    var datei =
+        Ausgangsdatei.fuer(
+            new ContrlZumVersand(
+                UUID.randomUUID(),
+                "demo",
+                new Umschlag(netzbetreiber, Contrl.Partnerangabe.aus(netzbetreiber)),
+                contrl),
+            wir,
+            "5",
+            ERSTELLT);
+
+    assertThat(new String(datei.inhalt(), ISO_8859_1))
+        .startsWith("UNB+UNOC:3+" + wir.id() + ":500+" + netzbetreiber.id() + ":500+");
+    assertThat(datei.dateiname()).startsWith("CONTRL__" + wir.id() + "_");
   }
 
   private Aperak anerkennung(Nachricht bezug, String referenz) {

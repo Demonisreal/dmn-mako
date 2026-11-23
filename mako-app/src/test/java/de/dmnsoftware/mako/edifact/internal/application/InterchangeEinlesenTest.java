@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -144,15 +143,15 @@ class InterchangeEinlesenTest {
 
   private InterchangeEinlesen einlesen(Duration lesezeit) {
     var regeln =
-        new Eingangsregeln() {
+        new Mandantenregeln() {
           @Override
           public Duration lesezeit() {
             return lesezeit;
           }
 
           @Override
-          public Set<String> marktpartnerIds(String mandant) {
-            return Set.of(lieferant.id());
+          public List<MarktpartnerId> marktpartner(String mandant) {
+            return List.of(lieferant);
           }
         };
     return new InterchangeEinlesen(

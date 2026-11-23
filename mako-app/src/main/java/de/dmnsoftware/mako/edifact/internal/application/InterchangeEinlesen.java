@@ -1,5 +1,6 @@
 package de.dmnsoftware.mako.edifact.internal.application;
 
+import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.mako.edifact.api.GeleseneNachricht;
 import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
@@ -21,6 +22,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -30,14 +32,14 @@ class InterchangeEinlesen {
 
   private final Eingangsdateien dateien;
   private final Interchanges interchanges;
-  private final Eingangsregeln regeln;
+  private final Mandantenregeln regeln;
   private final ApplicationEventPublisher ereignisse;
   private final Clock uhr;
 
   InterchangeEinlesen(
       Eingangsdateien dateien,
       Interchanges interchanges,
-      Eingangsregeln regeln,
+      Mandantenregeln regeln,
       ApplicationEventPublisher ereignisse,
       Clock uhr) {
     this.dateien = dateien;
@@ -78,7 +80,10 @@ class InterchangeEinlesen {
   }
 
   private Einlesung lesen(DateiEmpfangen datei) {
-    var eigene = regeln.marktpartnerIds(datei.mandant());
+    var eigene =
+        regeln.marktpartner(datei.mandant()).stream()
+            .map(MarktpartnerId::id)
+            .collect(Collectors.toUnmodifiableSet());
     byte[] inhalt;
     try (var eingabe = dateien.oeffnen(datei.eingang())) {
       inhalt = eingabe.readAllBytes();

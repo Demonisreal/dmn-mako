@@ -1,18 +1,23 @@
 package de.dmnsoftware.mako.edifact.internal.adapter;
 
-import de.dmnsoftware.mako.edifact.internal.application.Eingangsregeln;
+import de.dmnsoftware.edifact.kennung.MarktpartnerId;
+import de.dmnsoftware.edifact.kennung.Vergabestelle;
+import de.dmnsoftware.mako.edifact.internal.application.Mandantenregeln;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties("mako")
 record Edifactkonfiguration(@DefaultValue List<Mandant> mandanten, Edifact edifact)
-    implements Eingangsregeln {
+    implements Mandantenregeln {
 
-  record Mandant(String id, List<String> marktpartnerIds) {}
+  record Mandant(String id, @DefaultValue List<String> marktpartnerIds) {
+
+    Mandant {
+      marktpartnerIds.forEach(Edifactkonfiguration::kennung);
+    }
+  }
 
   record Edifact(Duration lesezeit) {}
 
@@ -22,10 +27,18 @@ record Edifactkonfiguration(@DefaultValue List<Mandant> mandanten, Edifact edifa
   }
 
   @Override
-  public Set<String> marktpartnerIds(String mandant) {
+  public List<MarktpartnerId> marktpartner(String mandant) {
     return mandanten.stream()
         .filter(eintrag -> eintrag.id().equals(mandant))
         .flatMap(eintrag -> eintrag.marktpartnerIds().stream())
-        .collect(Collectors.toUnmodifiableSet());
+        .map(Edifactkonfiguration::kennung)
+        .toList();
+  }
+
+  private static MarktpartnerId kennung(String id) {
+    if (id.startsWith("99")) {
+      return new MarktpartnerId(id, Vergabestelle.BDEW);
+    }
+    return new MarktpartnerId(id, id.startsWith("98") ? Vergabestelle.DVGW : Vergabestelle.GS1);
   }
 }

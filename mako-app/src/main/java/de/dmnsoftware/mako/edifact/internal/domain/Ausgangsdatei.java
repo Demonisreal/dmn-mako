@@ -2,6 +2,7 @@ package de.dmnsoftware.mako.edifact.internal.domain;
 
 import de.dmnsoftware.edifact.interchange.InterchangeSchreiber;
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
+import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.nachricht.Nachricht;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenschreiber;
 import de.dmnsoftware.edifact.syntax.Datenelement;
@@ -27,11 +28,20 @@ public final class Ausgangsdatei {
 
   private Ausgangsdatei() {}
 
+  public static MarktpartnerId absender(
+      MarktpartnerId vorschlag, List<MarktpartnerId> eigeneMarktpartner) {
+    if (eigeneMarktpartner.isEmpty()) {
+      throw new IllegalStateException("Mandant hat keine eigene MP-ID für den Versand");
+    }
+    return eigeneMarktpartner.stream()
+        .filter(eigene -> eigene.id().equals(vorschlag.id()))
+        .findFirst()
+        .orElse(eigeneMarktpartner.getFirst());
+  }
+
   public static DateiZumVersand fuer(
-      NachrichtZumVersand auftrag, String referenz, Instant erstellt) {
-    var umschlag = auftrag.umschlag();
-    var absender = umschlag.absender();
-    var empfaenger = umschlag.empfaenger();
+      NachrichtZumVersand auftrag, MarktpartnerId absender, String referenz, Instant erstellt) {
+    var empfaenger = auftrag.umschlag().empfaenger();
     List<Nachricht> nachrichten =
         switch (auftrag) {
           case ContrlZumVersand contrl -> List.of(contrl.contrl());
