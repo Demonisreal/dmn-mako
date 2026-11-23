@@ -11,6 +11,9 @@ spring:
       resourceserver:
         jwt:
           audiences: mako-app
+  batch:
+    job:
+      enabled: false
   modulith:
     events:
       jdbc:
@@ -36,6 +39,30 @@ mako:
     regeln:
       - classpath*:regeln/
     pruefzeit: 30s
+  messwerte:
+    takte:
+      aktiv: true
+      import: 30s
+    import:
+      chunk: 50
+    storno:
+      wartezeit: 1h
+    partitionen:
+      zurueck: P36M
+      voraus: P3M
+    lueckenlauf:
+      fenster: 40d
+    plausibilisierung:
+      ausreisser:
+        faktor: 10
+        abstand: 2
+        mindestwerte: 8
+      verbrauchssprung:
+        faktor: 5
+        abstand: 30
+    ersatzwerte:
+      interpolation: 8
+      vergleichstag: 7d
 
 management:
   endpoints:
