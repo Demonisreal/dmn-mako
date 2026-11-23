@@ -2,14 +2,17 @@ package de.dmnsoftware.mako.edifact.internal.adapter;
 
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.Vergabestelle;
+import de.dmnsoftware.edifact.syntax.LeseGrenzen;
 import de.dmnsoftware.mako.edifact.internal.application.Mandantenregeln;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.util.unit.DataSize;
 
 @ConfigurationProperties("mako")
-record Edifactkonfiguration(@DefaultValue List<Mandant> mandanten, Edifact edifact)
+record Edifactkonfiguration(
+    @DefaultValue List<Mandant> mandanten, Edifact edifact, @DefaultValue Eingang eingang)
     implements Mandantenregeln {
 
   record Mandant(String id, @DefaultValue List<String> marktpartnerIds) {
@@ -21,9 +24,23 @@ record Edifactkonfiguration(@DefaultValue List<Mandant> mandanten, Edifact edifa
 
   record Edifact(Duration lesezeit) {}
 
+  record Eingang(@DefaultValue("32MB") DataSize hoechstgroesse) {}
+
   @Override
   public Duration lesezeit() {
     return edifact.lesezeit();
+  }
+
+  @Override
+  public LeseGrenzen lesegrenzen() {
+    var standard = LeseGrenzen.STANDARD;
+    return new LeseGrenzen(
+        standard.segmentlaenge(),
+        standard.elementeJeSegment(),
+        standard.komponentenJeElement(),
+        eingang.hoechstgroesse().toBytes(),
+        standard.segmenteJeNachricht(),
+        standard.nachrichtenJeInterchange());
   }
 
   @Override

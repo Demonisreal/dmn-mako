@@ -12,8 +12,10 @@ import de.dmnsoftware.edifact.syntax.EdifactLesefehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
+import de.dmnsoftware.edifact.syntax.LeseGrenzen;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.SegmentLeser;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
 import de.dmnsoftware.mako.edifact.api.Unb;
@@ -35,14 +37,15 @@ public final class Eingangsleser {
 
   private Eingangsleser() {}
 
-  public static Einlesung lesen(byte[] inhalt, Set<String> eigeneMarktpartner) {
+  public static Einlesung lesen(
+      byte[] inhalt, Set<String> eigeneMarktpartner, LeseGrenzen grenzen) {
     InterchangeLeser leser;
     try {
-      leser = new InterchangeLeser(new ByteArrayInputStream(inhalt));
+      leser = new InterchangeLeser(new ByteArrayInputStream(inhalt), grenzen);
     } catch (EdifactSyntaxFehler fehler) {
-      return new Einlesung.Unlesbar(unbAus(fehler), befund(fehler));
+      return new Einlesung.Unlesbar(unbAus(fehler), befund(fehler), typ(fehler));
     } catch (EdifactLesefehler fehler) {
-      return new Einlesung.Abgebrochen(fehler.getMessage());
+      return new Einlesung.Abgebrochen(Abbruchgrund.LESEN_FEHLGESCHLAGEN);
     }
     try (leser) {
       var unb = new Unb.Gelesen(leser.kopf(), leser.unb().segment());
@@ -56,15 +59,17 @@ public final class Eingangsleser {
                 "UNB",
                 4,
                 1,
-                Optional.empty()));
+                Optional.empty()),
+            ersterTyp(leser));
       }
+      var lesung = new Lesung(inhalt, leser);
       try {
-        return nachrichten(inhalt, leser);
+        return lesung.nachrichten();
       } catch (EdifactSyntaxFehler fehler) {
-        return new Einlesung.Unlesbar(unb, befund(fehler));
+        return new Einlesung.Unlesbar(unb, befund(fehler), lesung.ersterTyp.or(() -> typ(fehler)));
       }
     } catch (EdifactLesefehler fehler) {
-      return new Einlesung.Abgebrochen(fehler.getMessage());
+      return new Einlesung.Abgebrochen(Abbruchgrund.LESEN_FEHLGESCHLAGEN);
     }
   }
 
@@ -87,26 +92,65 @@ public final class Eingangsleser {
     }
   }
 
-  private static Einlesung.Gelesen nachrichten(byte[] inhalt, InterchangeLeser leser) {
-    var nachrichten = new ArrayList<Nachrichtenausschnitt>();
-    byte[] kopfdaten = null;
-    Ausschnitt laufend = null;
-    while (leser.hasNext()) {
-      switch (leser.next()) {
-        case Ereignis.NachrichtBeginn(var kopf, var unh) -> {
-          int beginn = Math.toIntExact(unh.fundstelle().byteOffset());
-          if (kopfdaten == null) {
-            kopfdaten = Arrays.copyOf(inhalt, beginn);
-          }
-          laufend = new Ausschnitt(nachrichten.size() + 1, kopf, beginn);
+  private static Optional<String> ersterTyp(InterchangeLeser leser) {
+    try {
+      while (leser.hasNext()) {
+        if (leser.next() instanceof Ereignis.NachrichtBeginn(var kopf, var _)) {
+          return Optional.of(kopf.kennung().typ());
         }
-        case Ereignis.Nutzsegment(var segment, var position) -> laufend.segment(segment.segment());
-        case Ereignis.NachrichtEnde _ ->
-            nachrichten.add(laufend.fertig(inhalt, Math.toIntExact(leser.stand().byteOffset())));
-        case Ereignis.InterchangeEnde _ -> {}
       }
+      return Optional.empty();
+    } catch (EdifactSyntaxFehler fehler) {
+      return typ(fehler);
     }
-    return new Einlesung.Gelesen(leser.kopf(), leser.unb().segment(), kopfdaten, nachrichten);
+  }
+
+  private static Optional<String> typ(EdifactSyntaxFehler fehler) {
+    return fehler
+        .nachrichtenkennung()
+        .map(kennung -> kennung.komponente(0))
+        .filter(typ -> !typ.isEmpty());
+  }
+
+  private static final class Lesung {
+
+    private final byte[] inhalt;
+    private final InterchangeLeser leser;
+    private Optional<String> ersterTyp = Optional.empty();
+
+    Lesung(byte[] inhalt, InterchangeLeser leser) {
+      this.inhalt = inhalt;
+      this.leser = leser;
+    }
+
+    Einlesung nachrichten() {
+      var nachrichten = new ArrayList<Nachrichtenausschnitt>();
+      byte[] kopfdaten = null;
+      Ausschnitt laufend = null;
+      while (leser.hasNext()) {
+        switch (leser.next()) {
+          case Ereignis.NachrichtBeginn(var kopf, var unh) -> {
+            int beginn = Math.toIntExact(unh.fundstelle().byteOffset());
+            if (kopfdaten == null) {
+              kopfdaten = Arrays.copyOf(inhalt, beginn);
+              ersterTyp = Optional.of(kopf.kennung().typ());
+            }
+            laufend = new Ausschnitt(nachrichten.size() + 1, kopf, beginn);
+          }
+          case Ereignis.Nutzsegment(var segment, var position) -> {
+            if (leser.stand().byteOffset() - laufend.beginn
+                > Nachrichtensammler.STANDARD_BYTES_JE_NACHRICHT) {
+              return new Einlesung.Abgebrochen(Abbruchgrund.NACHRICHT_ZU_GROSS);
+            }
+            laufend.segment(segment.segment());
+          }
+          case Ereignis.NachrichtEnde _ ->
+              nachrichten.add(laufend.fertig(inhalt, Math.toIntExact(leser.stand().byteOffset())));
+          case Ereignis.InterchangeEnde _ -> {}
+        }
+      }
+      return new Einlesung.Gelesen(leser.kopf(), leser.unb().segment(), kopfdaten, nachrichten);
+    }
   }
 
   private static Unb unbAus(EdifactSyntaxFehler fehler) {

@@ -4,6 +4,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  task:
+    execution:
+      simple:
+        concurrency-limit: 8
   jpa:
     open-in-view: false
   security:
@@ -22,8 +26,15 @@ spring:
 
 mako:
   mandanten: []
+  eingang:
+    hoechstgroesse: 32MB
   edifact:
     lesezeit: 30s
+  ereignisse:
+    neuzustellung:
+      takt: 1m
+      alter: 2m
+      hoechstversuche: 5
   pruefung:
     regeln:
       - classpath*:regeln/

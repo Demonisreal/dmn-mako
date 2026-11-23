@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
+import de.dmnsoftware.edifact.syntax.LeseGrenzen;
 import de.dmnsoftware.edifact.testdaten.Eingangsnachrichten;
 import de.dmnsoftware.edifact.testdaten.Rohnachricht;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
@@ -136,7 +138,8 @@ class InterchangeEinlesenTest {
             InterchangeAbgebrochen.class,
             abgebrochen -> {
               assertThat(abgebrochen.eingang()).isEqualTo(datei.eingang());
-              assertThat(abgebrochen.grund()).contains("Lesezeit");
+              assertThat(abgebrochen.grund()).isEqualTo(Abbruchgrund.LESEZEIT_UEBERSCHRITTEN);
+              assertThat(abgebrochen.empfangenUm()).isEqualTo(datei.empfangenUm());
             });
     assertThat(speicher.status).containsValue(Interchangestatus.ABGEBROCHEN);
   }
@@ -150,16 +153,19 @@ class InterchangeEinlesenTest {
           }
 
           @Override
+          public LeseGrenzen lesegrenzen() {
+            return LeseGrenzen.STANDARD;
+          }
+
+          @Override
           public List<MarktpartnerId> marktpartner(String mandant) {
             return List.of(lieferant);
           }
         };
     return new InterchangeEinlesen(
-        eingang -> new ByteArrayInputStream(dateien.get(eingang)),
-        speicher,
+        (mandant, eingang) -> new ByteArrayInputStream(dateien.get(eingang)),
         regeln,
-        ereignisse::add,
-        Clock.fixed(JETZT, ZoneOffset.UTC));
+        new InterchangeSpeichern(speicher, ereignisse::add, Clock.fixed(JETZT, ZoneOffset.UTC)));
   }
 
   private DateiEmpfangen empfangen(byte[] inhalt) {

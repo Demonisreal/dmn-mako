@@ -5,5 +5,5 @@ import java.util.UUID;
 
 public interface Eingangsdateien {
 
-  InputStream oeffnen(UUID eingang);
+  InputStream oeffnen(String mandant, UUID eingang);
 }

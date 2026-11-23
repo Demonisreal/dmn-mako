@@ -16,8 +16,8 @@ public final class Eingangsnachrichten {
 
   public static final List<Integer> PRUEFIDENTIFIKATOREN =
       List.of(
-          55002, 55003, 55005, 55006, 55007, 55010, 55017, 55018, 55036, 55037, 55038, 55078, 55080,
-          13017, 13018, 13019, 13025);
+          55002, 55003, 55005, 55006, 55007, 55010, 55016, 55017, 55018, 55036, 55037, 55038, 55078,
+          55080, 13017, 13018, 13019, 13025);
 
   private static final ZoneId DEUTSCHE_ZEIT = ZoneId.of("Europe/Berlin");
   private static final Duration VIERTELSTUNDE = Duration.ofMinutes(15);
@@ -40,6 +40,7 @@ public final class Eingangsnachrichten {
       case 55006 -> abmeldeablehnung(absender, empfaenger);
       case 55007 -> beendigungDurchNetzbetreiber(absender, empfaenger);
       case 55010 -> beendigungsanfrage(absender, empfaenger);
+      case 55016 -> kuendigung(absender, empfaenger);
       case 55017 -> kuendigungsbestaetigung(absender, empfaenger);
       case 55018 -> kuendigungsablehnung(absender, empfaenger);
       case 55036 -> existierendeZuordnung(absender, empfaenger);
@@ -161,6 +162,21 @@ public final class Eingangsnachrichten {
             .segment("RFF+Z13:55010")
             .segment("NAD+Z09+++" + kennungen.eines(List.of("Muster", "Beispiel")) + ":::::Z01")
             .nad("VY", kennungen.codenummer());
+    return utilmd(bau);
+  }
+
+  private Rohnachricht kuendigung(MarktpartnerId absender, MarktpartnerId empfaenger) {
+    var bau = vorgang("E35", absender, empfaenger);
+    if (kennungen.eines(List.of(true, false))) {
+      bau.dtm("93", tagesbeginn(30));
+    } else {
+      bau.dtm("471", tagesbeginn(30));
+    }
+    bau.segment("STS+7++E03+" + kennungen.eines(List.of("ZW3", "ZW4")));
+    if (kennungen.eines(List.of(true, false))) {
+      bau.segment("FTX+ACB+++Kuendigung zum Umzug");
+    }
+    bau.segment("LOC+Z16+" + kennungen.malo().id()).segment("RFF+Z13:55016");
     return utilmd(bau);
   }
 

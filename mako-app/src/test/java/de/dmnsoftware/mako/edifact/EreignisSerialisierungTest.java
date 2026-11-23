@@ -13,6 +13,7 @@ import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.GeleseneNachricht;
@@ -165,7 +166,13 @@ class EreignisSerialisierungTest {
                     List.of(
                         new GelesenerGeschaeftsvorfall.GanzeNachricht(1, Optional.of("13025")))))),
         new InterchangeUnlesbar(
-            interchange, eingang, "demo", JETZT, unb, List.of(befundInNachricht)),
+            interchange,
+            eingang,
+            "demo",
+            JETZT,
+            unb,
+            List.of(befundInNachricht),
+            Optional.of("UTILMD")),
         new InterchangeUnlesbar(
             interchange, eingang, "demo", JETZT, new Unb.Roh(kopf.alsUnb()), List.of(befundImUnb)),
         new InterchangeUnlesbar(
@@ -174,8 +181,10 @@ class EreignisSerialisierungTest {
             "demo",
             JETZT,
             new Unb.Unbrauchbar("kein lesbares UNB"),
-            List.of()),
-        new InterchangeAbgebrochen(interchange, eingang, "demo", "Lesezeit überschritten"),
+            List.of(),
+            Optional.empty()),
+        new InterchangeAbgebrochen(
+            interchange, eingang, "demo", JETZT, Abbruchgrund.NACHRICHT_ZU_GROSS),
         new ContrlZumVersand(UUID.randomUUID(), "demo", umschlag, contrl),
         new AntwortdateiZumVersand(
             UUID.randomUUID(), "demo", umschlag, List.of(fehlermeldung, mitFehlerort)));

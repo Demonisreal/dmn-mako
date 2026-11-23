@@ -40,10 +40,11 @@ class JdbcEingaenge implements Eingaenge, Eingangsdateien {
   }
 
   @Override
-  public InputStream oeffnen(UUID eingang) {
+  public InputStream oeffnen(String mandant, UUID eingang) {
     var inhalt =
-        jdbc.sql("select inhalt from transport.eingang where id = :id")
+        jdbc.sql("select inhalt from transport.eingang where id = :id and mandant_id = :mandant")
             .param("id", eingang)
+            .param("mandant", mandant)
             .query(byte[].class)
             .single();
     return new ByteArrayInputStream(inhalt);
