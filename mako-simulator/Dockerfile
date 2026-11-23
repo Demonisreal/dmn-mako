@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125 AS build
+FROM eclipse-temurin:26.0.2.1_1-jdk-noble@sha256:9c0e8eddecccc0d5679b317b0c90fa7103ad25cae33df1c00280675eb681c7f8 AS build
 WORKDIR /build
 ENV MAVEN_OPTS=-Xmx1g
 RUN apt-get update \
@@ -15,7 +15,7 @@ COPY mako-simulator/src mako-simulator/src
 RUN ./mvnw -B -pl mako-simulator -am package -DskipTests
 RUN java -Djarmode=tools -jar mako-simulator/target/mako-simulator-*.jar extract --layers --launcher --destination extracted
 
-FROM eclipse-temurin:25.0.5.1_2-jre-noble@sha256:2ec98aa522c472deadfd2b7c5b39bca680e33ef522a53a72f10789bdf89a6bb5
+FROM eclipse-temurin:26.0.2.1_1-jre-noble@sha256:adfd44c114916dc79fa9a24087fbac34252096edb9892d1c2d9d82db3f8947b3
 RUN groupadd --gid 10001 mako \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin mako
 WORKDIR /app
