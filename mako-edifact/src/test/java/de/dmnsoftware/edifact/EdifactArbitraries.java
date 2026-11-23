@@ -290,7 +290,12 @@ public final class EdifactArbitraries {
   public static Arbitrary<Aperak> aperak() {
     var fehler =
         Combinators.combine(
-                text(8), text(14), text(35), text(35).optional(), text(512).list().ofMaxSize(2))
+                text(8),
+                text(512).list().ofMaxSize(2),
+                text(14),
+                text(35),
+                text(35).optional(),
+                text(512).list().ofMaxSize(2))
             .as(Aperak.Anwendungsfehler::new);
     return Combinators.combine(
             nachrichtenkopf(Arbitraries.just(Nachrichtenkennung.APERAK)),

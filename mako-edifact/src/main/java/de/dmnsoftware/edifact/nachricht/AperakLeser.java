@@ -10,6 +10,8 @@ import java.util.Optional;
 
 final class AperakLeser {
 
+  private static final int TEXT_LAENGE = 512;
+
   private final Trennzeichen trennzeichen;
 
   AperakLeser(Trennzeichen trennzeichen) {
@@ -61,6 +63,7 @@ final class AperakLeser {
   private Aperak.Anwendungsfehler anwendungsfehler(Lesezeiger zeiger) {
     var fehlercode = zeiger.text(0, 0);
     zeiger.weiter();
+    List<String> information = List.of();
     String nachrichtenreferenz = null;
     String dokumentennummer = null;
     Optional<String> vorgangsnummer = Optional.empty();
@@ -70,7 +73,8 @@ final class AperakLeser {
         case "RFF+ACW" -> nachrichtenreferenz = zeiger.text(0, 1);
         case "RFF+AGO" -> dokumentennummer = zeiger.text(0, 1);
         case "RFF+TN" -> vorgangsnummer = Optional.of(zeiger.text(0, 1));
-        case "FTX+Z02" -> fehlerort = fehlerort(zeiger);
+        case "FTX+ABO" -> information = textteile(zeiger);
+        case "FTX+Z02" -> fehlerort = textteile(zeiger);
         default -> {}
       }
     }
@@ -81,18 +85,22 @@ final class AperakLeser {
       throw zeiger.fehlt("RFF+AGO zum ERC");
     }
     return new Aperak.Anwendungsfehler(
-        fehlercode, nachrichtenreferenz, dokumentennummer, vorgangsnummer, fehlerort);
+        fehlercode, information, nachrichtenreferenz, dokumentennummer, vorgangsnummer, fehlerort);
   }
 
-  private static List<String> fehlerort(Lesezeiger zeiger) {
+  private static List<String> textteile(Lesezeiger zeiger) {
     var teile = zeiger.element(3).komponenten();
-    if (teile.size() > 5) {
-      throw zeiger.fehler(Grund.WERT_UNGUELTIG, "höchstens fünf Textteile", 3, 5);
+    if (teile.size() > 2) {
+      throw zeiger.fehler(Grund.WERT_UNGUELTIG, "höchstens zwei Textteile", 3, 2);
     }
-    var fehlerort = new ArrayList<String>();
+    var texte = new ArrayList<String>();
     for (int i = 0; i < teile.size(); i++) {
-      fehlerort.add(zeiger.text(3, i));
+      var text = zeiger.text(3, i);
+      if (text.length() > TEXT_LAENGE) {
+        throw zeiger.fehler(Grund.WERT_UNGUELTIG, "höchstens " + TEXT_LAENGE + " Zeichen", 3, i);
+      }
+      texte.add(text);
     }
-    return fehlerort;
+    return texte;
   }
 }

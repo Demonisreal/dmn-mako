@@ -21,6 +21,8 @@ public record Aperak(
     List<Anwendungsfehler> anwendungsfehler)
     implements Nachricht {
 
+  private static final int TEXT_LAENGE = 512;
+
   public Aperak {
     if (!kopf.kennung().typ().equals("APERAK")) {
       throw new IllegalArgumentException("Kopf gehört nicht zu einer APERAK");
@@ -35,6 +37,7 @@ public record Aperak(
 
   public record Anwendungsfehler(
       String fehlercode,
+      List<String> information,
       String nachrichtenreferenz,
       String dokumentennummer,
       Optional<String> vorgangsnummer,
@@ -43,13 +46,31 @@ public record Aperak(
     public Anwendungsfehler {
       if (Stream.of(fehlercode, nachrichtenreferenz, dokumentennummer).anyMatch(String::isEmpty)
           || vorgangsnummer.filter(String::isEmpty).isPresent()
-          || fehlerort.stream().anyMatch(String::isEmpty)) {
+          || Stream.of(information, fehlerort).flatMap(List::stream).anyMatch(String::isEmpty)) {
         throw new IllegalArgumentException("Leere Angabe im Anwendungsfehler");
       }
-      if (fehlerort.size() > 5) {
-        throw new IllegalArgumentException("FTX+Z02 hat höchstens fünf Textteile");
+      if (Stream.of(information, fehlerort)
+          .flatMap(List::stream)
+          .anyMatch(text -> text.length() > TEXT_LAENGE)) {
+        throw new IllegalArgumentException("Textteil länger als " + TEXT_LAENGE + " Zeichen");
       }
+      if (information.size() > 2) {
+        throw new IllegalArgumentException("FTX+ABO hat höchstens zwei Textteile");
+      }
+      if (fehlerort.size() > 2) {
+        throw new IllegalArgumentException("FTX+Z02 hat höchstens zwei Textteile");
+      }
+      information = List.copyOf(information);
       fehlerort = List.copyOf(fehlerort);
+    }
+
+    public Anwendungsfehler(
+        String fehlercode,
+        String nachrichtenreferenz,
+        String dokumentennummer,
+        Optional<String> vorgangsnummer,
+        List<String> fehlerort) {
+      this(fehlercode, List.of(), nachrichtenreferenz, dokumentennummer, vorgangsnummer, fehlerort);
     }
   }
 }
