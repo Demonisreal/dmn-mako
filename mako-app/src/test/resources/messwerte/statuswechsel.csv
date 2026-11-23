@@ -1,0 +1,21 @@
+von;nach;zulaessig;pflichtangaben;quelle
+ohne;WAHR;ja;;erster Wert, kein Wechsel
+ohne;ERSATZWERT;ja;Z32 Z40;erster Wert, kein Wechsel, STS+Z32 und STS+Z40 Muss [92] MSCONS-AHB 73:4436, 75:4547
+ohne;VORLAEUFIG;ja;;erster Wert, kein Wechsel
+ohne;LIEFERSCHEIN;ja;;erster Wert, kein Wechsel
+VORLAEUFIG;VORLAEUFIG;nein;;WiM-2 S. 31, strenge Lesart
+VORLAEUFIG;ERSATZWERT;ja;Z32 Z40;WiM-2 S. 31, mit Begründung und Bildungsregel
+VORLAEUFIG;WAHR;ja;;WiM-2 S. 31, ohne Begründung
+VORLAEUFIG;LIEFERSCHEIN;ja;;unbelegt
+ERSATZWERT;VORLAEUFIG;nein;;WiM-2 S. 31
+ERSATZWERT;ERSATZWERT;ja;Z32 Z40;WiM-2 S. 31, mit Begründung und Bildungsregel
+ERSATZWERT;WAHR;ja;;WiM-2 S. 31, ohne Begründung
+ERSATZWERT;LIEFERSCHEIN;ja;;unbelegt
+WAHR;VORLAEUFIG;nein;;WiM-2 S. 31
+WAHR;ERSATZWERT;ja;Z32 Z40;WiM-2 S. 31, mit Begründung und Bildungsregel
+WAHR;WAHR;ja;Z34;WiM-2 S. 31, mit Begründung
+WAHR;LIEFERSCHEIN;ja;;unbelegt
+LIEFERSCHEIN;VORLAEUFIG;nein;;unbelegt, auf vorläufig nie, WiM-2 S. 31
+LIEFERSCHEIN;ERSATZWERT;ja;Z32 Z40;unbelegt, Begründung und Bildungsregel wie WiM-2 S. 31
+LIEFERSCHEIN;WAHR;ja;;unbelegt
+LIEFERSCHEIN;LIEFERSCHEIN;ja;;unbelegt
