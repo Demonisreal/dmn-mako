@@ -42,6 +42,7 @@ Offen. Kurzfassung bis dahin: modularer Monolith mit Spring Modulith ([ADR 0002]
 
 | Baustein | Art | Aufgabe |
 | --- | --- | --- |
+| `mako-kalender` | Java-Bibliothek ohne Framework (`de.dmnsoftware.kalender`) | Werktage der Marktkommunikation aus Daten je Jahr, siehe [ADR 0013](../adr/0013-werktagskalender-als-daten.md) |
 | `mako-edifact` | Java-Bibliothek ohne Framework | EDIFACT lesen und schreiben, typisierte Modelle |
 | `mako-app` | Spring-Boot-Anwendung | die sechs fachlichen Module |
 | `mako-simulator` | Spring-Boot-Anwendung | simulierter Netzbetreiber und Messstellenbetreiber |
