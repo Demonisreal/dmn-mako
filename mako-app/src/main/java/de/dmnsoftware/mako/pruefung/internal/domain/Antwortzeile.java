@@ -1,5 +1,7 @@
 package de.dmnsoftware.mako.pruefung.internal.domain;
 
+import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Frist;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -9,17 +11,19 @@ public record Antwortzeile(
     UUID id,
     String mandant,
     UUID pruefergebnis,
-    UUID auftrag,
+    Optional<UUID> auftrag,
     Art art,
     Optional<String> vorgangsnummer,
     List<String> fehlercodes,
-    Instant faelligBis,
+    Frist frist,
+    Optional<Klaerungsgrund> klaerung,
     Instant erzeugtUm) {
 
   public enum Art {
     CONTRL,
     APERAK_312,
-    APERAK_313
+    APERAK_313,
+    KLAERUNG
   }
 
   public Antwortzeile {

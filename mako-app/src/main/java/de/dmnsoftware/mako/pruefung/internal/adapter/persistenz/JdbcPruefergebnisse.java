@@ -56,18 +56,21 @@ class JdbcPruefergebnisse implements Pruefergebnisse {
             """
             insert into pruefung.antwort
               (id, mandant_id, pruefergebnis_id, auftrag_id, art, vorgangsnummer, fehlercodes, faellig_bis,
-               erzeugt_um)
+               toleranz, klaerungsgrund, erzeugt_um)
             values
-              (:id, :mandant, :pruefergebnis, :auftrag, :art, :vorgangsnummer, :fehlercodes, :faellig, :erzeugt)
+              (:id, :mandant, :pruefergebnis, :auftrag, :art, :vorgangsnummer, :fehlercodes, :faellig,
+               :toleranz, :klaerung, :erzeugt)
             """)
         .param("id", antwort.id())
         .param("mandant", antwort.mandant())
         .param("pruefergebnis", antwort.pruefergebnis())
-        .param("auftrag", antwort.auftrag())
+        .param("auftrag", antwort.auftrag().orElse(null))
         .param("art", antwort.art().name())
         .param("vorgangsnummer", antwort.vorgangsnummer().orElse(null))
         .param("fehlercodes", antwort.fehlercodes().toArray(String[]::new))
-        .param("faellig", Timestamp.from(antwort.faelligBis()))
+        .param("faellig", Timestamp.from(antwort.frist().faelligBis()))
+        .param("toleranz", antwort.frist().toleranz())
+        .param("klaerung", antwort.klaerung().map(Enum::name).orElse(null))
         .param("erzeugt", Timestamp.from(antwort.erzeugtUm()))
         .update();
   }
@@ -94,7 +97,7 @@ class JdbcPruefergebnisse implements Pruefergebnisse {
             .map(offen -> {
               Map<String, Object> eintrag = new LinkedHashMap<>();
               eintrag.put("geschaeftsvorfall", offen.geschaeftsvorfall());
-              eintrag.put("bedingung", offen.bedingung().nummer());
+              offen.bedingung().ifPresent(id -> eintrag.put("bedingung", id.nummer()));
               eintrag.put("ort", offen.ort());
               eintrag.put("grund", offen.grund());
               return eintrag;

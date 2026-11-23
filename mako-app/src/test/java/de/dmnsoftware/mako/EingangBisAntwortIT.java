@@ -32,6 +32,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Collectors;
@@ -234,6 +236,10 @@ class EingangBisAntwortIT {
             .contrl();
     assertThat(contrl.antwort().fehlercode()).hasValue(26);
     assertThat(contrl.antwort().aktion()).isEqualTo(Contrl.Aktion.ZURUECKGEWIESEN);
+    assertThat(fristen())
+        .containsExactlyInAnyOrder(
+            "APERAK_312 " + JETZT.plus(Duration.ofMinutes(45)),
+            "CONTRL " + JETZT.plus(Duration.ofMinutes(15)));
   }
 
   @Test
@@ -277,6 +283,81 @@ class EingangBisAntwortIT {
     assertThat(antworten()).isEmpty();
     assertThat(EREIGNISSE).filteredOn(NachrichtGeprueft.class::isInstance).hasSize(1);
     assertThat(klaerungen()).containsExactly(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
+  void eingehendeContrlMitZurueckweisungIstKlaerfallOhneAntwort() {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("MK1", WIR, PARTNER);
+    var abgelehnt =
+        new Contrl(
+            bestaetigung.kopf(),
+            new Contrl.Uebertragungsdateiantwort(
+                "MK1",
+                bestaetigung.antwort().absender(),
+                bestaetigung.antwort().empfaenger(),
+                Contrl.Aktion.ZURUECKGEWIESEN,
+                OptionalInt.of(7),
+                Optional.empty(),
+                Optional.empty()),
+            List.of());
+    roh(
+        new Testinterchange(new Testkennungen(5), JETZT.minusSeconds(60))
+            .bytes(PARTNER, WIR, abgelehnt));
+
+    assertThat(antworten()).isEmpty();
+    assertThat(klaerungen()).containsExactly(Klaerungsgrund.CONTRL_MIT_FEHLER);
+    assertThat(fristen()).containsExactly("KLAERUNG " + JETZT.plus(Duration.ofHours(6)));
+  }
+
+  @Test
+  void eingehendeContrlAlsDubletteBekommtKeineAntwort() {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("MK1", WIR, PARTNER);
+    var andere = new Testnachrichten(JETZT).bestaetigung("MK2", WIR, PARTNER);
+    var kennungen = 6;
+    roh(
+        new Testinterchange(new Testkennungen(kennungen), JETZT.minusSeconds(60))
+            .bytes(PARTNER, WIR, bestaetigung));
+    roh(
+        new Testinterchange(new Testkennungen(kennungen), JETZT.minusSeconds(60))
+            .bytes(PARTNER, WIR, andere));
+
+    assertThat(antworten()).isEmpty();
+    assertThat(klaerungen()).containsExactly(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
+  void negativesZeitintervallErgibtZ34() {
+    eingang(text(13018).replace("DTM+164:202609302215?+00:303'", "DTM+164:202609302200?+00:303'"));
+
+    var fehler = einzige(antworten()).aperaks().getFirst().anwendungsfehler();
+    assertThat(fehler)
+        .hasSize(2)
+        .allSatisfy(anwendungsfehler -> {
+          assertThat(anwendungsfehler.fehlercode()).isEqualTo("Z34");
+          assertThat(anwendungsfehler.fehlerort()).isEmpty();
+        });
+  }
+
+  @Test
+  void fehlenderPruefidentifikatorErgibtUcs13() {
+    eingang(text(55002).replace("RFF+Z13:55002'\n", ""));
+
+    assertThat(einzige(antworten()).contrl().nachrichten().getFirst().segmentfehler())
+        .anySatisfy(fehler -> assertThat(fehler.fehlercode()).hasValue(13));
+  }
+
+  @Test
+  void msconsOhnePruefidentifikatorErgibtUcs13() {
+    eingang(mscons(text(13017).replace("RFF+Z13:13017'\n", "")));
+
+    assertThat(klaerungen()).isEmpty();
+    assertThat(einzige(antworten()).contrl().nachrichten())
+        .singleElement()
+        .satisfies(antwort -> {
+          assertThat(antwort.nachrichtenreferenz()).isEqualTo("3");
+          assertThat(antwort.segmentfehler())
+              .anySatisfy(fehler -> assertThat(fehler.fehlercode()).hasValue(13));
+        });
   }
 
   @Test

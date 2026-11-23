@@ -1,15 +1,18 @@
 package de.dmnsoftware.mako.pruefung.internal.domain.antwort;
 
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
+import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.syntax.Datenelement;
+import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Segment;
+import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
@@ -18,6 +21,7 @@ import de.dmnsoftware.mako.pruefung.internal.domain.Pruefergebnis.Ergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.AhbPruefer;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Fehlerort;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Geschaeftsvorfall;
+import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Huelleneintrag;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Huellenpruefer;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.NichtGeprueft;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Syntaxpruefer;
@@ -26,7 +30,9 @@ import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Vorfallergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversionswahl;
+import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 public final class Eingangsbewertung {
@@ -47,8 +54,9 @@ public final class Eingangsbewertung {
   private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
   private static final DateTimeFormatter ZEITPUNKT = DateTimeFormatter.ofPattern("uuuuMMddHHmm");
   private static final int UNBEKANNTE_FORMATVERSION = 12;
+  private static final String OHNE_AUSKUNFT = "keine Zuordnungsauskunft angeschlossen";
 
-  public record Eingangsnachricht(UUID id, Nachrichtenrohling rohling) {}
+  public record Eingangsnachricht(UUID id, Nachrichtenkennung kennung) {}
 
   public record Parserfehler(
       Ebene ebene,
@@ -105,24 +113,45 @@ public final class Eingangsbewertung {
     }
   }
 
-  private final Formatversionswahl wahl;
-  private final Zuordnungsauskunft zuordnung;
+  private static final class Zeitueberschreitung extends RuntimeException {
 
-  public Eingangsbewertung(Formatversionswahl wahl, Zuordnungsauskunft zuordnung) {
-    this.wahl = wahl;
-    this.zuordnung = zuordnung;
+    Zeitueberschreitung() {
+      super(null, null, false, false);
+    }
   }
 
-  public Bewertung unlesbar(Optional<Segment> unb, List<Parserfehler> fehler, Instant jetzt) {
+  private final Formatversionswahl wahl;
+  private final Optional<Zuordnungsauskunft> zuordnung;
+  private final Clock uhr;
+  private final Duration pruefzeit;
+
+  public Eingangsbewertung(
+      Formatversionswahl wahl,
+      Optional<Zuordnungsauskunft> zuordnung,
+      Clock uhr,
+      Duration pruefzeit) {
+    this.wahl = wahl;
+    this.zuordnung = zuordnung;
+    this.uhr = uhr;
+    this.pruefzeit = pruefzeit;
+  }
+
+  public Bewertung unlesbar(
+      Optional<Segment> unb, Optional<String> typ, List<Parserfehler> fehler, Instant jetzt) {
     if (unb.isEmpty()) {
       return klaerung(Klaerungsgrund.UNB_UNBRAUCHBAR);
     }
-    if (fehler.stream()
-        .anyMatch(eintrag ->
-            eintrag.kennung().map(Eingangsbewertung::typ).filter("CONTRL"::equals).isPresent())) {
+    if (typ.filter("CONTRL"::equals).isPresent()
+        || fehler.stream()
+            .anyMatch(eintrag ->
+                eintrag
+                    .kennung()
+                    .map(Eingangsbewertung::typ)
+                    .filter("CONTRL"::equals)
+                    .isPresent())) {
       return klaerung(Klaerungsgrund.CONTRL_MIT_FEHLER);
     }
-    var contrlbau = new Contrlbau(antwortversion(jetzt).kennungen().get("CONTRL"));
+    var contrlbau = contrlbau(jetzt);
     var dateiebene = fehler.stream().filter(eintrag -> eintrag.ebene() == Ebene.UCI).findFirst();
     if (dateiebene.isPresent()) {
       return syntaxfehler(contrlbau.interchangefehler("1", unb.get(), dateiebene.get().code()));
@@ -157,52 +186,91 @@ public final class Eingangsbewertung {
     return syntaxfehler(contrlbau.nachrichtenfehler("1", unb.get(), nachrichtenfehler));
   }
 
-  public Bewertung dublette(Segment unb, int code, Instant jetzt) {
-    return syntaxfehler(
-        new Contrlbau(antwortversion(jetzt).kennungen().get("CONTRL"))
-            .interchangefehler("1", unb, code));
-  }
-
   public Bewertung gelesen(
       Interchangekopf kopf,
       Segment unb,
+      boolean dublette,
       String mandant,
       Instant empfangenUm,
       Instant jetzt,
       String nummern,
-      List<Eingangsnachricht> nachrichten) {
-    var typen = nachrichten.stream().map(nachricht -> typ(nachricht.rohling())).distinct().toList();
+      List<Eingangsnachricht> nachrichten,
+      Function<UUID, Nachrichtenrohling> laden) {
+    var typen =
+        nachrichten.stream().map(nachricht -> nachricht.kennung().typ()).distinct().toList();
     if (typen.contains("CONTRL")) {
-      return eingehendeContrl(kopf, nachrichten);
+      return typen.size() > 1
+          ? klaerung(Klaerungsgrund.HUELLREGEL_VERLETZT)
+          : eingehendeContrl(kopf, dublette, nachrichten, laden);
     }
-    var huelle =
-        Huellenpruefer.pruefe(nachrichten.stream().map(Eingangsnachricht::rohling).toList());
-    if (huelle.isPresent()) {
-      return klaerung(Klaerungsgrund.HUELLREGEL_VERLETZT);
+    if (dublette) {
+      return syntaxfehler(
+          contrlbau(jetzt)
+              .interchangefehler(
+                  "1", unb, Syntaxfehlercode.fuer(EdifactSyntaxFehler.Grund.DUBLETTE, Ebene.UCI)));
     }
-    var syntax = syntax(kopf, nachrichten, unb, jetzt);
-    if (syntax.isPresent()) {
-      return syntax.get();
+    var bis = uhr.instant().plus(pruefzeit);
+    try {
+      List<Huelleneintrag> huelle = new ArrayList<>();
+      List<Contrlbau.Nachrichtenfehler> fehler = new ArrayList<>();
+      for (var nachricht : nachrichten) {
+        pruefeZeit(bis);
+        var rohling = laden.apply(nachricht.id());
+        huelle.add(Huelleneintrag.von(rohling));
+        syntaxfehler(rohling, version(kopf, nachricht)).ifPresent(fehler::add);
+      }
+      if (Huellenpruefer.pruefe(huelle).isPresent()) {
+        return klaerung(Klaerungsgrund.HUELLREGEL_VERLETZT);
+      }
+      if (!fehler.isEmpty()) {
+        return syntaxfehler(contrlbau(jetzt).nachrichtenfehler("1", unb, fehler));
+      }
+      if (typen.equals(List.of("APERAK"))) {
+        return new Bewertung(
+            new Antwortentscheidung.KeineAntwort(),
+            Ergebnis.VERARBEITBAR,
+            Optional.empty(),
+            nachrichten.stream()
+                .map(nachricht ->
+                    new Nachrichtenbewertung(
+                        nachricht.id(),
+                        "APERAK",
+                        version(kopf, nachricht),
+                        Ergebnis.VERARBEITBAR,
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        false))
+                .toList());
+      }
+      return ahb(kopf, unb, mandant, empfangenUm, jetzt, nummern, nachrichten, laden, bis);
+    } catch (Zeitueberschreitung e) {
+      return klaerung(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
     }
-    if (typen.equals(List.of("APERAK"))) {
-      return new Bewertung(
-          new Antwortentscheidung.KeineAntwort(),
-          Ergebnis.VERARBEITBAR,
-          Optional.empty(),
-          nachrichten.stream()
-              .map(nachricht ->
-                  new Nachrichtenbewertung(
-                      nachricht.id(),
-                      "APERAK",
-                      version(kopf, nachricht),
-                      Ergebnis.VERARBEITBAR,
-                      List.of(),
-                      List.of(),
-                      List.of(),
-                      false))
-              .toList());
+  }
+
+  private Optional<Contrlbau.Nachrichtenfehler> syntaxfehler(
+      Nachrichtenrohling rohling, Optional<Formatversion> version) {
+    var kennung = rohling.kopf().kennung().alsDatenelement();
+    var referenz = rohling.kopf().referenz();
+    if (version.isEmpty()) {
+      return Optional.of(
+          new Contrlbau.Nachrichtenfehler(
+              referenz, kennung, OptionalInt.of(UNBEKANNTE_FORMATVERSION), List.of()));
     }
-    return ahb(kopf, unb, mandant, empfangenUm, jetzt, nummern, nachrichten);
+    if (version.get().regeln(typ(rohling)).isEmpty()) {
+      return Optional.empty();
+    }
+    var befunde = new Syntaxpruefer(version.get()).pruefe(rohling).befunde();
+    if (befunde.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        new Contrlbau.Nachrichtenfehler(
+            referenz,
+            kennung,
+            OptionalInt.empty(),
+            befunde.stream().map(Contrlbau.Segmentbefund::von).toList()));
   }
 
   private Bewertung ahb(
@@ -212,14 +280,17 @@ public final class Eingangsbewertung {
       Instant empfangenUm,
       Instant jetzt,
       String nummern,
-      List<Eingangsnachricht> nachrichten) {
+      List<Eingangsnachricht> nachrichten,
+      Function<UUID, Nachrichtenrohling> laden,
+      Instant bis) {
     var antwortversion = antwortversion(jetzt);
     var erc = antwortversion.antwort().erc();
     List<Aperakbau.Fehler> fehler = new ArrayList<>();
     List<Aperakbau.Anerkennung> anerkennungen = new ArrayList<>();
     List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
     for (var nachricht : nachrichten) {
-      var rohling = nachricht.rohling();
+      pruefeZeit(bis);
+      var rohling = laden.apply(nachricht.id());
       var typ = typ(rohling);
       var version = version(kopf, nachricht).orElseThrow();
       var syntax = new Syntaxpruefer(version).pruefe(rohling);
@@ -278,16 +349,23 @@ public final class Eingangsbewertung {
                     new Aperakbau.Fehler(referenz, dokument, vorgangsnummer, code, verstoss.ort()));
               }
               if (codes.isEmpty()) {
-                var zugeordnet = zuordnung(kopf, mandant, vorfall, empfangenUm);
-                if (zugeordnet instanceof Zuordnungsbefund.NichtZugeordnet(var code)) {
-                  codes.add(code);
-                  fehler.add(
-                      new Aperakbau.Fehler(
-                          referenz,
-                          dokument,
-                          vorgangsnummer,
-                          new ErcZuordnung.Fehlercode(code, false),
-                          new Fehlerort("Vorgang")));
+                pruefeZeit(bis);
+                switch (zuordnung(kopf, mandant, vorfall, empfangenUm)) {
+                  case Zuordnungsbefund.NichtZugeordnet(var code) -> {
+                    codes.add(code);
+                    fehler.add(
+                        new Aperakbau.Fehler(
+                            referenz,
+                            dokument,
+                            vorgangsnummer,
+                            new ErcZuordnung.Fehlercode(code, false),
+                            new Fehlerort("Vorgang")));
+                  }
+                  case Zuordnungsbefund.NichtGeprueft(var grund) ->
+                      offen.add(
+                          new NichtGeprueft(
+                              vorfall.position(), Optional.empty(), "Zuordnung", grund));
+                  case Zuordnungsbefund.Zugeordnet _ -> {}
                 }
               }
               if (codes.isEmpty()) {
@@ -300,18 +378,12 @@ public final class Eingangsbewertung {
           }
         }
       }
-      var ergebnis =
-          vorfaelle.stream().anyMatch(vorfall -> vorfall.ausgang() == Ausgang.ABGELEHNT)
-              ? Ergebnis.AHB_FEHLER
-              : vorfaelle.stream().allMatch(vorfall -> vorfall.ausgang() == Ausgang.KLAERUNG)
-                  ? Ergebnis.KLAERUNG
-                  : Ergebnis.VERARBEITBAR;
       bewertungen.add(
           new Nachrichtenbewertung(
               nachricht.id(),
               typ,
               Optional.of(version),
-              ergebnis,
+              gesamt(vorfaelle.stream().map(Vorfallbewertung::ausgang).toList()),
               verstoesse,
               offen,
               vorfaelle,
@@ -333,65 +405,38 @@ public final class Eingangsbewertung {
     return new Bewertung(antwort, gesamt, Optional.empty(), bewertungen);
   }
 
-  private Optional<Bewertung> syntax(
-      Interchangekopf kopf, List<Eingangsnachricht> nachrichten, Segment unb, Instant jetzt) {
-    List<Contrlbau.Nachrichtenfehler> fehler = new ArrayList<>();
-    for (var nachricht : nachrichten) {
-      var rohling = nachricht.rohling();
-      var kennung = rohling.kopf().kennung().alsDatenelement();
-      var version = version(kopf, nachricht);
-      if (version.isEmpty()) {
-        fehler.add(
-            new Contrlbau.Nachrichtenfehler(
-                rohling.kopf().referenz(),
-                kennung,
-                OptionalInt.of(UNBEKANNTE_FORMATVERSION),
-                List.of()));
-        continue;
-      }
-      if (version.get().regeln(typ(rohling)).isEmpty()) {
-        continue;
-      }
-      var befunde = new Syntaxpruefer(version.get()).pruefe(rohling).befunde();
-      if (!befunde.isEmpty()) {
-        fehler.add(
-            new Contrlbau.Nachrichtenfehler(
-                rohling.kopf().referenz(),
-                kennung,
-                OptionalInt.empty(),
-                befunde.stream().map(Contrlbau.Segmentbefund::von).toList()));
-      }
+  private static Ergebnis gesamt(List<Ausgang> ausgaenge) {
+    if (ausgaenge.contains(Ausgang.ABGELEHNT)) {
+      return Ergebnis.AHB_FEHLER;
     }
-    if (fehler.isEmpty()) {
-      return Optional.empty();
-    }
-    var contrlbau = new Contrlbau(antwortversion(jetzt).kennungen().get("CONTRL"));
-    return Optional.of(syntaxfehler(contrlbau.nachrichtenfehler("1", unb, fehler)));
+    return ausgaenge.stream().allMatch(Ausgang.KLAERUNG::equals)
+        ? Ergebnis.KLAERUNG
+        : Ergebnis.VERARBEITBAR;
   }
 
-  private Bewertung eingehendeContrl(Interchangekopf kopf, List<Eingangsnachricht> nachrichten) {
+  private Bewertung eingehendeContrl(
+      Interchangekopf kopf,
+      boolean dublette,
+      List<Eingangsnachricht> nachrichten,
+      Function<UUID, Nachrichtenrohling> laden) {
     var leser = new Nachrichtenleser(Trennzeichen.STANDARD);
-    boolean abgelehnt =
-        nachrichten.stream()
-            .map(nachricht -> leser.lesen(nachricht.rohling()))
-            .filter(Contrl.class::isInstance)
-            .map(Contrl.class::cast)
-            .anyMatch(contrl ->
-                contrl.antwort().aktion() == Contrl.Aktion.ZURUECKGEWIESEN
-                    || !contrl.nachrichten().isEmpty());
-    var bewertungen =
-        nachrichten.stream()
-            .map(nachricht ->
-                new Nachrichtenbewertung(
-                    nachricht.id(),
-                    typ(nachricht.rohling()),
-                    version(kopf, nachricht),
-                    abgelehnt ? Ergebnis.KLAERUNG : Ergebnis.VERARBEITBAR,
-                    List.of(),
-                    List.of(),
-                    List.of(),
-                    false))
-            .toList();
+    boolean abgelehnt = dublette;
+    List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
+    for (var nachricht : nachrichten) {
+      var version = version(kopf, nachricht);
+      boolean fehlerhaft = version.isEmpty() || abgelehnt(leser, laden.apply(nachricht.id()));
+      abgelehnt |= fehlerhaft;
+      bewertungen.add(
+          new Nachrichtenbewertung(
+              nachricht.id(),
+              "CONTRL",
+              version,
+              fehlerhaft ? Ergebnis.KLAERUNG : Ergebnis.VERARBEITBAR,
+              List.of(),
+              List.of(),
+              List.of(),
+              false));
+    }
     return new Bewertung(
         new Antwortentscheidung.KeineAntwort(),
         abgelehnt ? Ergebnis.KLAERUNG : Ergebnis.VERARBEITBAR,
@@ -399,8 +444,21 @@ public final class Eingangsbewertung {
         bewertungen);
   }
 
+  private static boolean abgelehnt(Nachrichtenleser leser, Nachrichtenrohling rohling) {
+    try {
+      return leser.lesen(rohling) instanceof Contrl contrl
+          && (contrl.antwort().aktion() == Contrl.Aktion.ZURUECKGEWIESEN
+              || !contrl.nachrichten().isEmpty());
+    } catch (IllegalArgumentException | EdifactSyntaxFehler e) {
+      return true;
+    }
+  }
+
   private Zuordnungsbefund zuordnung(
       Interchangekopf kopf, String mandant, Geschaeftsvorfall vorfall, Instant empfangenUm) {
+    if (zuordnung.isEmpty()) {
+      return new Zuordnungsbefund.NichtGeprueft(OHNE_AUSKUNFT);
+    }
     var segmente = vorfall.instanz().alleSegmente().map(vorkommen -> vorkommen.segment()).toList();
     var bezugsvorgang =
         segmente.stream()
@@ -427,17 +485,29 @@ public final class Eingangsbewertung {
             .flatMap(text -> datum(text).stream())
             .findFirst()
             .orElse(LocalDate.ofInstant(empfangenUm, BERLIN));
-    return zuordnung.pruefe(
-        mandant,
-        Pruefidentifikator.aus(vorfall.pruefidentifikator().orElseThrow()),
-        kopf.absender(),
-        bezugsvorgang,
-        malo,
-        stichtag);
+    return zuordnung
+        .get()
+        .pruefe(
+            mandant,
+            Pruefidentifikator.aus(vorfall.pruefidentifikator().orElseThrow()),
+            kopf.absender(),
+            bezugsvorgang,
+            malo,
+            stichtag);
+  }
+
+  private void pruefeZeit(Instant bis) {
+    if (uhr.instant().isAfter(bis)) {
+      throw new Zeitueberschreitung();
+    }
   }
 
   private Optional<Formatversion> version(Interchangekopf kopf, Eingangsnachricht nachricht) {
-    return wahl.waehle(nachricht.rohling().kopf().kennung(), kopf.erstellt());
+    return wahl.waehle(nachricht.kennung(), kopf.erstellt());
+  }
+
+  private Contrlbau contrlbau(Instant jetzt) {
+    return new Contrlbau(antwortversion(jetzt).kennungen().get("CONTRL"));
   }
 
   private Formatversion antwortversion(Instant jetzt) {

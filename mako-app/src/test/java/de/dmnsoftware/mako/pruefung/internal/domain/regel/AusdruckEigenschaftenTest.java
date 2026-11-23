@@ -19,6 +19,17 @@ import net.jqwik.api.Provide;
 class AusdruckEigenschaftenTest {
 
   private static final int VARIABLEN = 5;
+  private static final BedingungsId HINWEIS = new BedingungsId(500);
+  private static final Bedingungskatalog VORAUSSETZUNGEN = katalog();
+
+  private static Bedingungskatalog katalog() {
+    Map<BedingungsId, Wirkung> wirkungen = new HashMap<>();
+    for (int i = 1; i <= VARIABLEN; i++) {
+      wirkungen.put(new BedingungsId(i), Wirkung.VORAUSSETZUNG);
+    }
+    wirkungen.put(HINWEIS, Wirkung.HINWEIS);
+    return new Bedingungskatalog(wirkungen, Map.of(), Map.of());
+  }
 
   @Property
   void textformLiestSichZurueck(@ForAll("ausdruck") Bedingungsausdruck ausdruck) {
@@ -42,6 +53,40 @@ class AusdruckEigenschaftenTest {
     }
 
     assertThat(Auswerter.werte(ausdruck, belegung::get)).isEqualTo(alsWahrheit(ergebnisse));
+  }
+
+  @Property
+  void waechterDerNormalformGleichDemBaum(
+      @ForAll("waechter") Bedingungsausdruck ausdruck,
+      @ForAll("belegung") Map<BedingungsId, Wahrheit> belegung) {
+    var form = new Normalisierer(VORAUSSETZUNGEN).normalisiere(ausdruck);
+
+    assertThat(form.art()).isEqualTo(Verknuepfung.EINZIG);
+    assertThat(Auswerter.werte(form.einziger().waechter(), belegung::get))
+        .isEqualTo(Auswerter.werte(ausdruck, belegung::get));
+  }
+
+  @Property
+  void hinweiseAendernDieNormalformNicht(@ForAll("waechter") Bedingungsausdruck ausdruck) {
+    var normalisierer = new Normalisierer(VORAUSSETZUNGEN);
+
+    assertThat(normalisierer.normalisiere(mitHinweisen(ausdruck)))
+        .isEqualTo(normalisierer.normalisiere(ausdruck));
+  }
+
+  private static Bedingungsausdruck mitHinweisen(Bedingungsausdruck ausdruck) {
+    return switch (ausdruck) {
+      case BedingungsId id -> new Folge(List.of(id, HINWEIS));
+      case Und(var teile) ->
+          new Und(teile.stream().map(AusdruckEigenschaftenTest::mitHinweisen).toList());
+      case Oder(var teile) ->
+          new Oder(teile.stream().map(AusdruckEigenschaftenTest::mitHinweisen).toList());
+      case GenauEines(var teile) ->
+          new GenauEines(teile.stream().map(AusdruckEigenschaftenTest::mitHinweisen).toList());
+      case Folge(var teile) ->
+          new Folge(teile.stream().map(AusdruckEigenschaftenTest::mitHinweisen).toList());
+      default -> ausdruck;
+    };
   }
 
   @Provide

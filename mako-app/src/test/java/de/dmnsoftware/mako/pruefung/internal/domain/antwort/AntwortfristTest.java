@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.MonthDay;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -33,9 +34,12 @@ class AntwortfristTest {
     "APERAK, MSCONS, 2026-10-07T10:00:00Z, 2026-10-08T10:00:00Z",
     "APERAK, MSCONS, 2026-10-02T10:00:00Z, 2026-10-05T10:00:00Z",
     "APERAK, MSCONS, 2026-12-24T09:00:00Z, 2026-12-28T11:00:00Z",
+    "CONTRL, '', 2026-10-07T10:00:00Z, 2026-10-07T10:15:00Z",
+    "APERAK, '', 2026-10-07T10:00:00Z, 2026-10-07T10:45:00Z",
   })
   void fristNachArtTypUndWochentag(Antwortart art, String typ, Instant eingang, Instant faellig) {
-    assertThat(Antwortfrist.fuer(art, typ, eingang, KALENDER, TOLERANZ).faelligBis())
+    var nachrichtentyp = Optional.of(typ).filter(text -> !text.isEmpty());
+    assertThat(Antwortfrist.fuer(art, nachrichtentyp, eingang, KALENDER, TOLERANZ).faelligBis())
         .isEqualTo(faellig);
   }
 
@@ -50,7 +54,8 @@ class AntwortfristTest {
   })
   void toleranzUmDieFormatumstellung(Instant eingang, boolean toleranz) {
     assertThat(
-            Antwortfrist.fuer(Antwortart.APERAK, "UTILMD", eingang, KALENDER, TOLERANZ).toleranz())
+            Antwortfrist.fuer(Antwortart.APERAK, Optional.of("UTILMD"), eingang, KALENDER, TOLERANZ)
+                .toleranz())
         .isEqualTo(toleranz);
   }
 }

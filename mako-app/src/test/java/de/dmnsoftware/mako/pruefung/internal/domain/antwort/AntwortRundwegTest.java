@@ -86,6 +86,45 @@ class AntwortRundwegTest {
   }
 
   @Test
+  void fremdeWerteWerdenAufIhreMigLaengeGekuerzt() {
+    var fehler =
+        new Contrlbau.Nachrichtenfehler(
+            "R".repeat(8_166),
+            Datenelement.of("UTILMDXX", "DDDD", "11AA", "UNUN", "S2.2XYZ", "ZU", "VIEL"),
+            OptionalInt.of(12),
+            List.of());
+    var leer =
+        new Contrlbau.Nachrichtenfehler(
+            "", Nachrichtenkennung.UTILMD.alsDatenelement(), OptionalInt.of(12), List.of());
+    var contrl =
+        new Contrlbau(Nachrichtenkennung.CONTRL).nachrichtenfehler("1", UNB, List.of(fehler, leer));
+
+    var antworten = contrl.nachrichten();
+    assertThat(antworten.getFirst().nachrichtenreferenz()).isEqualTo("R".repeat(14));
+    assertThat(antworten.getFirst().kennung())
+        .isEqualTo(Datenelement.of("UTILMD", "DDD", "11A", "UNU", "S2.2XY"));
+    assertThat(antworten.get(1).nachrichtenreferenz()).isEqualTo("0");
+    assertThat(rundweg(contrl)).isEqualTo(contrl);
+  }
+
+  @Test
+  void ueberlangeAngabenImRohenUnbWerdenGekuerzt() {
+    var unb =
+        new Segment(
+            "UNB",
+            Datenelement.of("UNOC", "3"),
+            Datenelement.of("9".repeat(40), "50000"),
+            Datenelement.of("9900000000011", "500"),
+            Datenelement.of("261005", "0915"),
+            Datenelement.of("X".repeat(20)));
+
+    var antwort = new Contrlbau(Nachrichtenkennung.CONTRL).interchangefehler("1", unb, 7).antwort();
+
+    assertThat(antwort.datenaustauschreferenz()).isEqualTo("X".repeat(14));
+    assertThat(antwort.absender()).isEqualTo(new Contrl.Partnerangabe("9".repeat(35), "5000"));
+  }
+
+  @Test
   void eineFehlermeldungMitAllenFehlernUndAnerkennungenEinzeln() {
     var bau = new Aperakbau(Nachrichtenkennung.APERAK);
     var bezug =

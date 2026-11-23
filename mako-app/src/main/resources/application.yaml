@@ -27,6 +27,7 @@ mako:
   pruefung:
     regeln:
       - classpath*:regeln/
+    pruefzeit: 30s
 
 management:
   endpoints:

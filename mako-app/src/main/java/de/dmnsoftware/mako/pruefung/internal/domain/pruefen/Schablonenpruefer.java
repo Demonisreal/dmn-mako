@@ -75,6 +75,9 @@ public final class Schablonenpruefer {
       regeln.unb().ifPresent(definition -> lauf.umschlag(definition, beginn));
     }
     lauf.instanz(beginn);
+    if (geschaeftsvorfall > 0) {
+      lauf.zeitintervalle(beginn);
+    }
     return new Pruefbefund(lauf.verstoesse, List.copyOf(lauf.offen.values()));
   }
 
@@ -115,6 +118,23 @@ public final class Schablonenpruefer {
                   .ifPresent(feld -> element(regel, element, feld, vorkommen, wurzel, true));
             }
           });
+    }
+
+    void zeitintervalle(Gruppeninstanz vorfall) {
+      for (var intervall : regeln.zeitintervalle()) {
+        if (!intervall.pids().contains(schablone.pid())) {
+          continue;
+        }
+        intervall
+            .verletzt(vorfall)
+            .forEach(verletzung ->
+                melde(
+                    Verstossart.ZEITINTERVALL_NEGATIV,
+                    new Fehlerort(
+                        verletzung.beginn().segment().alsText(trennzeichen),
+                        Optional.of(verletzung.ende().segment().alsText(trennzeichen))),
+                    intervall.fundstelle()));
+      }
     }
 
     void instanz(Gruppeninstanz instanz) {
@@ -376,7 +396,7 @@ public final class Schablonenpruefer {
     private void notiere(Bedingung bedingung, String ort, String grund) {
       offen.putIfAbsent(
           bedingung.id().nummer() + "|" + ort,
-          new NichtGeprueft(geschaeftsvorfall, bedingung.id(), ort, grund));
+          new NichtGeprueft(geschaeftsvorfall, Optional.of(bedingung.id()), ort, grund));
     }
 
     private Verstossart art(Anforderung anforderung, long vorkommen) {

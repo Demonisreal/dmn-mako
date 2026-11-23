@@ -48,6 +48,10 @@ public record Segmentpfad(Optional<String> gruppe, List<Segmentmuster> muster) {
   }
 
   public Stream<Segmentvorkommen> in(Gruppeninstanz bereich) {
+    return bereich.treffer(this, this::suche).stream();
+  }
+
+  private List<Segmentvorkommen> suche(Gruppeninstanz bereich) {
     return bereich
         .mitNachfahren()
         .filter(instanz -> gruppe.map(instanz.name()::equals).orElse(true))
@@ -58,6 +62,7 @@ public record Segmentpfad(Optional<String> gruppe, List<Segmentmuster> muster) {
                         .anyMatch(vorkommen -> merkmal.passt(vorkommen.segment()))))
         .flatMap(instanz ->
             (gruppe.isPresent() ? instanz.alleSegmente() : instanz.segmente().stream())
-                .filter(vorkommen -> ziel().passt(vorkommen.segment())));
+                .filter(vorkommen -> ziel().passt(vorkommen.segment())))
+        .toList();
   }
 }

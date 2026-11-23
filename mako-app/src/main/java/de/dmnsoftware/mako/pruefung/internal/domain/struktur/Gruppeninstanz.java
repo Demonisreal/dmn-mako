@@ -2,8 +2,11 @@ package de.dmnsoftware.mako.pruefung.internal.domain.struktur;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 public final class Gruppeninstanz {
@@ -12,6 +15,7 @@ public final class Gruppeninstanz {
   private final Gruppeninstanz eltern;
   private final List<Segmentvorkommen> segmente = new ArrayList<>();
   private final List<Gruppeninstanz> gruppen = new ArrayList<>();
+  private final Map<Object, List<Segmentvorkommen>> treffer = new HashMap<>();
 
   Gruppeninstanz(Gruppendefinition definition, Gruppeninstanz eltern) {
     this.definition = definition;
@@ -48,6 +52,11 @@ public final class Gruppeninstanz {
 
   public Stream<Segmentvorkommen> alleSegmente() {
     return mitNachfahren().flatMap(instanz -> instanz.segmente.stream());
+  }
+
+  public List<Segmentvorkommen> treffer(
+      Object suche, Function<Gruppeninstanz, List<Segmentvorkommen>> finden) {
+    return treffer.computeIfAbsent(suche, _ -> finden.apply(this));
   }
 
   public Stream<Gruppeninstanz> mitVorfahren() {

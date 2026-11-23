@@ -4,11 +4,13 @@ import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
+import de.dmnsoftware.mako.pruefung.internal.domain.version.Pidangabe;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class AhbPruefer {
 
@@ -26,6 +28,10 @@ public final class AhbPruefer {
   }
 
   public Ahbergebnis pruefe(String typ, Syntaxergebnis syntax) {
+    return pruefe(typ, syntax, Pidangabe::empfaengerLieferant);
+  }
+
+  public Ahbergebnis pruefe(String typ, Syntaxergebnis syntax, Predicate<Pidangabe> anUns) {
     var regeln = version.regeln(typ).orElseThrow();
     var pruefer = new Schablonenpruefer(regeln, unb, empfangenUm, trennzeichen);
     var baum = syntax.baum();
@@ -45,7 +51,7 @@ public final class AhbPruefer {
         continue;
       }
       var pid = angabe.get().pid();
-      if (!angabe.get().empfaengerLieferant()) {
+      if (!anUns.test(angabe.get())) {
         ergebnisse.add(new Vorfallergebnis.NichtVerarbeitet(vorfall));
         continue;
       }

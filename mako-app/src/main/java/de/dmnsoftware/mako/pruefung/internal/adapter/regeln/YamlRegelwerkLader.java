@@ -2,6 +2,9 @@ package de.dmnsoftware.mako.pruefung.internal.adapter.regeln;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
+import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
+import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
+import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
 import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Antwortregeln;
 import de.dmnsoftware.mako.pruefung.internal.domain.antwort.ErcZuordnung;
 import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Toleranzfenster;
@@ -11,9 +14,13 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungsausdruck;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungskatalog;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Normalisierer;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wertpfad;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wirkung;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeitintervall;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeittabelle;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentdefinition;
+import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Strukturfehler;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Nachrichtenregeln;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Pidangabe;
@@ -33,11 +40,14 @@ import java.time.LocalTime;
 import java.time.MonthDay;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import org.snakeyaml.engine.v2.api.LoadSettings;
@@ -112,7 +122,7 @@ public final class YamlRegelwerkLader {
     }
     var pids = pruefidentifikatoren(pflichtdatei(baeume, anzeige, "pruefidentifikatoren.yaml"));
     var zeit = pflichtdatei(baeume, anzeige, "gemeinsam/zeit.yaml");
-    var bedingungslader = new Bedingungslader(Bedingungslader.zeittabelle(tabelleBis(zeit)));
+    var bedingungslader = new Bedingungslader(zeittabelle(zeit));
     Map<BedingungsId, Bedingung> gemeinsam = new HashMap<>();
     Map<Integer, Bedingungsausdruck> zeitbausteine = new HashMap<>();
     bedingungslader.lade(zeit.pflicht("bedingungen"), gemeinsam, zeitbausteine);
@@ -120,6 +130,7 @@ public final class YamlRegelwerkLader {
         pflichtdatei(baeume, anzeige, "gemeinsam/formate.yaml").pflicht("formate"),
         gemeinsam,
         zeitbausteine);
+    var intervalle = pflichtdatei(baeume, anzeige, "gemeinsam/zeitintervalle.yaml");
     for (var relativ : baeume.keySet()) {
       var typ = relativ.contains("/") ? relativ.substring(0, relativ.indexOf('/')) : "";
       if ((MIT_SCHABLONEN.contains(typ) || NUR_STRUKTUR.contains(typ))
@@ -182,7 +193,12 @@ public final class YamlRegelwerkLader {
       regeln.put(
           typ,
           new Nachrichtenregeln(
-              struktur.migstruktur(), unb(struktur), katalog, bedingungen, schablonen));
+              struktur.migstruktur(),
+              unb(struktur),
+              katalog,
+              bedingungen,
+              schablonen,
+              zeitintervalle(intervalle, typ)));
     }
     for (var typ : NUR_STRUKTUR) {
       if (!baeume.containsKey(typ + "/struktur.yaml")) {
@@ -196,8 +212,11 @@ public final class YamlRegelwerkLader {
               unb(struktur),
               new Bedingungskatalog(Map.of(), Map.of(), Map.of()),
               Map.of(),
-              Map.of()));
+              Map.of(),
+              List.of()));
     }
+    contrlcodes(pflichtdatei(baeume, anzeige, "fehler/contrl.yaml"));
+    antwortcodes(pflichtdatei(baeume, anzeige, "gemeinsam/ebd-antwortcodes.yaml"), regeln);
     return new Formatversion(
         gueltigAb,
         new Regelstand(name, hash(dateien)),
@@ -216,18 +235,152 @@ public final class YamlRegelwerkLader {
         .findFirst();
   }
 
-  private Instant tabelleBis(Yamlknoten zeit) {
+  private static void contrlcodes(Yamlknoten datei) {
+    var erlaubt = datei.pflicht("erlaubte_codes");
+    Map<Ebene, Set<Integer>> codes = new EnumMap<>(Ebene.class);
+    for (var ebene : Ebene.values()) {
+      codes.put(
+          ebene, Set.copyOf(erlaubt.liste(ebene.name()).stream().map(Yamlknoten::zahl).toList()));
+    }
+    for (var grund : Grund.values()) {
+      for (var ebene : Ebene.values()) {
+        int code = Syntaxfehlercode.fuer(grund, ebene);
+        if (!codes.get(ebene).contains(code)) {
+          throw erlaubt.kind(ebene.name()).fehler("Code " + code + " für " + grund + " fehlt");
+        }
+      }
+    }
+    for (var fehler : Strukturfehler.values()) {
+      if (!codes.get(fehler.ebene()).contains(fehler.code())) {
+        throw erlaubt
+            .kind(fehler.ebene().name())
+            .fehler("Code " + fehler.code() + " für " + fehler + " fehlt");
+      }
+    }
+    for (var befund : datei.liste("befunde")) {
+      var ebene = Ebene.valueOf(befund.text("ebene"));
+      if (!codes.get(ebene).contains(befund.zahl("de0085"))) {
+        throw befund.kind("de0085").fehler("Code steht nicht in erlaubte_codes." + ebene);
+      }
+    }
+  }
+
+  private static void antwortcodes(Yamlknoten datei, Map<String, Nachrichtenregeln> regeln) {
+    var ebd = datei.pflicht("ebd");
+    Set<String> bekannt = new HashSet<>();
+    ebd.eintraege().forEach(eintrag -> bekannt.add(eintrag.getKey()));
+    for (var nachricht : regeln.values()) {
+      for (var schablone : nachricht.schablonen().values()) {
+        for (var segment : schablone.segmente()) {
+          for (var element : segment.elemente()) {
+            if (!element.de().equals("1131")) {
+              continue;
+            }
+            for (var code : element.codes()) {
+              if (code.code().startsWith("E_") && !bekannt.contains(code.code())) {
+                throw ebd.fehler(
+                    code.code()
+                        + " fehlt, "
+                        + schablone.pid().alsText()
+                        + " nutzt es in "
+                        + segment.nr());
+              }
+            }
+          }
+        }
+      }
+    }
+    for (var eintrag : datei.pflicht("bedingungen").eintraege()) {
+      var id = new BedingungsId(Integer.parseInt(eintrag.getKey()));
+      if (regeln.values().stream()
+          .noneMatch(nachricht -> nachricht.bedingungen().containsKey(id))) {
+        throw eintrag.getValue().fehler("Bedingung steht in keiner bedingungen.yaml");
+      }
+    }
+  }
+
+  private static List<Zeitintervall> zeitintervalle(Yamlknoten datei, String typ) {
+    var fehler = datei.pflicht("fehler");
+    if (!fehler.text("verstoss").equals(Verstossart.ZEITINTERVALL_NEGATIV.name())) {
+      throw fehler.kind("verstoss").fehler("erwartet " + Verstossart.ZEITINTERVALL_NEGATIV);
+    }
+    List<Zeitintervall> intervalle = new ArrayList<>();
+    for (var paar : datei.liste("paare")) {
+      if (!paar.text("nachricht").equals(typ)) {
+        continue;
+      }
+      var beginn = intervallpfad(paar.pflicht("beginn"));
+      var ende = intervallpfad(paar.pflicht("ende"));
+      var bereich = paar.pflicht("bereich");
+      var art = bereich.text("art");
+      if (!Set.of("vorgang", "nachricht", "diese").contains(art)
+          || art.equals("diese") && !bereich.textOder("sg").equals(beginn.segment().gruppe())) {
+        throw bereich.fehler("Bereich passt nicht zur Gruppe des Beginns");
+      }
+      Set<Pruefidentifikator> pids = new HashSet<>();
+      for (var pid : paar.liste("pids")) {
+        pids.add(Pruefidentifikator.aus(pid.text()));
+      }
+      try {
+        intervalle.add(new Zeitintervall(beginn, ende, pids, paar.text("q")));
+      } catch (IllegalArgumentException e) {
+        throw paar.fehler(e.getMessage(), e);
+      }
+    }
+    return intervalle;
+  }
+
+  private static Wertpfad intervallpfad(Yamlknoten knoten) {
+    try {
+      return Wertpfad.aus(knoten.text() + "/2380");
+    } catch (IllegalArgumentException e) {
+      throw knoten.fehler(e.getMessage(), e);
+    }
+  }
+
+  private static Zeittabelle zeittabelle(Yamlknoten zeit) {
+    var tabelle = zeit.pflicht("zeittabelle");
+    List<Zeittabelle.Abschnitt> abschnitte = new ArrayList<>();
+    for (var abschnitt : tabelle.liste("abschnitte")) {
+      try {
+        abschnitte.add(
+            new Zeittabelle.Abschnitt(
+                zeitpunkt(abschnitt.pflicht("von")),
+                zeitpunkt(abschnitt.pflicht("bis")),
+                abschnitt.wahr("sommerzeit")));
+      } catch (IllegalArgumentException e) {
+        throw abschnitt.fehler(e.getMessage(), e);
+      }
+    }
+    Zeittabelle geladen;
+    try {
+      geladen = new Zeittabelle(abschnitte);
+    } catch (IllegalArgumentException e) {
+      throw tabelle.kind("abschnitte").fehler(e.getMessage(), e);
+    }
+    var bis = tabelleBis(zeit);
+    if (geladen.abschnitte().isEmpty() || !geladen.abschnitte().getLast().ende().equals(bis)) {
+      throw tabelle
+          .kind("abschnitte")
+          .fehler("letzter Abschnitt endet nicht bei tabelle_bis " + bis);
+    }
+    return geladen;
+  }
+
+  private static Instant zeitpunkt(Yamlknoten knoten) {
+    try {
+      return Instant.parse(knoten.text());
+    } catch (DateTimeParseException e) {
+      throw knoten.fehler("kein Zeitpunkt in UTC", e);
+    }
+  }
+
+  private static Instant tabelleBis(Yamlknoten zeit) {
     Optional<Instant> bis = Optional.empty();
     for (var eintrag : zeit.pflicht("bedingungen").eintraege()) {
       var zone = eintrag.getValue().kind("praedikat").kind("zeitzone");
       if (zone.vorhanden() && zone.hat("liegt_in")) {
-        var grenze = zone.pflicht("tabelle_bis");
-        Instant zeitpunkt;
-        try {
-          zeitpunkt = Instant.parse(grenze.text());
-        } catch (DateTimeParseException e) {
-          throw grenze.fehler("kein Zeitpunkt in UTC", e);
-        }
+        var zeitpunkt = zeitpunkt(zone.pflicht("tabelle_bis"));
         bis = bis.filter(bisher -> bisher.isAfter(zeitpunkt)).or(() -> Optional.of(zeitpunkt));
       }
     }

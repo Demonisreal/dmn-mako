@@ -16,6 +16,7 @@ import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.kalender.Werktagsdateien;
+import de.dmnsoftware.kalender.Werktagskalender;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.GeleseneNachricht;
@@ -31,13 +32,17 @@ import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
 import de.dmnsoftware.mako.pruefung.internal.adapter.regeln.YamlRegelwerkLader;
 import de.dmnsoftware.mako.pruefung.internal.domain.Antwortzeile;
 import de.dmnsoftware.mako.pruefung.internal.domain.Pruefergebnis;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Eingangsbewertung;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Frist;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversionswahl;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -46,6 +51,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -59,13 +65,13 @@ class InterchangePruefenTest {
               .lade(List.of("classpath*:regeln/")));
   private static final Instant JETZT = Instant.parse("2026-10-05T09:20:00Z");
   private static final Instant EMPFANGEN = Instant.parse("2026-10-05T09:16:00Z");
+  private static final Werktagskalender KALENDER = Werktagsdateien.laden();
 
   private final Map<UUID, Nachrichtenrohling> rohlinge = new HashMap<>();
   private final List<Object> ereignisse = new ArrayList<>();
   private final FakeErgebnisse ergebnisse = new FakeErgebnisse();
-  private Zuordnungsauskunft zuordnung =
-      (mandant, pid, absender, bezug, malo, stichtag) ->
-          new Zuordnungsbefund.NichtGeprueft("Etappe 4");
+  private Optional<Zuordnungsauskunft> zuordnung = Optional.empty();
+  private Clock uhr = Clock.fixed(JETZT, ZoneOffset.UTC);
 
   @Test
   void gueltigeUtilmdErgibtEineAnerkennung() {
@@ -88,8 +94,8 @@ class InterchangePruefenTest {
         .singleElement()
         .satisfies(zeile -> {
           assertThat(zeile.art()).isEqualTo(Antwortzeile.Art.APERAK_312);
-          assertThat(zeile.faelligBis()).isEqualTo(EMPFANGEN.plusSeconds(45 * 60));
-          assertThat(zeile.auftrag()).isEqualTo(antwort.auftrag());
+          assertThat(zeile.frist()).isEqualTo(new Frist(EMPFANGEN.plusSeconds(45 * 60), false));
+          assertThat(zeile.auftrag()).contains(antwort.auftrag());
         });
   }
 
@@ -146,8 +152,8 @@ class InterchangePruefenTest {
   @Test
   void zuordnungsfehlerAusDerAuskunftErgibtDessenCode() {
     zuordnung =
-        (mandant, pid, absender, bezug, malo, stichtag) ->
-            new Zuordnungsbefund.NichtZugeordnet("Z33");
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) ->
+            new Zuordnungsbefund.NichtZugeordnet("Z33"));
 
     pruefe(gelesen(55078));
 
@@ -188,7 +194,7 @@ class InterchangePruefenTest {
     assertThat(alle(AntwortdateiZumVersand.class)).isEmpty();
     assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiAbgelehnt.class).auftrag())
         .isEqualTo(einziges(ContrlZumVersand.class).auftrag());
-    assertThat(ergebnisse.antworten.getFirst().faelligBis())
+    assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
         .isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
   }
 
@@ -368,20 +374,336 @@ class InterchangePruefenTest {
     assertThat(einziges(AntwortdateiZumVersand.class).aperaks())
         .singleElement()
         .satisfies(aperak -> assertThat(aperak.bezugVorgang()).isEmpty());
-    assertThat(ergebnisse.antworten.getFirst().faelligBis())
+    assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
         .isEqualTo(Instant.parse("2026-10-06T10:00:00Z"));
+  }
+
+  @Test
+  void eingehendeContrlAlsDubletteBekommtKeineAntwort() {
+    var eingang = contrl(Contrl.Aktion.BESTAETIGT, "CONTRL:D:3:UN:2.0b");
+    pruefe(
+        new InterchangeGelesen(
+            eingang.interchange(),
+            eingang.eingang(),
+            eingang.mandant(),
+            eingang.empfangenUm(),
+            eingang.unb(),
+            true,
+            eingang.nachrichten()));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
+  void eingehendeContrlMitZurueckweisungBekommtKeineAntwort() {
+    pruefe(contrl(Contrl.Aktion.ZURUECKGEWIESEN, "CONTRL:D:3:UN:2.0b"));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.CONTRL_MIT_FEHLER);
+    assertThat(alle(NachrichtGeprueft.class)).hasSize(1);
+  }
+
+  @Test
+  void eingehendeBestaetigungIstVerarbeitbar() {
+    pruefe(contrl(Contrl.Aktion.BESTAETIGT, "CONTRL:D:3:UN:2.0b"));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(alle(PruefungFehlgeschlagen.class)).isEmpty();
+    assertThat(ergebnisse.ergebnisse)
+        .extracting(Pruefergebnis::ergebnis)
+        .containsOnly(Pruefergebnis.Ergebnis.VERARBEITBAR);
+  }
+
+  @Test
+  void eingehendeContrlMitUnbekannterKennungIstKlaerfall() {
+    pruefe(contrl(Contrl.Aktion.BESTAETIGT, "CONTRL:D:3:UN:2.0a"));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(alle(NachrichtGeprueft.class)).isEmpty();
+    assertThat(ergebnisse.ergebnisse)
+        .allSatisfy(ergebnis -> {
+          assertThat(ergebnis.ergebnis()).isEqualTo(Pruefergebnis.Ergebnis.KLAERUNG);
+          assertThat(ergebnis.regelstand()).isEmpty();
+        });
+  }
+
+  @Test
+  void dubletteHatDieFristIhresTyps() {
+    var eingang = gelesen(55078);
+    pruefe(
+        new InterchangeGelesen(
+            eingang.interchange(),
+            eingang.eingang(),
+            eingang.mandant(),
+            eingang.empfangenUm(),
+            eingang.unb(),
+            true,
+            eingang.nachrichten()));
+
+    assertThat(ergebnisse.ergebnisse.getFirst().nachrichtentyp()).isEqualTo("UTILMD");
+    assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
+        .isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
+  }
+
+  @Test
+  void ohneTypGiltDieStrengereContrlFrist() {
+    pruefe(
+        new InterchangeUnlesbar(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "demo",
+            EMPFANGEN,
+            new Unb.Roh(gelesen(13017).unb().segment()),
+            List.of(
+                new Syntaxbefund(
+                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty()))));
+
+    assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
+        .isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
+  }
+
+  @Test
+  void klaerfallBekommtEineFristUndEineZeile() {
+    var ohneSchablone = ohneSchablone();
+
+    pruefe(gelesen(text(55002).replace("RFF+Z13:55002", "RFF+Z13:" + ohneSchablone)));
+
+    var faellig = EMPFANGEN.plusSeconds(45 * 60);
+    assertThat(einziges(PruefungFehlgeschlagen.GeschaeftsvorfallZurKlaerung.class).faelligBis())
+        .isEqualTo(faellig);
+    assertThat(ergebnisse.antworten)
+        .singleElement()
+        .satisfies(zeile -> {
+          assertThat(zeile.art()).isEqualTo(Antwortzeile.Art.KLAERUNG);
+          assertThat(zeile.auftrag()).isEmpty();
+          assertThat(zeile.klaerung()).contains(Klaerungsgrund.PID_OHNE_SCHABLONE);
+          assertThat(zeile.vorgangsnummer()).contains("V55002");
+          assertThat(zeile.frist().faelligBis()).isEqualTo(faellig);
+        });
+  }
+
+  @Test
+  void klaerungDerDateiBekommtDieContrlFrist() {
+    var erste = gelesen(55078);
+    var zweite = gelesen(55080);
+    pruefe(
+        new InterchangeGelesen(
+            erste.interchange(),
+            erste.eingang(),
+            "demo",
+            EMPFANGEN,
+            erste.unb(),
+            false,
+            List.of(erste.nachrichten().getFirst(), zweite.nachrichten().getFirst())));
+
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).faelligBis())
+        .isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
+    assertThat(ergebnisse.antworten)
+        .singleElement()
+        .satisfies(zeile -> {
+          assertThat(zeile.klaerung()).contains(Klaerungsgrund.HUELLREGEL_VERLETZT);
+          assertThat(zeile.pruefergebnis()).isEqualTo(ergebnisse.ergebnisse.getFirst().id());
+        });
+  }
+
+  @Test
+  void eingangImToleranzfensterWirdGekennzeichnet() {
+    var eingang = gelesen(55078);
+    var umstellung = Instant.parse("2026-09-30T17:00:00Z");
+    pruefe(
+        new InterchangeGelesen(
+            eingang.interchange(),
+            eingang.eingang(),
+            eingang.mandant(),
+            umstellung,
+            eingang.unb(),
+            false,
+            eingang.nachrichten()));
+
+    assertThat(ergebnisse.antworten)
+        .isNotEmpty()
+        .allSatisfy(zeile -> assertThat(zeile.frist().toleranz()).isTrue());
+  }
+
+  @Test
+  void ueberschritteneZeitIstKlaerfall() {
+    var start = JETZT;
+    uhr =
+        new Clock() {
+          private Instant jetzt = start;
+
+          @Override
+          public Instant instant() {
+            jetzt = jetzt.plusSeconds(60);
+            return jetzt;
+          }
+
+          @Override
+          public java.time.ZoneId getZone() {
+            return ZoneOffset.UTC;
+          }
+
+          @Override
+          public Clock withZone(java.time.ZoneId zone) {
+            return this;
+          }
+        };
+
+    pruefe(gelesen(55078));
+
+    assertThat(alle(AntwortdateiZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.PRUEFZEIT_UEBERSCHRITTEN);
+    assertThat(ergebnisse.ergebnisse)
+        .singleElement()
+        .extracting(Pruefergebnis::ergebnis)
+        .isEqualTo(Pruefergebnis.Ergebnis.KLAERUNG);
+  }
+
+  @Test
+  void fehlenderPruefidentifikatorIstEinSyntaxfehler() {
+    pruefe(gelesen(text(55002).replace("RFF+Z13:55002'\n", "").replace("UNT+14+1'", "UNT+13+1'")));
+
+    assertThat(einziges(ContrlZumVersand.class).contrl().nachrichten().getFirst().segmentfehler())
+        .anySatisfy(fehler -> assertThat(fehler.fehlercode()).hasValue(13));
+  }
+
+  @Test
+  void msconsOhnePruefidentifikatorIstEinSyntaxfehlerUndKeinHuellfehler() {
+    var gut = text(13017);
+    var kopf = gut.substring(0, gut.indexOf("UNH+"));
+    var nachricht = gut.substring(gut.indexOf("UNH+"), gut.indexOf("UNZ+"));
+    var ohne =
+        nachricht
+            .replace("UNH+1+", "UNH+2+")
+            .replace("RFF+Z13:13017'\n", "")
+            .replace("UNT+15+1'", "UNT+14+2'");
+
+    pruefe(gelesen(kopf + nachricht + ohne + "UNZ+2+MK13017'\n"));
+
+    assertThat(alle(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class)).isEmpty();
+    assertThat(einziges(ContrlZumVersand.class).contrl().nachrichten())
+        .singleElement()
+        .satisfies(antwort -> {
+          assertThat(antwort.nachrichtenreferenz()).isEqualTo("2");
+          assertThat(antwort.segmentfehler())
+              .anySatisfy(fehler -> assertThat(fehler.fehlercode()).hasValue(13));
+        });
+  }
+
+  @Test
+  void zuordnungBekommtVorgangsangabenAusDemVorgang() {
+    List<List<Object>> aufrufe = new ArrayList<>();
+    zuordnung =
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) -> {
+          aufrufe.add(List.of(mandant, pid.alsText(), absender.id(), bezug, malo, stichtag));
+          return new Zuordnungsbefund.Zugeordnet();
+        });
+
+    pruefe(gelesen(55078));
+
+    assertThat(aufrufe)
+        .containsExactly(
+            List.of(
+                "demo",
+                "55078",
+                "9900000000029",
+                Optional.of("A55077"),
+                Optional.of(new MaloId("51238696781")),
+                LocalDate.of(2026, 11, 1)));
+  }
+
+  @Test
+  void ohneBeginnGiltDerEmpfangstagAlsStichtag() {
+    List<LocalDate> stichtage = new ArrayList<>();
+    zuordnung =
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) -> {
+          stichtage.add(stichtag);
+          return new Zuordnungsbefund.Zugeordnet();
+        });
+
+    pruefe(gelesen(text(55080).replaceAll("DTM\\+(92|93):[^']*'\n", "")));
+
+    assertThat(stichtage)
+        .isNotEmpty()
+        .allSatisfy(tag -> assertThat(tag).isEqualTo(LocalDate.of(2026, 10, 5)));
+  }
+
+  @Test
+  void ohneZuordnungsauskunftWirdDerVorgangAlsNichtGeprueftVermerkt() {
+    pruefe(gelesen(55078));
+
+    assertThat(ergebnisse.ergebnisse.get(1).nichtGeprueft())
+        .anySatisfy(offen -> {
+          assertThat(offen.bedingung()).isEmpty();
+          assertThat(offen.grund()).isEqualTo("keine Zuordnungsauskunft angeschlossen");
+        });
+    assertThat(einziges(AntwortdateiZumVersand.class).aperaks().getFirst().dokumentenname())
+        .isEqualTo("312");
+  }
+
+  @Test
+  void nichtGepruefteZuordnungWirdMitIhremGrundVermerkt() {
+    zuordnung =
+        Optional.of((mandant, pid, absender, bezug, malo, stichtag) ->
+            new Zuordnungsbefund.NichtGeprueft("Marktlokation unbekannt"));
+
+    pruefe(gelesen(55078));
+
+    assertThat(ergebnisse.ergebnisse.get(1).nichtGeprueft())
+        .extracting(offen -> offen.grund())
+        .contains("Marktlokation unbekannt");
+  }
+
+  private InterchangeGelesen contrl(Contrl.Aktion aktion, String kennung) {
+    var partner = new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
+    var wir = new MarktpartnerId("9900000000011", Vergabestelle.BDEW);
+    var bestaetigung =
+        new Testnachrichten(EMPFANGEN.minusSeconds(60)).bestaetigung("MK1", wir, partner);
+    var antwort = bestaetigung.antwort();
+    var nachricht =
+        new Contrl(
+            bestaetigung.kopf(),
+            new Contrl.Uebertragungsdateiantwort(
+                antwort.datenaustauschreferenz(),
+                antwort.absender(),
+                antwort.empfaenger(),
+                aktion,
+                aktion == Contrl.Aktion.ZURUECKGEWIESEN ? OptionalInt.of(7) : OptionalInt.empty(),
+                Optional.empty(),
+                Optional.empty()),
+            List.of());
+    var text =
+        new String(
+            new Testinterchange(new Testkennungen(5), EMPFANGEN.minusSeconds(60))
+                .bytes(partner, wir, nachricht),
+            StandardCharsets.ISO_8859_1);
+    return gelesen(text.replace("CONTRL:D:3:UN:2.0b", kennung));
+  }
+
+  private static String ohneSchablone() {
+    return WAHL.gueltig(JETZT).orElseThrow().pruefidentifikatoren().angaben().stream()
+        .filter(angabe ->
+            angabe.typ().equals("UTILMD") && angabe.empfaengerLieferant() && !angabe.schablone())
+        .findFirst()
+        .orElseThrow()
+        .pid()
+        .alsText();
   }
 
   private void pruefe(Object ereignis) {
     var pruefen =
         new InterchangePruefen(
             WAHL,
-            zuordnung,
+            new Eingangsbewertung(WAHL, zuordnung, uhr, Duration.ofSeconds(30)),
             rohlinge::get,
             ergebnisse,
             ereignisse::add,
-            Werktagsdateien.laden(),
-            Clock.fixed(JETZT, ZoneOffset.UTC));
+            KALENDER,
+            uhr);
     switch (ereignis) {
       case InterchangeGelesen gelesen -> pruefen.gelesen(gelesen);
       case InterchangeUnlesbar unlesbar -> pruefen.unlesbar(unlesbar);

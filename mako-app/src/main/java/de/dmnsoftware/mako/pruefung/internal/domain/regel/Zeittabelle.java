@@ -22,6 +22,10 @@ public record Zeittabelle(List<Abschnitt> abschnitte) {
         throw new IllegalArgumentException(
             "Zeittabelle hat eine Lücke oder Überlappung bei " + abschnitte.get(i).beginn());
       }
+      if (abschnitte.get(i - 1).sommerzeit() == abschnitte.get(i).sommerzeit()) {
+        throw new IllegalArgumentException(
+            "Zeittabelle wechselt bei " + abschnitte.get(i).beginn() + " nicht die Zeit");
+      }
     }
   }
 

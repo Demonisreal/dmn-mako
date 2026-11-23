@@ -1,5 +1,6 @@
 package de.dmnsoftware.mako.pruefung.api;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,7 +18,11 @@ public sealed interface PruefungFehlgeschlagen {
       implements PruefungFehlgeschlagen {}
 
   record UebertragungsdateiZurKlaerung(
-      UUID pruefergebnis, UUID interchange, String mandant, Klaerungsgrund grund)
+      UUID pruefergebnis,
+      UUID interchange,
+      String mandant,
+      Klaerungsgrund grund,
+      Instant faelligBis)
       implements PruefungFehlgeschlagen {}
 
   record NachrichtAbgelehnt(
@@ -57,6 +62,7 @@ public sealed interface PruefungFehlgeschlagen {
       UUID nachricht,
       int position,
       Optional<String> vorgangsnummer,
-      Klaerungsgrund grund)
+      Klaerungsgrund grund,
+      Instant faelligBis)
       implements PruefungFehlgeschlagen {}
 }

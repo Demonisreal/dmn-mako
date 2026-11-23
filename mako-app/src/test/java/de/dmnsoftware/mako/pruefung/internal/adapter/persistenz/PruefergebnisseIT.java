@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.edifact.api.Nachrichten;
+import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.internal.application.Pruefergebnisse;
 import de.dmnsoftware.mako.pruefung.internal.domain.Antwortzeile;
 import de.dmnsoftware.mako.pruefung.internal.domain.Pruefergebnis;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Frist;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Fehlerort;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.NichtGeprueft;
 import de.dmnsoftware.mako.pruefung.internal.domain.pruefen.Verstoss;
@@ -79,11 +81,12 @@ class PruefergebnisseIT {
             UUID.randomUUID(),
             "demo",
             ergebnis.id(),
-            UUID.randomUUID(),
+            Optional.of(UUID.randomUUID()),
             Antwortzeile.Art.APERAK_313,
             Optional.of("V1"),
             List.of("Z29", "Z35"),
-            JETZT.plusSeconds(2700),
+            new Frist(JETZT.plusSeconds(2700), true),
+            Optional.empty(),
             JETZT));
 
     var gespeichert =
@@ -103,6 +106,60 @@ class PruefergebnisseIT {
         .contains("\"bedingung\": 2061");
     assertThat(gespeichert.get(1)).contains("\"grund\": \"extern\"");
     assertThat(gespeichert.get(2)).isEqualTo("Z35");
+    assertThat(
+            jdbc.sql("select toleranz from pruefung.antwort where pruefergebnis_id = :id")
+                .param("id", ergebnis.id())
+                .query(Boolean.class)
+                .single())
+        .isTrue();
+  }
+
+  @Test
+  void klaerfallZeileTraegtGrundUndFristOhneAuftrag() {
+    var ergebnis = ergebnis(UUID.randomUUID(), Optional.empty(), Pruefergebnis.Ergebnis.KLAERUNG);
+    ergebnisse.anlegen(ergebnis);
+    ergebnisse.anlegen(
+        new Antwortzeile(
+            UUID.randomUUID(),
+            "demo",
+            ergebnis.id(),
+            Optional.empty(),
+            Antwortzeile.Art.KLAERUNG,
+            Optional.empty(),
+            List.of(),
+            new Frist(JETZT.plusSeconds(900), false),
+            Optional.of(Klaerungsgrund.HUELLREGEL_VERLETZT),
+            JETZT));
+
+    var gespeichert =
+        jdbc.sql(
+                "select klaerungsgrund || ' ' || toleranz || ' ' || (auftrag_id is null)"
+                    + " from pruefung.antwort where pruefergebnis_id = :id")
+            .param("id", ergebnis.id())
+            .query(String.class)
+            .single();
+    assertThat(gespeichert).isEqualTo("HUELLREGEL_VERLETZT false true");
+  }
+
+  @Test
+  void klaerfallOhneGrundWirdAbgelehnt() {
+    var ergebnis = ergebnis(UUID.randomUUID(), Optional.empty(), Pruefergebnis.Ergebnis.KLAERUNG);
+    ergebnisse.anlegen(ergebnis);
+    var ohneGrund =
+        new Antwortzeile(
+            UUID.randomUUID(),
+            "demo",
+            ergebnis.id(),
+            Optional.empty(),
+            Antwortzeile.Art.KLAERUNG,
+            Optional.empty(),
+            List.of(),
+            new Frist(JETZT, false),
+            Optional.empty(),
+            JETZT);
+
+    assertThatThrownBy(() -> ergebnisse.anlegen(ohneGrund))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
@@ -144,7 +201,7 @@ class PruefergebnisseIT {
                 new Fehlerort("Marktlokation"),
                 Optional.of(new BedingungsId(2061)),
                 "92:6048")),
-        List.of(new NichtGeprueft(1, new BedingungsId(33), "Vorgang", "extern")),
+        List.of(new NichtGeprueft(1, Optional.of(new BedingungsId(33)), "Vorgang", "extern")),
         JETZT,
         JETZT);
   }

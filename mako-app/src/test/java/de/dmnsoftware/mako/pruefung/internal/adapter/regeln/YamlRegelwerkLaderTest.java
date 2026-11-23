@@ -16,6 +16,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 class YamlRegelwerkLaderTest {
 
   private static final String PID = "UTILMD/55078.yaml";
+  private static final String ZEIT = "gemeinsam/zeit.yaml";
+  private static final String INTERVALLE = "gemeinsam/zeitintervalle.yaml";
 
   @TempDir Path wurzel;
 
@@ -114,7 +116,127 @@ class YamlRegelwerkLaderTest {
                     "UTILMD/bedingungen.yaml",
                     "praedikat: {vorhanden: {segment: \"STS+7++ZG9/ZH1/ZH2\"",
                     "praedikat: {gibts: {segment: \"STS+7++ZG9/ZH1/ZH2\""),
-            "UTILMD/bedingungen.yaml: bedingungen.7.praedikat: unbekanntes Prädikat gibts"));
+            "UTILMD/bedingungen.yaml: bedingungen.7.praedikat: unbekanntes Prädikat gibts"),
+        fall(
+            "Lücke in der Zeittabelle",
+            kopie ->
+                kopie.ersetze(
+                    ZEIT,
+                    "{von: \"2000-03-26T01:00:00Z\", bis: \"2000-10-29T01:00:00Z\"",
+                    "{von: \"2000-03-26T01:00:00Z\", bis: \"2000-10-29T00:00:00Z\""),
+            "zeittabelle.abschnitte: Zeittabelle hat eine Lücke oder Überlappung bei"
+                + " 2000-10-29T01:00:00Z"),
+        fall(
+            "Zeittabelle ohne Wechsel",
+            kopie ->
+                kopie.ersetze(
+                    ZEIT,
+                    "bis: \"2001-03-25T01:00:00Z\", sommerzeit: false",
+                    "bis: \"2001-03-25T01:00:00Z\", sommerzeit: true"),
+            "zeittabelle.abschnitte: Zeittabelle wechselt bei 2000-10-29T01:00:00Z nicht die Zeit"),
+        fall(
+            "Zeittabelle endet vor tabelle_bis",
+            kopie ->
+                kopie.ersetze(
+                    ZEIT,
+                    "tabelle_bis: \"2033-03-27T01:00:00Z\"",
+                    "tabelle_bis: \"2034-03-26T01:00:00Z\""),
+            "zeittabelle.abschnitte: letzter Abschnitt endet nicht bei tabelle_bis"
+                + " 2034-03-26T01:00:00Z"),
+        fall(
+            "Abschnitt ohne Uhrzeit",
+            kopie -> kopie.ersetze(ZEIT, "{von: \"2000-03-26T01:00:00Z\"", "{von: \"2000-03-26\""),
+            "zeittabelle.abschnitte[0].von: kein Zeitpunkt in UTC"),
+        fall(
+            "tabelle_bis ohne Uhrzeit",
+            kopie ->
+                kopie.ersetze(
+                    ZEIT, "tabelle_bis: \"2032-10-31T01:00:00Z\"", "tabelle_bis: \"2032-10-31\""),
+            "bedingungen.490.praedikat.zeitzone.tabelle_bis: kein Zeitpunkt in UTC"),
+        fall(
+            "Bedingungsnummer mit Buchstaben",
+            kopie -> kopie.ersetzeErstes("UTILMD/bedingungen.yaml", "  \"38\":", "  \"3B\":"),
+            "UTILMD/bedingungen.yaml: bedingungen.3B: Schlüssel ist keine Bedingungsnummer"),
+        fall(
+            "Anforderung ohne Verstoßart",
+            kopie ->
+                kopie.ersetzeErstes(
+                    "UTILMD/bedingungen.yaml", "    verstoss: REFERENZ_INTERN\n", ""),
+            "UTILMD/bedingungen.yaml: bedingungen.41: Anforderung ohne verstoss"),
+        fall(
+            "gemeinsame Bedingung mit anderer Wirkung",
+            kopie ->
+                kopie.ersetzeErstes(
+                    "UTILMD/bedingungen.yaml",
+                    "  \"38\":",
+                    "  \"490\":\n"
+                        + "    art: voraussetzung\n"
+                        + "    wirkung: hinweis\n"
+                        + "    pruefbarkeit: ja\n"
+                        + "    q: \"1:1\"\n"
+                        + "    beschreibung: \"anders\"\n"
+                        + "  \"38\":"),
+            "widerspricht der gemeinsamen Fassung"),
+        fall(
+            "unbekannte Verstoßart im ERC",
+            kopie ->
+                kopie.ersetzeErstes(
+                    "fehler/aperak.yaml", "\"art\": \"PFLICHT_FEHLT\"", "\"art\": \"PFLICHT\""),
+            "fehler/aperak.yaml: verstoesse[0].art: unbekannte Verstoßart PFLICHT"),
+        fall(
+            "Verstoßart ohne ERC",
+            kopie ->
+                kopie.ersetzeErstes(
+                    "fehler/aperak.yaml",
+                    "\"art\": \"ZEITINTERVALL_NEGATIV\"",
+                    "\"art\": \"FORMAT\""),
+            "fehler/aperak.yaml: kein ERC für ZEITINTERVALL_NEGATIV"),
+        fall(
+            "Kennung fehlt, Dateien liegen vor",
+            kopie ->
+                kopie.ersetze(
+                    "formatversion.yaml", "\"unh\":\n  \"UTILMD\":", "\"unh\":\n  \"UTILMX\":"),
+            "unh.UTILMD fehlt"),
+        fall(
+            "Schablone mit unbekannter PID",
+            kopie -> kopie.ersetze(PID, "pid: 55078", "pid: 55999"),
+            "UTILMD/55078.yaml: pid: fehlt in pruefidentifikatoren.yaml"),
+        fall(
+            "Schablone unter falschem Dateinamen",
+            kopie -> kopie.ersetze(PID, "pid: 55078", "pid: 55080"),
+            "UTILMD/55078.yaml: pid: passt nicht zum Dateinamen"),
+        fall(
+            "Beginn der Gültigkeit kein Datum",
+            kopie ->
+                kopie.ersetze(
+                    "formatversion.yaml",
+                    "\"gueltig_ab\": \"2026-10-01\"",
+                    "\"gueltig_ab\": \"01.10.2026\""),
+            "formatversion.yaml: gueltig_ab: kein Datum JJJJ-MM-TT"),
+        fall(
+            "CONTRL-Code fehlt in der Codeliste der Ebene",
+            kopie ->
+                kopie.ersetze(
+                    "fehler/contrl.yaml",
+                    "\"UCS\": [13, 15, 16, 22, 35, 36]",
+                    "\"UCS\": [13, 15, 16, 22, 36]"),
+            "fehler/contrl.yaml: erlaubte_codes.UCS: Code 35 für NACHRICHT_ZU_GROSS fehlt"),
+        fall(
+            "Schablone nutzt einen EBD ohne Antwortcodes",
+            kopie -> kopie.ersetze("gemeinsam/ebd-antwortcodes.yaml", "\"E_0624\":", "\"E_0699\":"),
+            "gemeinsam/ebd-antwortcodes.yaml: ebd: E_0624 fehlt"),
+        fall(
+            "Zeitintervall mit falscher Verstoßart",
+            kopie ->
+                kopie.ersetze(INTERVALLE, "verstoss: ZEITINTERVALL_NEGATIV", "verstoss: FORMAT"),
+            "gemeinsam/zeitintervalle.yaml: fehler.verstoss: erwartet ZEITINTERVALL_NEGATIV"),
+        fall(
+            "Zeitintervall in fremder Gruppe",
+            kopie ->
+                kopie.ersetze(
+                    INTERVALLE, "{art: diese, sg: \"SG10\"}", "{art: diese, sg: \"SG9\"}"),
+            "gemeinsam/zeitintervalle.yaml: paare[2].bereich: Bereich passt nicht zur Gruppe des"
+                + " Beginns"));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -131,6 +253,15 @@ class YamlRegelwerkLaderTest {
     var regelwerk = Regelkopie.von(wurzel, "2026-10-01").lade();
 
     assertThat(regelwerk.versionen()).singleElement();
+  }
+
+  @Test
+  void dateiMitGenauZweiMebibyteWirdAngenommen() {
+    var inhalt = "a: \"" + "x".repeat(2 * 1024 * 1024 - 6) + "\"\n";
+    var kopie = Regelkopie.von(wurzel, "2026-10-01").schreibe("UTILMD/gross.yaml", inhalt);
+
+    assertThat(inhalt.length()).isEqualTo(2 * 1024 * 1024);
+    assertThat(kopie.lade().versionen()).singleElement();
   }
 
   @Test

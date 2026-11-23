@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 public final class Antwortfrist {
 
@@ -17,13 +18,13 @@ public final class Antwortfrist {
 
   public static Frist fuer(
       Antwortart art,
-      String nachrichtentyp,
+      Optional<String> nachrichtentyp,
       Instant eingang,
       Werktagskalender kalender,
       List<Toleranzfenster> toleranz) {
     var tag = kalender.kalendertag(eingang);
     boolean samstag = tag.getDayOfWeek() == DayOfWeek.SATURDAY;
-    boolean utilmd = nachrichtentyp.equals("UTILMD");
+    boolean utilmd = nachrichtentyp.map("UTILMD"::equals).orElse(true);
     var faellig =
         switch (art) {
           case CONTRL ->

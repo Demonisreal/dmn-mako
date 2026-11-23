@@ -339,6 +339,27 @@ class AuswerterTest {
   }
 
   @Test
+  void anzahlJeBezugInEinerNachbargruppe() {
+    var sg5 = ersterVorgang.gruppen().getFirst().definition();
+    var sg8 = ersterVorgang.gruppen().get(2).definition();
+    var jeMarktlokation =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG5"), Optional.of(Segmentmuster.aus("LOC+Z16")), 1, false);
+    var hoechstensDreiJeMarktlokation =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG5"), Optional.of(Segmentmuster.aus("LOC+Z16")), 3, true);
+    var jeTranche =
+        new Praedikat.AnzahlJe(
+            Optional.of("SG5"), Optional.of(Segmentmuster.aus("LOC+Z21")), 1, false);
+
+    assertThat(Auswerter.werte(jeMarktlokation, stelle(ersterVorgang).fuer(sg5))).isEqualTo(WAHR);
+    assertThat(Auswerter.werte(jeMarktlokation, stelle(ersterVorgang).fuer(sg8))).isEqualTo(FALSCH);
+    assertThat(Auswerter.werte(hoechstensDreiJeMarktlokation, stelle(ersterVorgang).fuer(sg8)))
+        .isEqualTo(WAHR);
+    assertThat(Auswerter.werte(jeTranche, stelle(ersterVorgang).fuer(sg8))).isEqualTo(UNBEKANNT);
+  }
+
+  @Test
   void jeProduktpaketGenauEinmal() {
     var praedikat = new Praedikat.JeWertGenauEinmal(Wertpfad.aus("SG8/SEQ+Z79/1050"));
     var priorisierung = ersterVorgang.gruppen().get(4).definition();

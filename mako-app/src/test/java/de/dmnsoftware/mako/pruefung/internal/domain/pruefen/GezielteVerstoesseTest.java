@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.internal.adapter.regeln.Regelkopie;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.BedingungsId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Strukturfehler;
+import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Pidangabe;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -31,10 +33,12 @@ class GezielteVerstoesseTest {
         "55078 | STS+7++E03+ZW0' | STS+7++E01+ZW0' | CODE_NICHT_ERLAUBT | Transaktionsgrund",
         "55078 | DTM+137:202610050915?+00:303' | DTM+137:202610050915?+01:303' | FORMAT | Nachrichtendatum",
         "55078 | LOC+Z16+51238696781' | LOC+Z16+51238696781'\\nLOC+Z16+51238696781' | WIEDERHOLUNG | Marktlokation",
+        "55078 | STS+E01++A55:E_0623' | STS+E01++A55:E_0623'\\nSTS+E01++A55:E_0623' | WIEDERHOLUNG | Status der Antwort",
         "55078 | DTM+137:202610050915?+00:303' | DTM+137:202610051000?+00:303' | ZEIT_UNPLAUSIBEL | Nachrichtendatum",
         "55080 | RFF+TN:A55077' | '' | PFLICHT_FEHLT | Referenz Vorgangsnummer",
         "13017 | QTY+220:12345.6' | QTY+220:-5' | FORMAT | Menge",
         "13017 | +MK13017++VL' | +MK13017++TL' | CODE_NICHT_ERLAUBT | Nutzdaten-Kopfsegment",
+        "13018 | DTM+164:202609302215?+00:303' | DTM+164:202609302200?+00:303' | ZEITINTERVALL_NEGATIV | DTM+163",
       })
   void gezielterVerstossErgibtGenauDiesenFehler(
       int pid, String alt, String neu, Verstossart art, String ort) {
@@ -132,6 +136,77 @@ class GezielteVerstoesseTest {
     assertThat(((Vorfallergebnis.Geprueft) ahb.vorfaelle().getFirst()).befund().verstoesse())
         .extracting(Verstoss::art)
         .contains(Verstossart.PAKET_UEBERSCHRITTEN);
+  }
+
+  @Test
+  void paketZaehltUeberDieWiederholungenDerGruppe(@TempDir Path wurzel) {
+    var kopie =
+        Regelkopie.von(wurzel, "2026-10-01")
+            .ersetze(
+                "MSCONS/13017.yaml",
+                "{de: \"6063\", codes: [{c: \"220\", op: X},",
+                "{de: \"6063\", codes: [{c: \"220\", op: X, wenn: \"[5P0..1]\"},");
+    var version = Regelkopie.lade(List.of(kopie.wurzelmuster())).versionen().getFirst();
+    var zweiWerte =
+        nachricht(13017)
+            .replace(
+                "DTM+7:202609302200?+00:303'\n",
+                "DTM+7:202609302200?+00:303'\nQTY+220:1.5'\nDTM+7:202609302215?+00:303'\n");
+
+    assertThat(arten(version, zweiWerte)).contains(Verstossart.PAKET_UEBERSCHRITTEN);
+    assertThat(arten(version, nachricht(13017))).doesNotContain(Verstossart.PAKET_UEBERSCHRITTEN);
+  }
+
+  @Test
+  void paketIdOhneProduktpaketErgibtReferenzfehler() {
+    var priorisierung =
+        """
+        UNB+UNOC:3+9900000000011:500+9900000000029:500+261005:0915+MK55077'
+        UNH+1+UTILMD:D:11A:UN:S2.2'
+        BGM+E01+D55077'
+        DTM+137:202610050915?+00:303'
+        NAD+MS+9900000000011::293'
+        NAD+MR+9900000000029::293'
+        IDE+24+V55077'
+        DTM+92:202610312300?+00:303'
+        STS+7++E03'
+        LOC+Z16+51238696781'
+        RFF+Z13:55077'
+        SEQ+Z79+1'
+        PIA+5+9991000002082:Z11'
+        SEQ+ZH0+PAKET'
+        UNT+15+1'
+        UNZ+1+MK55077'
+        """;
+
+    assertThat(ausgehend(priorisierung.replace("SEQ+ZH0+PAKET", "SEQ+ZH0+2")))
+        .anySatisfy(verstoss -> {
+          assertThat(verstoss.art()).isEqualTo(Verstossart.REFERENZ_INTERN);
+          assertThat(verstoss.bedingung()).contains(new BedingungsId(41));
+        });
+    assertThat(ausgehend(priorisierung.replace("SEQ+ZH0+PAKET", "SEQ+ZH0+1")))
+        .noneSatisfy(verstoss -> assertThat(verstoss.art()).isEqualTo(Verstossart.REFERENZ_INTERN));
+  }
+
+  private static List<Verstoss> ausgehend(String text) {
+    var rohling = rohling(text);
+    var syntax = new Syntaxpruefer(Pruefumgebung.VERSION).pruefe(rohling);
+    var ahb =
+        new AhbPruefer(
+                Pruefumgebung.VERSION, rohling.unb(), Pruefumgebung.JETZT, Trennzeichen.STANDARD)
+            .pruefe("UTILMD", syntax, _ -> true);
+    return ((Vorfallergebnis.Geprueft) ahb.vorfaelle().getFirst()).befund().verstoesse();
+  }
+
+  private static List<Verstossart> arten(Formatversion version, String text) {
+    var rohling = rohling(text);
+    var syntax = new Syntaxpruefer(version).pruefe(rohling);
+    var ahb =
+        new AhbPruefer(version, rohling.unb(), Pruefumgebung.JETZT, Trennzeichen.STANDARD)
+            .pruefe("MSCONS", syntax);
+    assertThat(syntax.befunde()).isEmpty();
+    return ((Vorfallergebnis.Geprueft) ahb.vorfaelle().getFirst())
+        .befund().verstoesse().stream().map(Verstoss::art).toList();
   }
 
   private static List<Verstoss> verstoesse(String text) {

@@ -417,11 +417,30 @@ public final class Auswerter {
                         .ausloeser()
                         .map(muster -> muster.passt(instanz.ausloeser().segment()))
                         .orElse(true));
-    if (gegenstand.isEmpty() || bezug.isEmpty()) {
+    if (gegenstand.isEmpty()) {
       return Wahrheit.UNBEKANNT;
     }
-    long anzahl = vorkommen(gegenstand.get(), bezug.get());
-    return Wahrheit.von(regel.hoechstens() ? anzahl <= regel.anzahl() : anzahl == regel.anzahl());
+    if (bezug.isPresent()) {
+      long anzahl = vorkommen(gegenstand.get(), bezug.get());
+      return Wahrheit.von(regel.hoechstens() ? anzahl <= regel.anzahl() : anzahl == regel.anzahl());
+    }
+    var vorgang = stelle.instanz().vorgang(stelle.baum().struktur());
+    long bezuege =
+        vorgang
+            .mitNachfahren()
+            .filter(instanz -> regel.gruppe().map(instanz.name()::equals).orElse(false))
+            .filter(instanz ->
+                regel
+                    .ausloeser()
+                    .map(muster -> muster.passt(instanz.ausloeser().segment()))
+                    .orElse(true))
+            .count();
+    if (bezuege == 0) {
+      return Wahrheit.UNBEKANNT;
+    }
+    long anzahl = vorkommen(gegenstand.get(), vorgang);
+    long erwartet = regel.anzahl() * bezuege;
+    return Wahrheit.von(regel.hoechstens() ? anzahl <= erwartet : anzahl == erwartet);
   }
 
   private static Wahrheit jeWertGenauEinmal(Wertpfad quelle, Pruefstelle stelle) {
@@ -504,7 +523,7 @@ public final class Auswerter {
     }
   }
 
-  private static Optional<Instant> zeitpunkt(String wert) {
+  static Optional<Instant> zeitpunkt(String wert) {
     if (wert.length() < 13) {
       return Optional.empty();
     }

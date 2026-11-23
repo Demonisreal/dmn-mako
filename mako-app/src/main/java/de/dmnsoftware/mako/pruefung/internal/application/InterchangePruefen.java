@@ -3,7 +3,6 @@ package de.dmnsoftware.mako.pruefung.internal.application;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.Vergabestelle;
 import de.dmnsoftware.edifact.nachricht.Contrl;
-import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
 import de.dmnsoftware.kalender.Werktagskalender;
@@ -19,7 +18,6 @@ import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
 import de.dmnsoftware.mako.pruefung.api.VerarbeitbarerGeschaeftsvorfall;
-import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.internal.domain.Antwortzeile;
 import de.dmnsoftware.mako.pruefung.internal.domain.Pruefergebnis;
 import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Antwortart;
@@ -55,14 +53,14 @@ class InterchangePruefen {
 
   InterchangePruefen(
       Formatversionswahl wahl,
-      Zuordnungsauskunft zuordnung,
+      Eingangsbewertung bewertung,
       Nachrichten nachrichten,
       Pruefergebnisse ergebnisse,
       ApplicationEventPublisher ereignisse,
       Werktagskalender kalender,
       Clock uhr) {
     this.wahl = wahl;
-    this.bewertung = new Eingangsbewertung(wahl, zuordnung);
+    this.bewertung = bewertung;
     this.nachrichten = nachrichten;
     this.ergebnisse = ergebnisse;
     this.ereignisse = ereignisse;
@@ -70,84 +68,67 @@ class InterchangePruefen {
     this.uhr = uhr;
   }
 
+  private record Eingang(UUID interchange, String mandant, Instant empfangenUm, Instant jetzt) {}
+
   @ApplicationModuleListener
-  void gelesen(InterchangeGelesen eingang) {
-    var jetzt = Instant.now(uhr);
-    var kopf = eingang.unb().kopf();
+  void gelesen(InterchangeGelesen gelesen) {
+    var eingang =
+        new Eingang(
+            gelesen.interchange(), gelesen.mandant(), gelesen.empfangenUm(), Instant.now(uhr));
+    var kopf = gelesen.unb().kopf();
     var umschlag = new Umschlag(kopf.empfaenger(), Contrl.Partnerangabe.aus(kopf.absender()));
-    if (eingang.dublette()) {
-      var code =
-          Syntaxfehlercode.fuer(EdifactSyntaxFehler.Grund.DUBLETTE, EdifactSyntaxFehler.Ebene.UCI);
-      verbuche(
-          bewertung.dublette(eingang.unb().segment(), code, jetzt),
-          eingang.interchange(),
-          eingang.mandant(),
-          eingang.empfangenUm(),
-          Optional.of(umschlag),
-          "",
-          jetzt);
-      return;
-    }
-    var gelesen =
-        eingang.nachrichten().stream()
-            .map(nachricht ->
-                new Eingangsbewertung.Eingangsnachricht(
-                    nachricht.nachricht(), nachrichten.rohling(nachricht.nachricht())))
-            .toList();
     var typ =
-        eingang.nachrichten().isEmpty() ? "" : eingang.nachrichten().getFirst().kennung().typ();
+        gelesen.nachrichten().stream().map(nachricht -> nachricht.kennung().typ()).findFirst();
     verbuche(
         bewertung.gelesen(
             kopf,
-            eingang.unb().segment(),
-            eingang.mandant(),
-            eingang.empfangenUm(),
-            jetzt,
-            nummern(eingang.interchange()),
-            gelesen),
-        eingang.interchange(),
-        eingang.mandant(),
-        eingang.empfangenUm(),
+            gelesen.unb().segment(),
+            gelesen.dublette(),
+            gelesen.mandant(),
+            gelesen.empfangenUm(),
+            eingang.jetzt(),
+            nummern(gelesen.interchange()),
+            gelesen.nachrichten().stream()
+                .map(nachricht ->
+                    new Eingangsbewertung.Eingangsnachricht(
+                        nachricht.nachricht(), nachricht.kennung()))
+                .toList(),
+            nachrichten::rohling),
+        eingang,
         Optional.of(umschlag),
-        typ,
-        jetzt);
+        typ);
   }
 
   @ApplicationModuleListener
-  void unlesbar(InterchangeUnlesbar eingang) {
-    var jetzt = Instant.now(uhr);
+  void unlesbar(InterchangeUnlesbar unlesbar) {
+    var eingang =
+        new Eingang(
+            unlesbar.interchange(), unlesbar.mandant(), unlesbar.empfangenUm(), Instant.now(uhr));
     Optional<Segment> unb =
-        switch (eingang.unb()) {
+        switch (unlesbar.unb()) {
           case Unb.Gelesen(var _, var segment) -> Optional.of(segment);
           case Unb.Roh(var segment) -> Optional.of(segment);
           case Unb.Unbrauchbar _ -> Optional.empty();
         };
     var umschlag = unb.flatMap(InterchangePruefen::umschlag);
-    var fehler = eingang.befunde().stream().map(InterchangePruefen::parserfehler).toList();
     var typ =
-        eingang.befunde().stream()
+        unlesbar.befunde().stream()
             .flatMap(befund -> befund.nachricht().stream())
             .map(bezug -> bezug.kennung().komponente(0))
-            .findFirst()
-            .orElse("");
+            .findFirst();
     verbuche(
-        bewertung.unlesbar(umschlag.isPresent() ? unb : Optional.empty(), fehler, jetzt),
-        eingang.interchange(),
-        eingang.mandant(),
-        eingang.empfangenUm(),
+        bewertung.unlesbar(
+            umschlag.isPresent() ? unb : Optional.empty(),
+            typ,
+            unlesbar.befunde().stream().map(InterchangePruefen::parserfehler).toList(),
+            eingang.jetzt()),
+        eingang,
         umschlag,
-        typ,
-        jetzt);
+        typ);
   }
 
   private void verbuche(
-      Bewertung bewertung,
-      UUID interchange,
-      String mandant,
-      Instant empfangenUm,
-      Optional<Umschlag> umschlag,
-      String typ,
-      Instant jetzt) {
+      Bewertung bewertung, Eingang eingang, Optional<Umschlag> umschlag, Optional<String> typ) {
     var version =
         bewertung.nachrichten().stream()
             .flatMap(nachricht -> nachricht.version().stream())
@@ -155,86 +136,106 @@ class InterchangePruefen {
     var datei =
         new Pruefergebnis(
             UUID.randomUUID(),
-            mandant,
-            interchange,
+            eingang.mandant(),
+            eingang.interchange(),
             Optional.empty(),
-            typ.isEmpty() ? "UNBEKANNT" : typ,
+            typ.orElse("UNBEKANNT"),
             version.map(stand -> stand.gueltigAb()),
             version.map(stand -> stand.regelstand().alsText()),
             bewertung.gesamt(),
             List.of(),
             List.of(),
-            empfangenUm,
-            jetzt);
+            eingang.empfangenUm(),
+            eingang.jetzt());
     if (!ergebnisse.anlegen(datei)) {
       return;
     }
     var toleranz =
-        wahl.gueltig(empfangenUm).map(stand -> stand.antwort().fristtoleranz()).orElse(List.of());
+        wahl.gueltig(eingang.empfangenUm())
+            .or(() -> wahl.gueltig(eingang.jetzt()))
+            .map(stand -> stand.antwort().fristtoleranz())
+            .orElse(List.of());
+    var contrlfrist =
+        Antwortfrist.fuer(Antwortart.CONTRL, typ, eingang.empfangenUm(), kalender, toleranz);
+    var aperakfrist =
+        Antwortfrist.fuer(Antwortart.APERAK, typ, eingang.empfangenUm(), kalender, toleranz);
     List<Pruefergebnis> jeNachricht =
         bewertung.nachrichten().stream()
-            .map(nachricht ->
-                nachrichtenergebnis(nachricht, mandant, interchange, empfangenUm, jetzt))
+            .map(nachricht -> nachrichtenergebnis(nachricht, eingang))
             .toList();
     jeNachricht.forEach(ergebnisse::anlegen);
     switch (bewertung.antwort()) {
       case Antwortentscheidung.ContrlSenden(var contrl) -> {
         var auftrag = UUID.randomUUID();
-        var frist = Antwortfrist.fuer(Antwortart.CONTRL, typ, empfangenUm, kalender, toleranz);
         ergebnisse.anlegen(
-            new Antwortzeile(
-                UUID.randomUUID(),
-                mandant,
-                datei.id(),
-                auftrag,
+            zeile(
+                eingang,
+                datei,
+                Optional.of(auftrag),
                 Antwortzeile.Art.CONTRL,
                 Optional.empty(),
                 List.of(),
-                frist.faelligBis(),
-                jetzt));
+                contrlfrist,
+                Optional.empty()));
         ereignisse.publishEvent(
-            new ContrlZumVersand(auftrag, mandant, umschlag.orElseThrow(), contrl));
+            new ContrlZumVersand(auftrag, eingang.mandant(), umschlag.orElseThrow(), contrl));
         ereignisse.publishEvent(
             new PruefungFehlgeschlagen.UebertragungsdateiAbgelehnt(
-                datei.id(), interchange, mandant, auftrag));
+                datei.id(), eingang.interchange(), eingang.mandant(), auftrag));
       }
       case Antwortentscheidung.AperakdateienSenden(var fehlermeldung, var anerkennungen) -> {
-        var frist = Antwortfrist.fuer(Antwortart.APERAK, typ, empfangenUm, kalender, toleranz);
         var fehlerauftrag = UUID.randomUUID();
         var anerkennungsauftrag = UUID.randomUUID();
         fehlermeldung.ifPresent(aperak ->
             ereignisse.publishEvent(
                 new AntwortdateiZumVersand(
-                    fehlerauftrag, mandant, umschlag.orElseThrow(), List.of(aperak))));
+                    fehlerauftrag, eingang.mandant(), umschlag.orElseThrow(), List.of(aperak))));
         if (!anerkennungen.isEmpty()) {
           ereignisse.publishEvent(
               new AntwortdateiZumVersand(
-                  anerkennungsauftrag, mandant, umschlag.orElseThrow(), anerkennungen));
+                  anerkennungsauftrag, eingang.mandant(), umschlag.orElseThrow(), anerkennungen));
         }
         for (int i = 0; i < jeNachricht.size(); i++) {
           antworten(
               bewertung.nachrichten().get(i),
               jeNachricht.get(i),
-              interchange,
-              mandant,
+              eingang,
               fehlerauftrag,
               anerkennungsauftrag,
-              frist,
-              jetzt);
+              aperakfrist);
         }
       }
       case Antwortentscheidung.KeineAntwort _ -> {
         for (int i = 0; i < jeNachricht.size(); i++) {
-          klaerungen(bewertung.nachrichten().get(i), jeNachricht.get(i), interchange, mandant);
+          var ergebnis = jeNachricht.get(i);
+          var nachricht = bewertung.nachrichten().get(i);
+          nachricht.vorfaelle().stream()
+              .filter(vorfall -> vorfall.ausgang() == Ausgang.KLAERUNG)
+              .forEach(vorfall -> klaerung(ergebnis, eingang, nachricht, vorfall, aperakfrist));
         }
       }
     }
     bewertung
         .klaerung()
-        .ifPresent(grund ->
-            ereignisse.publishEvent(
-                new PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung(
-                    datei.id(), interchange, mandant, grund)));
+        .ifPresent(grund -> {
+          ergebnisse.anlegen(
+              zeile(
+                  eingang,
+                  datei,
+                  Optional.empty(),
+                  Antwortzeile.Art.KLAERUNG,
+                  Optional.empty(),
+                  List.of(),
+                  contrlfrist,
+                  Optional.of(grund)));
+          ereignisse.publishEvent(
+              new PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung(
+                  datei.id(),
+                  eingang.interchange(),
+                  eingang.mandant(),
+                  grund,
+                  contrlfrist.faelligBis()));
+        });
     for (int i = 0; i < jeNachricht.size(); i++) {
       var nachricht = bewertung.nachrichten().get(i);
       if (nachricht.version().isEmpty()) {
@@ -244,8 +245,8 @@ class InterchangePruefen {
           new NachrichtGeprueft(
               jeNachricht.get(i).id(),
               nachricht.nachricht(),
-              interchange,
-              mandant,
+              eingang.interchange(),
+              eingang.mandant(),
               nachricht.typ(),
               nachricht.version().get().gueltigAb(),
               nachricht.vorfaelle().stream()
@@ -262,109 +263,131 @@ class InterchangePruefen {
   private void antworten(
       Nachrichtenbewertung nachricht,
       Pruefergebnis ergebnis,
-      UUID interchange,
-      String mandant,
+      Eingang eingang,
       UUID fehlerauftrag,
       UUID anerkennungsauftrag,
-      Frist frist,
-      Instant jetzt) {
+      Frist frist) {
     if (nachricht.kopffehler()) {
       var codes =
           nachricht.vorfaelle().isEmpty()
               ? List.<String>of()
               : nachricht.vorfaelle().getFirst().fehlercodes();
       ergebnisse.anlegen(
-          new Antwortzeile(
-              UUID.randomUUID(),
-              mandant,
-              ergebnis.id(),
-              fehlerauftrag,
+          zeile(
+              eingang,
+              ergebnis,
+              Optional.of(fehlerauftrag),
               Antwortzeile.Art.APERAK_313,
               Optional.empty(),
               codes,
-              frist.faelligBis(),
-              jetzt));
+              frist,
+              Optional.empty()));
       ereignisse.publishEvent(
           new PruefungFehlgeschlagen.NachrichtAbgelehnt(
-              ergebnis.id(), interchange, mandant, nachricht.nachricht(), fehlerauftrag, codes));
+              ergebnis.id(),
+              eingang.interchange(),
+              eingang.mandant(),
+              nachricht.nachricht(),
+              fehlerauftrag,
+              codes));
       return;
     }
     for (var vorfall : nachricht.vorfaelle()) {
       switch (vorfall.ausgang()) {
         case ANERKANNT ->
             ergebnisse.anlegen(
-                new Antwortzeile(
-                    UUID.randomUUID(),
-                    mandant,
-                    ergebnis.id(),
-                    anerkennungsauftrag,
+                zeile(
+                    eingang,
+                    ergebnis,
+                    Optional.of(anerkennungsauftrag),
                     Antwortzeile.Art.APERAK_312,
                     vorfall.vorgangsnummer(),
                     List.of(),
-                    frist.faelligBis(),
-                    jetzt));
+                    frist,
+                    Optional.empty()));
         case ABGELEHNT -> {
           ergebnisse.anlegen(
-              new Antwortzeile(
-                  UUID.randomUUID(),
-                  mandant,
-                  ergebnis.id(),
-                  fehlerauftrag,
+              zeile(
+                  eingang,
+                  ergebnis,
+                  Optional.of(fehlerauftrag),
                   Antwortzeile.Art.APERAK_313,
                   vorfall.vorgangsnummer(),
                   vorfall.fehlercodes(),
-                  frist.faelligBis(),
-                  jetzt));
+                  frist,
+                  Optional.empty()));
           ereignisse.publishEvent(
               new PruefungFehlgeschlagen.GeschaeftsvorfallAbgelehnt(
                   ergebnis.id(),
-                  interchange,
-                  mandant,
+                  eingang.interchange(),
+                  eingang.mandant(),
                   nachricht.nachricht(),
                   vorfall.position(),
                   vorfall.vorgangsnummer(),
                   fehlerauftrag,
                   vorfall.fehlercodes()));
         }
-        case KLAERUNG -> klaerung(ergebnis, interchange, mandant, nachricht, vorfall);
+        case KLAERUNG -> klaerung(ergebnis, eingang, nachricht, vorfall, frist);
       }
     }
   }
 
-  private void klaerungen(
-      Nachrichtenbewertung nachricht, Pruefergebnis ergebnis, UUID interchange, String mandant) {
-    nachricht.vorfaelle().stream()
-        .filter(vorfall -> vorfall.ausgang() == Ausgang.KLAERUNG)
-        .forEach(vorfall -> klaerung(ergebnis, interchange, mandant, nachricht, vorfall));
-  }
-
   private void klaerung(
       Pruefergebnis ergebnis,
-      UUID interchange,
-      String mandant,
+      Eingang eingang,
       Nachrichtenbewertung nachricht,
-      Vorfallbewertung vorfall) {
+      Vorfallbewertung vorfall,
+      Frist frist) {
+    ergebnisse.anlegen(
+        zeile(
+            eingang,
+            ergebnis,
+            Optional.empty(),
+            Antwortzeile.Art.KLAERUNG,
+            vorfall.vorgangsnummer(),
+            List.of(),
+            frist,
+            Optional.of(Klaerungsgrund.PID_OHNE_SCHABLONE)));
     ereignisse.publishEvent(
         new PruefungFehlgeschlagen.GeschaeftsvorfallZurKlaerung(
             ergebnis.id(),
-            interchange,
-            mandant,
+            eingang.interchange(),
+            eingang.mandant(),
             nachricht.nachricht(),
             vorfall.position(),
             vorfall.vorgangsnummer(),
-            Klaerungsgrund.PID_OHNE_SCHABLONE));
+            Klaerungsgrund.PID_OHNE_SCHABLONE,
+            frist.faelligBis()));
+  }
+
+  private static Antwortzeile zeile(
+      Eingang eingang,
+      Pruefergebnis ergebnis,
+      Optional<UUID> auftrag,
+      Antwortzeile.Art art,
+      Optional<String> vorgangsnummer,
+      List<String> fehlercodes,
+      Frist frist,
+      Optional<Klaerungsgrund> klaerung) {
+    return new Antwortzeile(
+        UUID.randomUUID(),
+        eingang.mandant(),
+        ergebnis.id(),
+        auftrag,
+        art,
+        vorgangsnummer,
+        fehlercodes,
+        frist,
+        klaerung,
+        eingang.jetzt());
   }
 
   private static Pruefergebnis nachrichtenergebnis(
-      Nachrichtenbewertung nachricht,
-      String mandant,
-      UUID interchange,
-      Instant empfangenUm,
-      Instant jetzt) {
+      Nachrichtenbewertung nachricht, Eingang eingang) {
     return new Pruefergebnis(
         UUID.randomUUID(),
-        mandant,
-        interchange,
+        eingang.mandant(),
+        eingang.interchange(),
         Optional.of(nachricht.nachricht()),
         nachricht.typ(),
         nachricht.version().map(stand -> stand.gueltigAb()),
@@ -372,8 +395,8 @@ class InterchangePruefen {
         nachricht.ergebnis(),
         nachricht.verstoesse(),
         nachricht.nichtGeprueft(),
-        empfangenUm,
-        jetzt);
+        eingang.empfangenUm(),
+        eingang.jetzt());
   }
 
   private static Optional<Umschlag> umschlag(Segment unb) {

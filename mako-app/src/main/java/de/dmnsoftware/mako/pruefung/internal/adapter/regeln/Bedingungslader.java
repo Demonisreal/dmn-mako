@@ -25,7 +25,6 @@ import de.dmnsoftware.mako.pruefung.internal.domain.regel.Zeittabelle;
 import de.dmnsoftware.mako.pruefung.internal.domain.struktur.Segmentmuster;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,8 +42,6 @@ final class Bedingungslader {
   private static final Pattern ZEITBAUSTEIN = Pattern.compile("UB([1-9])");
   private static final Pattern PAKET = Pattern.compile("([1-9][0-9]{0,2})P");
   private static final Pattern DATENELEMENT = Pattern.compile("[0-9]{4}(#[1-9])?");
-  private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
-  private static final Instant TABELLE_AB = Instant.parse("1996-01-01T00:00:00Z");
 
   private final Zeittabelle zeittabelle;
 
@@ -449,19 +446,6 @@ final class Bedingungslader {
     } catch (DateTimeParseException e) {
       throw knoten.fehler("kein Zeitpunkt in UTC", e);
     }
-  }
-
-  static Zeittabelle zeittabelle(Instant bis) {
-    var regeln = BERLIN.getRules();
-    List<Zeittabelle.Abschnitt> abschnitte = new ArrayList<>();
-    var beginn = regeln.nextTransition(TABELLE_AB).getInstant();
-    while (beginn.isBefore(bis)) {
-      var naechste = regeln.nextTransition(beginn).getInstant();
-      var ende = naechste.isAfter(bis) ? bis : naechste;
-      abschnitte.add(new Zeittabelle.Abschnitt(beginn, ende, regeln.isDaylightSavings(beginn)));
-      beginn = ende;
-    }
-    return new Zeittabelle(abschnitte);
   }
 
   private static <T extends Enum<T>> T aufzaehlung(
