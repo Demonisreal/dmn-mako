@@ -131,6 +131,10 @@
   <profiles>
     <profile>
       <id>pit</id>
+      <properties>
+        <pit.klassen>de.dmnsoftware.mako.pruefung.*</pit.klassen>
+        <pit.klassen2>de.dmnsoftware.mako.pruefung.*</pit.klassen2>
+      </properties>
       <dependencies>
         <dependency>
           <groupId>org.junit.platform</groupId>
@@ -152,7 +156,8 @@
                 </goals>
                 <configuration>
                   <targetClasses>
-                    <param>de.dmnsoftware.mako.pruefung.*</param>
+                    <param>${pit.klassen}</param>
+                    <param>${pit.klassen2}</param>
                   </targetClasses>
                   <excludedClasses>
                     <param>de.dmnsoftware.mako.pruefung.internal.adapter.persistenz.*</param>
@@ -161,6 +166,13 @@
                   <targetTests>
                     <param>de.dmnsoftware.mako.pruefung.*Test</param>
                   </targetTests>
+                  <excludedTestClasses>
+                    <param>de.dmnsoftware.mako.pruefung.internal.domain.pruefen.GrosseNachrichtPruefenTest</param>
+                  </excludedTestClasses>
+                  <excludedGroups>
+                    <param>last</param>
+                  </excludedGroups>
+                  <threads>2</threads>
                   <reportsDirectory>${project.build.directory}/pit-reports/pruefung</reportsDirectory>
                 </configuration>
               </execution>

@@ -117,6 +117,9 @@
   <profiles>
     <profile>
       <id>pit</id>
+      <properties>
+        <pit.edifact.aus>false</pit.edifact.aus>
+      </properties>
       <dependencies>
         <dependency>
           <groupId>org.junit.platform</groupId>
@@ -137,6 +140,7 @@
                   <goal>mutationCoverage</goal>
                 </goals>
                 <configuration>
+                  <skip>${pit.edifact.aus}</skip>
                   <targetClasses>
                     <param>de.dmnsoftware.edifact.*</param>
                   </targetClasses>

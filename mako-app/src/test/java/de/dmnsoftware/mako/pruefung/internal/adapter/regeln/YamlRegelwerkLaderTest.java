@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -262,6 +263,7 @@ class YamlRegelwerkLaderTest {
   }
 
   @Test
+  @Tag("last")
   void dateiMitGenauZweiMebibyteWirdAngenommen() {
     var inhalt = "a: \"" + "x".repeat(2 * 1024 * 1024 - 6) + "\"\n";
     var kopie = Regelkopie.von(wurzel, "2026-10-01").schreibe("UTILMD/gross.yaml", inhalt);

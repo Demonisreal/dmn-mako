@@ -60,6 +60,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -856,6 +857,7 @@ class InterchangePruefenTest {
   }
 
   @Test
+  @Tag("last")
   void contrlMeldetJeNachrichtHoechstens99Befunde() {
     var gut = text(13025);
     var kopf = gut.substring(0, gut.indexOf("UNH+"));
