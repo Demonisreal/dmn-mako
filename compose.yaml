@@ -8,6 +8,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       MAKO_DB_PASSWORD: ${MAKO_DB_PASSWORD:?}
+      MAKO_MIGRATION_PASSWORD: ${MAKO_MIGRATION_PASSWORD:?}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -79,11 +80,15 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?}
       SPRING_DATASOURCE_USERNAME: mako_app
       SPRING_DATASOURCE_PASSWORD: ${MAKO_DB_PASSWORD:?}
+      MAKO_FLYWAY_USER: mako_migration
+      MAKO_FLYWAY_PASSWORD: ${MAKO_MIGRATION_PASSWORD:?}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/mako
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/mako/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES: mako-app
     ports:
       - "127.0.0.1:8081:8080"
+    volumes:
+      - austausch:/austausch
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,6 +109,8 @@ services:
       dockerfile: mako-simulator/Dockerfile
     ports:
       - "127.0.0.1:8082:8081"
+    volumes:
+      - austausch:/austausch
     mem_limit: 512m
     read_only: true
     tmpfs:
@@ -116,3 +123,4 @@ services:
 volumes:
   postgres-data:
   kafka-data:
+  austausch:

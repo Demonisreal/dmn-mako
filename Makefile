@@ -3,7 +3,7 @@ SHELL := bash
 
 TOKEN_URL := http://localhost:8080/realms/mako/protocol/openid-connect/token
 
-.PHONY: build test it fmt up down token
+.PHONY: build test it fmt up down token token-vertrieb
 
 build:
 	./mvnw -B -DskipTests package
@@ -35,4 +35,11 @@ endif
 		-d client_id=mako-lokal-test \
 		-d username=$(USER) \
 		--data-urlencode password=nur-lokal-$(USER) \
+		| sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'
+
+token-vertrieb:
+	@curl -fsS $(TOKEN_URL) \
+		-d grant_type=client_credentials \
+		-d client_id=mako-vertrieb \
+		-d client_secret=nur-lokal-mako-vertrieb \
 		| sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'

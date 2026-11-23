@@ -19,6 +19,7 @@ import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
@@ -31,6 +32,8 @@ public final class TestUmgebung
 
   private static final String APP_BENUTZER = "mako_app";
   private static final String APP_PASSWORT = "nur-test-mako-app";
+  private static final String MIGRATION_BENUTZER = "mako_migration";
+  private static final String MIGRATION_PASSWORT = "nur-test-mako-migration";
 
   private static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(
@@ -39,6 +42,7 @@ public final class TestUmgebung
               MountableFile.forHostPath(Path.of("../deploy/postgres/01-mako-app.sh")),
               "/docker-entrypoint-initdb.d/01-mako-app.sh")
           .withEnv("MAKO_DB_PASSWORD", APP_PASSWORT)
+          .withEnv("MAKO_MIGRATION_PASSWORD", MIGRATION_PASSWORT)
           .withCreateContainerCmdModifier(
               cmd -> cmd.withName("mako-it-postgres-" + UUID.randomUUID()));
 
@@ -66,13 +70,22 @@ public final class TestUmgebung
                 APP_BENUTZER,
                 "spring.datasource.password",
                 APP_PASSWORT,
+                "mako.flyway.user",
+                MIGRATION_BENUTZER,
+                "mako.flyway.password",
+                MIGRATION_PASSWORT,
                 "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
                 "http://" + address.getHostString() + ":" + address.getPort() + "/certs"))
         .applyTo(context);
   }
 
-  public static void leeren(DataSource quelle) {
-    var jdbc = JdbcClient.create(quelle);
+  public static DataSource migration() {
+    return new DriverManagerDataSource(
+        POSTGRES.getJdbcUrl(), MIGRATION_BENUTZER, MIGRATION_PASSWORT);
+  }
+
+  public static void leeren() {
+    var jdbc = JdbcClient.create(migration());
     var tabellen =
         jdbc.sql(
                 """
