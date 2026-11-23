@@ -3,6 +3,13 @@ package de.dmnsoftware.mako.klaerfall;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.mako.TestUmgebung;
+import de.dmnsoftware.mako.prozesse.api.FristAbgelaufen;
+import de.dmnsoftware.mako.prozesse.api.FristLaeuftAb;
+import de.dmnsoftware.mako.prozesse.api.Fristart;
+import de.dmnsoftware.mako.prozesse.api.VorgangAbgeschlossen;
+import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
+import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
+import de.dmnsoftware.mako.prozesse.api.Vorgangsergebnis;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
 import de.dmnsoftware.mako.transport.api.DateiAbgewiesen;
@@ -199,6 +206,133 @@ class KlaerfallModulIT {
                     assertThat(zeile)
                         .containsEntry("ursache", "DATEI_ZU_GROSS")
                         .containsEntry("bezug_art", "EINGANG")));
+  }
+
+  @Test
+  void vorgangInKlaerungUebernimmtGrundPrioritaetUndCode(Scenario scenario) {
+    var vorgang = UUID.randomUUID();
+
+    scenario
+        .publish(
+            new VorgangInKlaerung(
+                UUID.randomUUID(),
+                "9900000000011",
+                vorgang,
+                de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.ANMELDUNG_ABGELEHNT,
+                de.dmnsoftware.mako.prozesse.api.Prioritaet.HOCH,
+                Optional.of("A07"),
+                JETZT))
+        .andWaitForStateChange(() -> klaerfaelle(vorgang), zeilen -> !zeilen.isEmpty())
+        .andVerify(zeilen ->
+            assertThat(zeilen)
+                .singleElement()
+                .satisfies(zeile ->
+                    assertThat(zeile)
+                        .containsEntry("ursache", "ANMELDUNG_ABGELEHNT")
+                        .containsEntry("prioritaet", "HOCH")
+                        .containsEntry("bezug_art", "VORGANG")
+                        .containsEntry("code", "A07")));
+  }
+
+  @Test
+  void nurEigeneFristenWerdenZumKlaerfall(Scenario scenario) {
+    var eigene = UUID.randomUUID();
+    var fremde = UUID.randomUUID();
+    var faellig = Instant.parse("2026-11-27T08:00:00Z");
+
+    scenario
+        .stimulate(
+            inTransaktion((transaktion, ereignisse) ->
+                transaktion.executeWithoutResult(status -> {
+                  ereignisse.publishEvent(
+                      new FristAbgelaufen(
+                          UUID.randomUUID(),
+                          "9900000000011",
+                          eigene,
+                          UUID.randomUUID(),
+                          Fristart.ANTWORT_LFA,
+                          faellig,
+                          true));
+                  ereignisse.publishEvent(
+                      new FristAbgelaufen(
+                          UUID.randomUUID(),
+                          "9900000000011",
+                          fremde,
+                          UUID.randomUUID(),
+                          Fristart.ANTWORT_NB,
+                          faellig,
+                          false));
+                  ereignisse.publishEvent(
+                      new FristLaeuftAb(
+                          UUID.randomUUID(),
+                          "9900000000011",
+                          fremde,
+                          UUID.randomUUID(),
+                          Fristart.ANTWORT_NB,
+                          faellig,
+                          false));
+                })))
+        .andWaitForStateChange(
+            () -> offenePublikationen(fremde) + offenePublikationen(eigene), anzahl -> anzahl == 0)
+        .andVerify(anzahl -> {
+          assertThat(klaerfaelle(eigene))
+              .singleElement()
+              .satisfies(zeile ->
+                  assertThat(zeile)
+                      .containsEntry("ursache", "FRIST_ABGELAUFEN")
+                      .containsEntry("prioritaet", "HOCH")
+                      .containsEntry("code", "ANTWORT_LFA")
+                      .containsEntry("frist_um", Timestamp.from(faellig)));
+          assertThat(klaerfaelle(fremde)).isEmpty();
+        });
+  }
+
+  @Test
+  void abschlussHaengtEinenHinweisAnDenOffenenKlaerfall(Scenario scenario) {
+    var vorgang = UUID.randomUUID();
+    var abschluss =
+        new VorgangAbgeschlossen(
+            UUID.randomUUID(),
+            "9900000000011",
+            vorgang,
+            Vorgangsart.LIEFERBEGINN,
+            "12345678913",
+            Vorgangsergebnis.ZUGEORDNET,
+            Optional.empty(),
+            JETZT);
+
+    scenario
+        .publish(
+            new VorgangInKlaerung(
+                UUID.randomUUID(),
+                "9900000000011",
+                vorgang,
+                de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.ANTWORT_NB_FEHLT,
+                de.dmnsoftware.mako.prozesse.api.Prioritaet.NORMAL,
+                Optional.empty(),
+                JETZT))
+        .andWaitForStateChange(() -> klaerfaelle(vorgang), zeilen -> !zeilen.isEmpty())
+        .andVerify(zeilen -> {});
+    scenario
+        .stimulate(
+            inTransaktion((transaktion, ereignisse) ->
+                transaktion.executeWithoutResult(status -> {
+                  ereignisse.publishEvent(abschluss);
+                  ereignisse.publishEvent(abschluss);
+                })))
+        .andWaitForStateChange(() -> eintraege(vorgang), anzahl -> anzahl == 2)
+        .andVerify(anzahl ->
+            assertThat(
+                    jdbc.sql(
+                            """
+                            select e.begruendung from klaerfall.klaerfall_eintrag e
+                            join klaerfall.klaerfall k on k.id = e.klaerfall_id
+                            where k.bezug_id = :vorgang and e.art = 'HINWEIS'
+                            """)
+                        .param("vorgang", vorgang)
+                        .query(String.class)
+                        .list())
+                .containsExactly("Vorgang abgeschlossen: ZUGEORDNET"));
   }
 
   @Test
