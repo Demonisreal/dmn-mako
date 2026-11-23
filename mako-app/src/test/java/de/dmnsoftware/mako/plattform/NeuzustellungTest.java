@@ -24,10 +24,12 @@ import org.springframework.modulith.events.core.TargetEventPublication;
 class NeuzustellungTest {
 
   private final List<ResubmissionOptions> zustellungen = new ArrayList<>();
+  private final List<String> gesichert = new ArrayList<>();
   private final SimpleMeterRegistry messwerte = new SimpleMeterRegistry();
   private final Neuzustellung neuzustellung =
       new Neuzustellung(
           new Aufzeichnung(),
+          (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
           new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 3),
           messwerte);
 
@@ -49,12 +51,37 @@ class NeuzustellungTest {
     var nachEinemVersuch =
         new Neuzustellung(
             new Aufzeichnung(),
+            (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
             new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 1),
             messwerte);
 
     nachEinemVersuch.shouldAbandon(ziel);
 
     assertThat(zaehlerstand("InterchangeEinlesen.einlesen")).isEqualTo(1);
+  }
+
+  @Test
+  void sichertDasEreignisNurBeimAufgeben() {
+    neuzustellung.shouldAbandon(new Publikation(1));
+    neuzustellung.shouldAbandon(new Publikation(2));
+
+    assertThat(gesichert).containsExactly(new UUID(0, 2) + " 3");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"einlesen, einlesen", "einlesen(de.x.Datei), einlesen(de.x.Datei)"})
+  void kennungOhnePunktZaehltGanz(String kennung, String listener) {
+    var ziel = TargetEventPublication.of("Ereignis", PublicationTargetIdentifier.of(kennung));
+    var nachEinemVersuch =
+        new Neuzustellung(
+            new Aufzeichnung(),
+            (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
+            new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 1),
+            messwerte);
+
+    nachEinemVersuch.shouldAbandon(ziel);
+
+    assertThat(zaehlerstand(listener)).isEqualTo(1);
   }
 
   @Test

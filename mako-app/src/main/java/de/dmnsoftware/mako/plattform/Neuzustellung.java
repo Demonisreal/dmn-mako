@@ -31,12 +31,17 @@ class Neuzustellung implements AbandonPolicy {
   }
 
   private final FailedEventPublications gescheiterte;
+  private final AufgegebeneEreignisse aufgegebene;
   private final Einstellungen einstellungen;
   private final MeterRegistry messwerte;
 
   Neuzustellung(
-      FailedEventPublications gescheiterte, Einstellungen einstellungen, MeterRegistry messwerte) {
+      FailedEventPublications gescheiterte,
+      AufgegebeneEreignisse aufgegebene,
+      Einstellungen einstellungen,
+      MeterRegistry messwerte) {
     this.gescheiterte = gescheiterte;
+    this.aufgegebene = aufgegebene;
     this.einstellungen = einstellungen;
     this.messwerte = messwerte;
   }
@@ -54,6 +59,7 @@ class Neuzustellung implements AbandonPolicy {
     if (versuche < einstellungen.hoechstversuche()) {
       return Decision.DEFAULT;
     }
+    aufgegebene.sichern(publikation.getIdentifier(), versuche);
     log.error(
         "Ereignis {} vom Typ {} nach {} Zustellversuchen aufgegeben",
         publikation.getIdentifier(),
@@ -71,7 +77,10 @@ class Neuzustellung implements AbandonPolicy {
     var ohneParameter =
         kennung.contains("(") ? kennung.substring(0, kennung.indexOf('(')) : kennung;
     int methode = ohneParameter.lastIndexOf('.');
-    var klasse = ohneParameter.substring(0, Math.max(methode, 0));
+    if (methode < 0) {
+      return kennung;
+    }
+    var klasse = ohneParameter.substring(0, methode);
     var einfacheKlasse =
         klasse.substring(Math.max(klasse.lastIndexOf('.'), klasse.lastIndexOf('$')) + 1);
     return einfacheKlasse + ohneParameter.substring(methode);

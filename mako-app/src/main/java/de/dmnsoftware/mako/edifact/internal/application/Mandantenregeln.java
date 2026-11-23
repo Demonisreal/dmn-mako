@@ -9,6 +9,8 @@ public interface Mandantenregeln {
 
   Duration lesezeit();
 
+  int paralleleLesungen();
+
   LeseGrenzen lesegrenzen();
 
   List<MarktpartnerId> marktpartner(String mandant);

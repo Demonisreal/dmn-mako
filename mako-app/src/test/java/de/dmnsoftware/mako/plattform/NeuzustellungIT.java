@@ -71,6 +71,20 @@ class NeuzustellungIT {
     }
 
     assertThat(status(kennung)).isEmpty();
+    assertThat(
+            jdbc.sql(
+                    """
+                    select listener, ereignistyp, ereignis, versuche from ereignisse.aufgegeben
+                    """)
+                .query()
+                .listOfRows())
+        .singleElement()
+        .satisfies(zeile -> {
+          assertThat((String) zeile.get("listener")).contains("Stoerempfaenger.empfangen");
+          assertThat((String) zeile.get("ereignistyp")).endsWith("Stoerung");
+          assertThat((String) zeile.get("ereignis")).contains(kennung.toString());
+          assertThat(zeile.get("versuche")).isEqualTo(3);
+        });
     assertThat(messwerte.find("mako.ereignisse.aufgegeben").counters())
         .singleElement()
         .satisfies(zaehler -> {

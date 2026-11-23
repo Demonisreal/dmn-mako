@@ -22,13 +22,25 @@ record Edifactkonfiguration(
     }
   }
 
-  record Edifact(Duration lesezeit) {}
+  record Edifact(Duration lesezeit, @DefaultValue("4") int paralleleLesungen) {
+
+    Edifact {
+      if (paralleleLesungen < 1) {
+        throw new IllegalArgumentException("Mindestens eine Lesung zur Zeit");
+      }
+    }
+  }
 
   record Eingang(@DefaultValue("32MB") DataSize hoechstgroesse) {}
 
   @Override
   public Duration lesezeit() {
     return edifact.lesezeit();
+  }
+
+  @Override
+  public int paralleleLesungen() {
+    return edifact.paralleleLesungen();
   }
 
   @Override
