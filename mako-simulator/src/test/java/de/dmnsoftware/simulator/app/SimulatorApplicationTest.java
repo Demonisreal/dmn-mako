@@ -1,4 +1,4 @@
-package de.dmnsoftware.mako.simulator;
+package de.dmnsoftware.simulator.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

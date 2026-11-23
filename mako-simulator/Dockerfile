@@ -13,9 +13,12 @@ COPY mako-testdaten/pom.xml mako-testdaten/
 COPY mako-app/pom.xml mako-app/
 COPY mako-simulator/pom.xml mako-simulator/
 RUN ./mvnw -B -pl mako-simulator -am dependency:go-offline
+COPY mako-kalender/src mako-kalender/src
+COPY mako-edifact/src mako-edifact/src
+COPY mako-testdaten/src mako-testdaten/src
 COPY mako-simulator/src mako-simulator/src
 RUN ./mvnw -B -pl mako-simulator -am package -DskipTests
-RUN java -Djarmode=tools -jar mako-simulator/target/mako-simulator-*.jar extract --layers --launcher --destination extracted
+RUN java -Djarmode=tools -jar mako-simulator/target/mako-simulator-*-exec.jar extract --layers --launcher --destination extracted
 
 FROM eclipse-temurin:25.0.5.1_2-jre-noble@sha256:2ec98aa522c472deadfd2b7c5b39bca680e33ef522a53a72f10789bdf89a6bb5
 RUN groupadd --gid 10001 mako \
