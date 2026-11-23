@@ -143,6 +143,7 @@
                   <excludedTestClasses>
                     <param>de.dmnsoftware.edifact.interchange.SpeicherTest</param>
                     <param>de.dmnsoftware.edifact.ArchitekturTest</param>
+                    <param>de.dmnsoftware.edifact.interchange.GrosseNachrichtTest</param>
                   </excludedTestClasses>
                 </configuration>
               </execution>
