@@ -24,6 +24,14 @@ final class AperakSchreiber {
           .rff("ACW", fehler.nachrichtenreferenz())
           .rff("AGO", fehler.dokumentennummer());
       fehler.vorgangsnummer().ifPresent(vorgang -> bau.rff("TN", vorgang));
+      if (!fehler.fehlerort().isEmpty()) {
+        bau.segment(
+            "FTX",
+            Datenelement.of("Z02"),
+            Datenelement.LEER,
+            Datenelement.LEER,
+            new Datenelement(fehler.fehlerort()));
+      }
     }
     return bau.segmente();
   }

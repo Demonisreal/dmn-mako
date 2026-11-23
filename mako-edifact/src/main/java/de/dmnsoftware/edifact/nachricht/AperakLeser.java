@@ -1,9 +1,11 @@
 package de.dmnsoftware.edifact.nachricht;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
+import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 final class AperakLeser {
@@ -62,11 +64,13 @@ final class AperakLeser {
     String nachrichtenreferenz = null;
     String dokumentennummer = null;
     Optional<String> vorgangsnummer = Optional.empty();
+    List<String> fehlerort = List.of();
     for (; !zeiger.amEnde() && !zeiger.steht("ERC"); zeiger.weiter()) {
       switch (zeiger.kennzeichen()) {
         case "RFF+ACW" -> nachrichtenreferenz = zeiger.text(0, 1);
         case "RFF+AGO" -> dokumentennummer = zeiger.text(0, 1);
         case "RFF+TN" -> vorgangsnummer = Optional.of(zeiger.text(0, 1));
+        case "FTX+Z02" -> fehlerort = fehlerort(zeiger);
         default -> {}
       }
     }
@@ -77,6 +81,18 @@ final class AperakLeser {
       throw zeiger.fehlt("RFF+AGO zum ERC");
     }
     return new Aperak.Anwendungsfehler(
-        fehlercode, nachrichtenreferenz, dokumentennummer, vorgangsnummer);
+        fehlercode, nachrichtenreferenz, dokumentennummer, vorgangsnummer, fehlerort);
+  }
+
+  private static List<String> fehlerort(Lesezeiger zeiger) {
+    var teile = zeiger.element(3).komponenten();
+    if (teile.size() > 5) {
+      throw zeiger.fehler(Grund.WERT_UNGUELTIG, "höchstens fünf Textteile", 3, 5);
+    }
+    var fehlerort = new ArrayList<String>();
+    for (int i = 0; i < teile.size(); i++) {
+      fehlerort.add(zeiger.text(3, i));
+    }
+    return fehlerort;
   }
 }

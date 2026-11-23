@@ -27,6 +27,48 @@ public record Interchangekopf(
   private static final Instant SPAETESTENS = Instant.parse("2100-01-01T00:00:00Z");
 
   public Interchangekopf {
+    pruefe(erstellt, referenz, anwendungsreferenz);
+  }
+
+  public Segment alsUnb() {
+    return unb(
+        Datenelement.of(absender.id(), absender.vergabestelle().unbCode()),
+        Datenelement.of(empfaenger.id(), empfaenger.vergabestelle().unbCode()),
+        erstellt,
+        referenz,
+        anwendungsreferenz,
+        test);
+  }
+
+  public static Segment unb(
+      Datenelement absender,
+      Datenelement empfaenger,
+      Instant erstellt,
+      String referenz,
+      Optional<String> anwendungsreferenz,
+      boolean test) {
+    pruefe(erstellt, referenz, anwendungsreferenz);
+    if (absender.istLeer() || empfaenger.istLeer()) {
+      throw new IllegalArgumentException("UNB braucht Absender und Empfänger");
+    }
+    return new Segment(
+            "UNB",
+            Datenelement.of("UNOC", "3"),
+            absender,
+            empfaenger,
+            Datenelement.of(DATUM.format(erstellt), UHRZEIT.format(erstellt)),
+            Datenelement.of(referenz),
+            Datenelement.LEER,
+            Datenelement.of(anwendungsreferenz.orElse("")),
+            Datenelement.LEER,
+            Datenelement.LEER,
+            Datenelement.LEER,
+            Datenelement.of(test ? "1" : ""))
+        .gekuerzt();
+  }
+
+  private static void pruefe(
+      Instant erstellt, String referenz, Optional<String> anwendungsreferenz) {
     if (!REFERENZ.matcher(referenz).matches()) {
       throw new IllegalArgumentException(
           "Datenaustauschreferenz verletzt die Zeichenregel der Allgemeinen Festlegungen");
@@ -39,22 +81,5 @@ public record Interchangekopf(
     if (anwendungsreferenz.filter(String::isEmpty).isPresent()) {
       throw new IllegalArgumentException("Leere Anwendungsreferenz");
     }
-  }
-
-  public Segment alsUnb() {
-    return new Segment(
-            "UNB",
-            Datenelement.of("UNOC", "3"),
-            Datenelement.of(absender.id(), absender.vergabestelle().unbCode()),
-            Datenelement.of(empfaenger.id(), empfaenger.vergabestelle().unbCode()),
-            Datenelement.of(DATUM.format(erstellt), UHRZEIT.format(erstellt)),
-            Datenelement.of(referenz),
-            Datenelement.LEER,
-            Datenelement.of(anwendungsreferenz.orElse("")),
-            Datenelement.LEER,
-            Datenelement.LEER,
-            Datenelement.LEER,
-            Datenelement.of(test ? "1" : ""))
-        .gekuerzt();
   }
 }
