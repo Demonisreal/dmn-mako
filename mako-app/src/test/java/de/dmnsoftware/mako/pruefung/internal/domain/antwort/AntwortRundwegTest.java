@@ -46,7 +46,8 @@ class AntwortRundwegTest {
       new ErcZuordnung(
           Map.of(
               Verstossart.PFLICHT_FEHLT, new ErcZuordnung.Fehlercode("Z29", true),
-              Verstossart.PID_NICHT_VERARBEITET, new ErcZuordnung.Fehlercode("Z31", false)));
+              Verstossart.PID_NICHT_VERARBEITET, new ErcZuordnung.Fehlercode("Z31", false),
+              Verstossart.ZEITINTERVALL_NEGATIV, new ErcZuordnung.Fehlercode("Z34", false)));
 
   @Test
   void contrlAufInterchangeEbene() {
@@ -139,13 +140,22 @@ class AntwortRundwegTest {
                         "D55078",
                         Optional.of("V1"),
                         ERC.fuer(Verstossart.PFLICHT_FEHLT),
-                        new Fehlerort("Beginn zum", Optional.of("DTM+92:2026?+00'"))),
+                        new Fehlerort("Beginn zum", Optional.of("DTM+92:2026?+00'")),
+                        List.of()),
                     new Aperakbau.Fehler(
                         "1",
                         "D55078",
                         Optional.of("V2"),
                         ERC.fuer(Verstossart.PID_NICHT_VERARBEITET),
-                        new Fehlerort("Prüfidentifikator"))))
+                        new Fehlerort("Prüfidentifikator"),
+                        List.of()),
+                    new Aperakbau.Fehler(
+                        "1",
+                        "D55078",
+                        Optional.of("V3"),
+                        ERC.fuer(Verstossart.ZEITINTERVALL_NEGATIV),
+                        new Fehlerort("x"),
+                        List.of("DTM+163:202609302200?+00:303'", "DTM+164:202609302200?+00:303'"))))
             .orElseThrow();
     var anerkennungen =
         bau.anerkennungen(
@@ -156,8 +166,11 @@ class AntwortRundwegTest {
 
     assertThat(fehlermeldung.dokumentenname()).isEqualTo("313");
     assertThat(fehlermeldung.anwendungsfehler())
-        .extracting(fehler -> fehler.fehlercode(), fehler -> fehler.fehlerort().size())
-        .containsExactly(tuple("Z29", 2), tuple("Z31", 0));
+        .extracting(
+            fehler -> fehler.fehlercode(),
+            fehler -> fehler.fehlerort().size(),
+            fehler -> fehler.information().size())
+        .containsExactly(tuple("Z29", 2, 0), tuple("Z31", 0, 0), tuple("Z34", 0, 2));
     assertThat(anerkennungen)
         .extracting(aperak -> aperak.kopf().referenz())
         .containsExactly("1", "2");

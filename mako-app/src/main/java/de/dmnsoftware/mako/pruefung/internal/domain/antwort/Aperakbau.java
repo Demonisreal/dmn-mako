@@ -26,7 +26,13 @@ public final class Aperakbau {
       String dokumentennummer,
       Optional<String> vorgangsnummer,
       ErcZuordnung.Fehlercode code,
-      Fehlerort ort) {}
+      Fehlerort ort,
+      List<String> information) {
+
+    public Fehler {
+      information = List.copyOf(information);
+    }
+  }
 
   public record Anerkennung(
       String nachrichtenreferenz, String dokumentennummer, Optional<String> vorgangsnummer) {}
@@ -47,6 +53,7 @@ public final class Aperakbau {
               var code = eintrag.code();
               return new Aperak.Anwendungsfehler(
                   code.erc(),
+                  eintrag.information(),
                   eintrag.nachrichtenreferenz(),
                   eintrag.dokumentennummer(),
                   eintrag.vorgangsnummer(),

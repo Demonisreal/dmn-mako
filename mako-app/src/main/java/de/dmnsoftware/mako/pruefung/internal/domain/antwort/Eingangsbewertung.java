@@ -311,8 +311,7 @@ public final class Eingangsbewertung {
         for (var verstoss : ahb.kopf().verstoesse()) {
           var code = erc.fuer(verstoss.art());
           codes.add(code.erc());
-          fehler.add(
-              new Aperakbau.Fehler(referenz, dokument, Optional.empty(), code, verstoss.ort()));
+          fehler.add(fehler(referenz, dokument, Optional.empty(), code, verstoss));
         }
         for (var vorfall : syntax.geschaeftsvorfaelle()) {
           vorfaelle.add(
@@ -339,7 +338,8 @@ public final class Eingangsbewertung {
                       dokument,
                       vorgangsnummer,
                       code,
-                      new Fehlerort("Prüfidentifikator")));
+                      new Fehlerort("Prüfidentifikator"),
+                      List.of()));
               vorfaelle.add(bewertet(vorfall, Ausgang.ABGELEHNT, List.of(code.erc())));
             }
             case Vorfallergebnis.Geprueft(var _, var befund) -> {
@@ -349,8 +349,7 @@ public final class Eingangsbewertung {
               for (var verstoss : befund.verstoesse()) {
                 var code = erc.fuer(verstoss.art());
                 codes.add(code.erc());
-                fehler.add(
-                    new Aperakbau.Fehler(referenz, dokument, vorgangsnummer, code, verstoss.ort()));
+                fehler.add(fehler(referenz, dokument, vorgangsnummer, code, verstoss));
               }
               if (codes.isEmpty()) {
                 pruefeZeit(bis);
@@ -363,7 +362,8 @@ public final class Eingangsbewertung {
                             dokument,
                             vorgangsnummer,
                             new ErcZuordnung.Fehlercode(code, false),
-                            new Fehlerort("Vorgang")));
+                            new Fehlerort("Vorgang"),
+                            List.of()));
                   }
                   case Zuordnungsbefund.NichtGeprueft(var grund) ->
                       offen.add(
@@ -407,6 +407,20 @@ public final class Eingangsbewertung {
                 ? Ergebnis.KLAERUNG
                 : Ergebnis.VERARBEITBAR;
     return new Bewertung(antwort, gesamt, Optional.empty(), bewertungen);
+  }
+
+  private static Aperakbau.Fehler fehler(
+      String referenz,
+      String dokument,
+      Optional<String> vorgangsnummer,
+      ErcZuordnung.Fehlercode code,
+      Verstoss verstoss) {
+    var information =
+        verstoss.art() == Verstossart.ZEITINTERVALL_NEGATIV
+            ? verstoss.ort().teile()
+            : List.<String>of();
+    return new Aperakbau.Fehler(
+        referenz, dokument, vorgangsnummer, code, verstoss.ort(), information);
   }
 
   private static Ergebnis gesamt(List<Ausgang> ausgaenge) {

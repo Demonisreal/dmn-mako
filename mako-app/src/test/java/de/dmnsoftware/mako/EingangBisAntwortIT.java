@@ -360,6 +360,8 @@ class EingangBisAntwortIT {
         .allSatisfy(anwendungsfehler -> {
           assertThat(anwendungsfehler.fehlercode()).isEqualTo("Z34");
           assertThat(anwendungsfehler.fehlerort()).isEmpty();
+          assertThat(anwendungsfehler.information())
+              .containsExactly("DTM+163:202609302200?+00:303'", "DTM+164:202609302200?+00:303'");
         });
   }
 
