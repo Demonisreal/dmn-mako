@@ -12,15 +12,4 @@ public record InterchangeUnlesbar(
     Instant empfangenUm,
     Unb unb,
     List<Syntaxbefund> befunde,
-    Optional<String> nachrichtentyp) {
-
-  public InterchangeUnlesbar(
-      UUID interchange,
-      UUID eingang,
-      String mandant,
-      Instant empfangenUm,
-      Unb unb,
-      List<Syntaxbefund> befunde) {
-    this(interchange, eingang, mandant, empfangenUm, unb, befunde, Optional.empty());
-  }
-}
+    Optional<String> nachrichtentyp) {}

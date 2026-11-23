@@ -5,5 +5,5 @@ import java.util.UUID;
 
 public interface Nachrichten {
 
-  Nachrichtenrohling rohling(UUID nachricht);
+  Nachrichtenrohling rohling(String mandant, UUID nachricht);
 }

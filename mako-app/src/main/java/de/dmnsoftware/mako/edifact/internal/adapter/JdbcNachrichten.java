@@ -17,15 +17,16 @@ class JdbcNachrichten implements Nachrichten {
   }
 
   @Override
-  public Nachrichtenrohling rohling(UUID nachricht) {
+  public Nachrichtenrohling rohling(String mandant, UUID nachricht) {
     return jdbc.sql(
             """
             select i.kopfdaten, i.referenz, n.rohdaten
             from edifact.nachricht n
             join edifact.interchange i on i.id = n.interchange_id
-            where n.id = :nachricht
+            where n.id = :nachricht and n.mandant_id = :mandant
             """)
         .param("nachricht", nachricht)
+        .param("mandant", mandant)
         .query((zeile, nummer) ->
             Eingangsleser.rohling(
                 zeile.getBytes("kopfdaten"),

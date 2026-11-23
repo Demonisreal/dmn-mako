@@ -136,6 +136,10 @@ public final class Eingangsbewertung {
     this.pruefzeit = pruefzeit;
   }
 
+  public Bewertung abgebrochen(Klaerungsgrund grund) {
+    return klaerung(grund);
+  }
+
   public Bewertung unlesbar(
       Optional<Segment> unb, Optional<String> typ, List<Parserfehler> fehler, Instant jetzt) {
     if (unb.isEmpty()) {

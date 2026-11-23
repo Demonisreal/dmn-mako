@@ -17,9 +17,11 @@ import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.kalender.Werktagsdateien;
 import de.dmnsoftware.kalender.Werktagskalender;
+import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.GeleseneNachricht;
+import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
 import de.dmnsoftware.mako.edifact.api.InterchangeUnlesbar;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
@@ -55,6 +57,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class InterchangePruefenTest {
@@ -251,7 +255,8 @@ class InterchangePruefenTest {
             "demo",
             EMPFANGEN,
             new Unb.Unbrauchbar("0020 fehlt"),
-            List.of()));
+            List.of(),
+            Optional.empty()));
 
     assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
         .isEqualTo(Klaerungsgrund.UNB_UNBRAUCHBAR);
@@ -274,7 +279,8 @@ class InterchangePruefenTest {
             new Unb.Roh(unb),
             List.of(
                 new Syntaxbefund(
-                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty()))));
+                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty())),
+            Optional.empty()));
 
     var contrl = einziges(ContrlZumVersand.class);
     assertThat(contrl.contrl().antwort().fehlercode()).hasValue(7);
@@ -298,7 +304,8 @@ class InterchangePruefenTest {
             new Unb.Gelesen(gelesen(55078).unb().kopf(), unb),
             List.of(
                 new Syntaxbefund(
-                    Grund.WERT_UNGUELTIG, Ebene.UCD, 6, "DTM", 2, 2, Optional.of(bezug)))));
+                    Grund.WERT_UNGUELTIG, Ebene.UCD, 6, "DTM", 2, 2, Optional.of(bezug))),
+            Optional.empty()));
 
     var antwort = einziges(ContrlZumVersand.class).contrl().nachrichten().getFirst();
     assertThat(antwort.segmentfehler().getFirst().segmentposition()).isEqualTo(5);
@@ -328,7 +335,8 @@ class InterchangePruefenTest {
             new Unb.Roh(unb),
             List.of(
                 new Syntaxbefund(
-                    Grund.UNERWARTETES_SEGMENT, Ebene.UCS, 3, "UCI", 0, 0, Optional.of(bezug)))));
+                    Grund.UNERWARTETES_SEGMENT, Ebene.UCS, 3, "UCI", 0, 0, Optional.of(bezug))),
+            Optional.empty()));
 
     assertThat(alle(ContrlZumVersand.class)).isEmpty();
     assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
@@ -459,7 +467,8 @@ class InterchangePruefenTest {
             new Unb.Roh(gelesen(13017).unb().segment()),
             List.of(
                 new Syntaxbefund(
-                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty()))));
+                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty())),
+            Optional.empty()));
 
     assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
         .isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
@@ -658,6 +667,73 @@ class InterchangePruefenTest {
         .contains("Marktlokation unbekannt");
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "LESEZEIT_UEBERSCHRITTEN, LESEN_ABGEBROCHEN",
+    "LESEN_FEHLGESCHLAGEN, LESEN_ABGEBROCHEN",
+    "NACHRICHT_ZU_GROSS, NACHRICHT_ZU_GROSS"
+  })
+  void abgebrocheneDateiIstKlaerfallMitPruefergebnis(Abbruchgrund abbruch, Klaerungsgrund grund) {
+    var interchange = UUID.randomUUID();
+
+    pruefe(new InterchangeAbgebrochen(interchange, UUID.randomUUID(), "demo", EMPFANGEN, abbruch));
+
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(grund);
+    assertThat(ergebnisse.ergebnisse)
+        .singleElement()
+        .satisfies(ergebnis -> {
+          assertThat(ergebnis.interchange()).isEqualTo(interchange);
+          assertThat(ergebnis.ergebnis()).isEqualTo(Pruefergebnis.Ergebnis.KLAERUNG);
+          assertThat(ergebnis.nachrichtentyp()).isEqualTo("UNBEKANNT");
+        });
+    assertThat(ergebnisse.antworten)
+        .singleElement()
+        .satisfies(zeile -> {
+          assertThat(zeile.klaerung()).contains(grund);
+          assertThat(zeile.frist().faelligBis()).isEqualTo(EMPFANGEN.plusSeconds(15 * 60));
+        });
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+  }
+
+  @Test
+  void contrlMitFehlerAufDateiebeneBekommtKeineAntwort() {
+    pruefe(
+        new InterchangeUnlesbar(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "demo",
+            EMPFANGEN,
+            new Unb.Roh(gelesen(55078).unb().segment()),
+            List.of(
+                new Syntaxbefund(
+                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty())),
+            Optional.of("CONTRL")));
+
+    assertThat(alle(ContrlZumVersand.class)).isEmpty();
+    assertThat(einziges(PruefungFehlgeschlagen.UebertragungsdateiZurKlaerung.class).grund())
+        .isEqualTo(Klaerungsgrund.CONTRL_MIT_FEHLER);
+    assertThat(ergebnisse.ergebnisse.getFirst().nachrichtentyp()).isEqualTo("CONTRL");
+  }
+
+  @Test
+  void typAusDemEreignisBestimmtDieFrist() {
+    pruefe(
+        new InterchangeUnlesbar(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "demo",
+            EMPFANGEN,
+            new Unb.Roh(gelesen(13017).unb().segment()),
+            List.of(
+                new Syntaxbefund(
+                    Grund.EMPFAENGER_FALSCH, Ebene.UCI, 1, "UNB", 4, 1, Optional.empty())),
+            Optional.of("MSCONS")));
+
+    assertThat(ergebnisse.antworten.getFirst().frist().faelligBis())
+        .isEqualTo(EMPFANGEN.plusSeconds(6 * 60 * 60));
+  }
+
   private InterchangeGelesen contrl(Contrl.Aktion aktion, String kennung) {
     var partner = new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
     var wir = new MarktpartnerId("9900000000011", Vergabestelle.BDEW);
@@ -699,7 +775,7 @@ class InterchangePruefenTest {
         new InterchangePruefen(
             WAHL,
             new Eingangsbewertung(WAHL, zuordnung, uhr, Duration.ofSeconds(30)),
-            rohlinge::get,
+            (mandant, nachricht) -> rohlinge.get(nachricht),
             ergebnisse,
             ereignisse::add,
             KALENDER,
@@ -707,6 +783,7 @@ class InterchangePruefenTest {
     switch (ereignis) {
       case InterchangeGelesen gelesen -> pruefen.gelesen(gelesen);
       case InterchangeUnlesbar unlesbar -> pruefen.unlesbar(unlesbar);
+      case InterchangeAbgebrochen abgebrochen -> pruefen.abgebrochen(abgebrochen);
       default -> throw new IllegalArgumentException();
     }
   }

@@ -122,7 +122,7 @@ class InterchangeIT {
                       .query(String.class)
                       .list())
               .containsExactly("55002");
-          var rohling = nachrichten.rohling(nachricht.nachricht());
+          var rohling = nachrichten.rohling("demo", nachricht.nachricht());
           assertThat(rohling.kopf()).isEqualTo(utilmd.kopf());
           assertThat(rohling.unb()).isEqualTo(gelesen.unb().segment());
           assertThat(rohling.segmente().stream().map(GelesenesSegment::segment))
@@ -148,7 +148,8 @@ class InterchangeIT {
         .toArriveAndVerify((gelesen, eingangId) -> {
           assertThat(gelesen.eingang()).isEqualTo(eingangId);
           assertThat(interchange(gelesen.interchange())).containsEntry("status", "DUBLETTE");
-          assertThat(nachrichten.rohling(gelesen.nachrichten().getFirst().nachricht()).kopf())
+          assertThat(
+                  nachrichten.rohling("demo", gelesen.nachrichten().getFirst().nachricht()).kopf())
               .isNotNull();
         });
   }

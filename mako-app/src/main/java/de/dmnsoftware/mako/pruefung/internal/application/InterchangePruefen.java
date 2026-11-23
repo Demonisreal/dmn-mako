@@ -8,6 +8,7 @@ import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
 import de.dmnsoftware.kalender.Werktagskalender;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
+import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
 import de.dmnsoftware.mako.edifact.api.InterchangeUnlesbar;
 import de.dmnsoftware.mako.edifact.api.Nachrichten;
@@ -93,7 +94,7 @@ class InterchangePruefen {
                     new Eingangsbewertung.Eingangsnachricht(
                         nachricht.nachricht(), nachricht.kennung()))
                 .toList(),
-            nachrichten::rohling),
+            nachricht -> nachrichten.rohling(gelesen.mandant(), nachricht)),
         eingang,
         Optional.of(umschlag),
         typ);
@@ -112,10 +113,13 @@ class InterchangePruefen {
         };
     var umschlag = unb.flatMap(InterchangePruefen::umschlag);
     var typ =
-        unlesbar.befunde().stream()
-            .flatMap(befund -> befund.nachricht().stream())
-            .map(bezug -> bezug.kennung().komponente(0))
-            .findFirst();
+        unlesbar
+            .nachrichtentyp()
+            .or(() ->
+                unlesbar.befunde().stream()
+                    .flatMap(befund -> befund.nachricht().stream())
+                    .map(bezug -> bezug.kennung().komponente(0))
+                    .findFirst());
     verbuche(
         bewertung.unlesbar(
             umschlag.isPresent() ? unb : Optional.empty(),
@@ -125,6 +129,24 @@ class InterchangePruefen {
         eingang,
         umschlag,
         typ);
+  }
+
+  @ApplicationModuleListener
+  void abgebrochen(InterchangeAbgebrochen abgebrochen) {
+    var grund =
+        switch (abgebrochen.grund()) {
+          case LESEZEIT_UEBERSCHRITTEN, LESEN_FEHLGESCHLAGEN -> Klaerungsgrund.LESEN_ABGEBROCHEN;
+          case NACHRICHT_ZU_GROSS -> Klaerungsgrund.NACHRICHT_ZU_GROSS;
+        };
+    verbuche(
+        bewertung.abgebrochen(grund),
+        new Eingang(
+            abgebrochen.interchange(),
+            abgebrochen.mandant(),
+            abgebrochen.empfangenUm(),
+            Instant.now(uhr)),
+        Optional.empty(),
+        Optional.empty());
   }
 
   private void verbuche(

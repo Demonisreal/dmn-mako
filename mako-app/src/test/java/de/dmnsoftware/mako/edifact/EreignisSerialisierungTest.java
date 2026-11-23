@@ -174,7 +174,13 @@ class EreignisSerialisierungTest {
             List.of(befundInNachricht),
             Optional.of("UTILMD")),
         new InterchangeUnlesbar(
-            interchange, eingang, "demo", JETZT, new Unb.Roh(kopf.alsUnb()), List.of(befundImUnb)),
+            interchange,
+            eingang,
+            "demo",
+            JETZT,
+            new Unb.Roh(kopf.alsUnb()),
+            List.of(befundImUnb),
+            Optional.empty()),
         new InterchangeUnlesbar(
             interchange,
             eingang,

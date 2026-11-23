@@ -312,6 +312,29 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void contrlAnEineFremdeIdBekommtKeineAntwort() {
+    var fremd = new MarktpartnerId("9900000000045", Vergabestelle.BDEW);
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("MK1", fremd, PARTNER);
+    roh(
+        new Testinterchange(new Testkennungen(8), JETZT.minusSeconds(60))
+            .bytes(PARTNER, fremd, bestaetigung));
+
+    assertThat(antworten()).isEmpty();
+    assertThat(klaerungen()).containsExactly(Klaerungsgrund.CONTRL_MIT_FEHLER);
+  }
+
+  @Test
+  void zuGrosseNachrichtIstKlaerfall() {
+    var text = text(55078);
+    var fuellung = ("FTX+ACB+++" + "X".repeat(500) + "'\n").repeat(9_000);
+    eingang(text.replace("UNT+", fuellung + "UNT+"));
+
+    assertThat(antworten()).isEmpty();
+    assertThat(klaerungen()).containsExactly(Klaerungsgrund.NACHRICHT_ZU_GROSS);
+    assertThat(fristen()).containsExactly("KLAERUNG " + JETZT.plus(Duration.ofMinutes(15)));
+  }
+
+  @Test
   void eingehendeContrlAlsDubletteBekommtKeineAntwort() {
     var bestaetigung = new Testnachrichten(JETZT).bestaetigung("MK1", WIR, PARTNER);
     var andere = new Testnachrichten(JETZT).bestaetigung("MK2", WIR, PARTNER);

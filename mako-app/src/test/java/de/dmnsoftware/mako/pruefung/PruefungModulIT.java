@@ -50,7 +50,7 @@ class PruefungModulIT {
 
     @Bean
     Nachrichten nachrichten() {
-      return ROHLINGE::get;
+      return (mandant, nachricht) -> ROHLINGE.get(nachricht);
     }
   }
 
