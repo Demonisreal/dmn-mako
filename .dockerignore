@@ -1,0 +1,6 @@
+*
+!mvnw
+!.mvn
+!pom.xml
+!mako-*/pom.xml
+!mako-*/src
