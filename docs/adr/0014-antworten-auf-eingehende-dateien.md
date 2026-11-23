@@ -39,9 +39,11 @@ Ein Geschäftsvorfall ist bei UTILMD der Vorgang (ab IDE), bei MSCONS die Nachri
 
 | Eingang | Antwort |
 |---|---|
+| Datei größer als `mako.eingang.hoechstgroesse` | wird nicht angenommen, der Kanal erfährt es |
 | dieselbe Datei noch einmal (gleiche SHA-256) | keine |
+| Lesen dauert zu lange oder scheitert, Nachricht größer als 4 MiB | keine Antwort, Klärfall mit CONTRL-Frist |
 | UNB 0004, 0010 oder 0020 fehlt oder ist ungültig | keine CONTRL, weil sie nicht adressierbar wäre (AHB CONTRL 2.2.2.1); Klärfall |
-| Eingang ist selbst eine CONTRL | nie eine Antwort (AHB CONTRL 2.2.2.2); mit Fehlern Klärfall |
+| Eingang ist selbst eine CONTRL | nie eine Antwort (AHB CONTRL 2.2.2.2), auch nicht bei Dublette, fremdem Empfänger oder Fehlern im UNB; mit Fehlern Klärfall. Erkannt wird sie am Typ der ersten UNH. |
 | gleiche Absenderreferenz, anderer Inhalt | CONTRL UCI 26 |
 | Syntaxfehler beim Lesen | CONTRL auf der Ebene des Fehlers |
 | Empfänger im UNB gehört nicht zum Mandanten | CONTRL UCI 7 |
@@ -54,6 +56,7 @@ Ein Geschäftsvorfall ist bei UTILMD der Vorgang (ab IDE), bei MSCONS die Nachri
 | Fehler im Kopf einer UTILMD | eine APERAK 313 für die Nachricht ohne Vorgangsbezug |
 | AHB-Fehler in Geschäftsvorfällen | eine APERAK 313 je Eingangsdatei, je Fehler ein ERC-Block mit Fehlerort und Vorgangsbezug |
 | fehlerfreie Geschäftsvorfälle | je Geschäftsvorfall eine APERAK 312, zusammen in einer Datei |
+| Prüfung dauert länger als `mako.pruefung.pruefzeit` | keine Antwort, Klärfall |
 
 Je Eingangsdatei entstehen so höchstens zwei Antwortdateien.
 
@@ -63,8 +66,9 @@ Der Absender jeder ausgehenden Datei ist eine Marktpartner-ID des Mandanten, auc
 
 ### Fehlercodes
 
+- **Umfang einer CONTRL:** Je Nachricht meldet sie höchstens 99 Segment- und Datenelementfehler. Danach sammelt die Prüfung nicht weiter, die Nachricht ist ohnehin abgelehnt. Das ist eine Lesart. Die Quellen nennen keine Obergrenze, aber eine CONTRL, die selbst die Segmentgrenze sprengt oder den Speicher füllt, hilft niemandem.
 - **CONTRL:** DE0085 hängt von der Ebene ab, auf der der Fehler liegt (UCI, UCM, UCS, UCD). Jede Ebene erlaubt nur bestimmte Codes. Fehlt für einen Grund auf einer Ebene ein passender Code, gilt der nächstliegende. Diese Fälle sind als Lesart markiert. Ein Property-Test prüft, dass jede Kombination aus Grund und Ebene einen erlaubten Code liefert.
-- **APERAK:** Jede Verstoßart hat genau einen Fehlercode. Die Zuordnung steht als Daten in `regeln/<stand>/fehler/aperak.yaml`.
+- **APERAK:** Jede Verstoßart hat genau einen Fehlercode. Wo der Fehler sitzt, steht in SG5 FTX+Z02. Z34 nennt die Segmente des Intervalls stattdessen in SG4 FTX+ABO, wie es das AHB APERAK vorgibt. Die Zuordnung steht als Daten in `regeln/<stand>/fehler/aperak.yaml`.
 
   | Verstoß | ERC |
   |---|---|
@@ -79,6 +83,8 @@ Der Absender jeder ausgehenden Datei ist eine Marktpartner-ID des Mandanten, auc
   | Prüfidentifikator wird in unserer Rolle nicht verarbeitet | Z31 |
 
 ### Fristen
+
+Ist der Nachrichtentyp einer Datei nicht bekannt, gilt die strengere Frist der UTILMD. Klärfälle bekommen die Frist, die die Antwort gehabt hätte: Fälle auf Dateiebene die CONTRL-Frist, Geschäftsvorfälle die APERAK-Frist.
 
 Gerechnet wird in deutscher Zeit, gespeichert in UTC.
 

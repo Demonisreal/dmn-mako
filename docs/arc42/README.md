@@ -94,11 +94,11 @@ sequenceDiagram
   participant E as edifact
   participant Pr as pruefung
   P->>T: Datei
-  T->>T: speichern, Dublette per SHA-256
+  T->>T: Größe prüfen, speichern, Dublette per SHA-256
   T-->>E: DateiEmpfangen
-  E->>E: Interchange lesen, Zeitlimit
-  E-->>Pr: InterchangeGelesen / InterchangeUnlesbar
-  Pr->>Pr: Hülle, Syntax, AHB je Geschäftsvorfall
+  E->>E: Interchange lesen, ohne Transaktion, Zeitlimit
+  E-->>Pr: InterchangeGelesen / InterchangeUnlesbar / InterchangeAbgebrochen
+  Pr->>Pr: Hülle, Syntax, AHB je Geschäftsvorfall, Prüfzeitgrenze
   Pr-->>E: ContrlZumVersand / AntwortdateiZumVersand
   E-->>T: DateiZumVersand
   T->>P: CONTRL bzw. APERAK 313 und 312
@@ -107,6 +107,8 @@ sequenceDiagram
 
 - Jeder Pfeil mit gestrichelter Linie ist ein Event über die Outbox. Jeder Schritt läuft in eigener Transaktion und schreibt zuerst seine eigene Zeile. Ein zweites Mal zugestellt, tut er nichts.
 - Die Ergebnisse `NachrichtGeprueft` und `PruefungFehlgeschlagen` lesen `prozesse`, `messwerte` und `klaerfall`.
+- Ein abgebrochenes Lesen (Zeitlimit, Lesefehler, Nachricht über 4 MiB) wird in `pruefung` zum Klärfall mit CONTRL-Frist, ohne Antwort.
+- Scheitert ein Listener, stellt `plattform` das Event im Takt erneut zu. Nach einer Höchstzahl an Versuchen gibt das System auf und zählt das als Metrik.
 - Welche Antwort in welchem Fall entsteht, steht in [ADR 0014](../adr/0014-antworten-auf-eingehende-dateien.md).
 
 Der Lieferantenwechsel kommt als zweiter Ablauf dazu.
@@ -130,7 +132,9 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
   - Kommt ein Event noch einmal, entsteht weder eine zweite Zeile noch ein zweites Event.
 - **Feindliche Dateien:**
   - Der EDIFACT-Leser hat Grenzen für Segmentlänge, Elemente und Komponenten, Dateigröße, Segmente je Nachricht und Nachrichten je Datei, dazu eine eigene Grenze für gesammelte Nachrichten.
-  - Das Lesen hat ein Zeitlimit.
+  - Das Lesen hat ein Zeitlimit, die Prüfung eine eigene Prüfzeitgrenze.
+  - Dateien über `mako.eingang.hoechstgroesse` nimmt `transport` gar nicht erst an.
+  - Nachrichten werden einzeln geprüft, damit der Speicher nicht mit der Dateigröße wächst.
   - Fehlermeldungen enthalten keine Werte aus der Datei.
 - **Nachvollziehbarkeit:** Jedes Prüfergebnis speichert den Regelstand (Verzeichnis und SHA-256 aller Regeldateien).
 - **Offen:** Problem Details für die API, Logging und Tracing.

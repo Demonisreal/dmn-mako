@@ -39,6 +39,7 @@ Sobald offene Einträge erneut zugestellt werden, kann ein Listener dasselbe Eve
 
 Mit den ersten Listenern (Eingang, Lesen, Prüfung) sind die beiden offenen Punkte entschieden:
 
-- **Neuzustellung beim Start:** `spring.modulith.events.republish-outstanding-events-on-restart=true`. Offene Einträge gehen nach einem Neustart noch einmal an ihre Listener. Eine zeitgesteuerte Neuzustellung im laufenden Betrieb kommt mit dem Lieferantenwechsel, weil erst dort Listener länger blockiert sein können.
+- **Neuzustellung beim Start:** `spring.modulith.events.republish-outstanding-events-on-restart=true`. Offene Einträge gehen nach einem Neustart noch einmal an ihre Listener.
+- **Neuzustellung im Betrieb:** Fehlgeschlagene Einträge stellt `plattform` im Takt erneut zu (`FailedEventPublications`, mit Mindestalter). Nach einer Höchstzahl an Versuchen gibt das System auf. Es schreibt dann ein ERROR-Log ohne Werte aus Dateien und zählt `mako.ereignisse.aufgegeben` mit dem Listener als Tag hoch. Daran hängt der Alarm im Monitoring. Ein Klärfall entsteht daraus nicht, weil das ein Betriebsfehler ist und keine fachliche Frage.
 - **Aufräumen:** `spring.modulith.events.completion-mode=delete`. Ein erledigter Eintrag wird sofort gelöscht. Die Registry ist reine Outbox. Was fachlich nachvollziehbar bleiben muss, steht in den Tabellen der Module, etwa Eingang, Interchange und Prüfergebnis mit Regelstand.
 - **Idempotenz:** Jeder Listener schreibt zuerst seine eigene Zeile mit einem eindeutigen Schlüssel (insert first, `on conflict do nothing`). Gelingt das nicht, ist das Event schon verarbeitet, und der Listener veröffentlicht nichts erneut.

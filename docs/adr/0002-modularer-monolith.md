@@ -94,6 +94,6 @@ Mit der Eingangsprüfung haben die Events ihre endgültigen Namen bekommen. Die 
 - **Umbenennungen:**
   - Aus `NachrichtEmpfangen` wurde `DateiEmpfangen`, weil `transport` Dateien kennt und keine Nachrichten.
   - Aus `NachrichtGelesen` und `NachrichtUnlesbar` wurden die drei Interchange-Events, weil eine Übertragungsdatei mehrere Nachrichten tragen kann und als Ganzes abgelehnt wird.
-- **Zuordnungsauskunft:** Sie ist ein Port in `pruefung.api`, den `prozesse` umsetzt. So fragt die Prüfung nach dem Vorgang, ohne von `prozesse` abzuhängen. Solange `prozesse` keine Umsetzung liefert, meldet die Standard-Umsetzung „nicht geprüft“.
+- **Zuordnungsauskunft:** Sie ist ein Port in `pruefung.api`, den `prozesse` umsetzt. So fragt die Prüfung nach dem Vorgang, ohne von `prozesse` abzuhängen. Gibt es keine Umsetzung, gilt die Zuordnung als „nicht geprüft“, und der Grund steht im Prüfergebnis.
 - **Ausgangspruefung:** Sie prüft ausgehende UTILMD gegen dieselben Schablonen, bevor `prozesse` einen Versand beauftragt.
 - **Werktagskalender:** Er ist kein App-Modul, sondern die Bibliothek `mako-kalender` (ADR 0013), weil `pruefung` und `prozesse` ihn beide brauchen. Die Bean stellt `plattform` bereit, ebenso eine gemeinsame `Clock`.

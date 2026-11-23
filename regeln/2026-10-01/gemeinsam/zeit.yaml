@@ -79,7 +79,7 @@ bedingungen:
     pruefbarkeit: ja
     q: "40:1793"
     beschreibung: "Der Zeitpunkt liegt in der deutschen Sommerzeit (Tabelle AF 3.5)."
-    hinweis: "Zeitpunkte nach tabelle_bis stehen nicht mehr in der AF-Tabelle; die Zonenregel rechnet weiter, der Lader soll das als nicht geprüft melden."
+    hinweis: "Zeitpunkte außerhalb der zeittabelle sind nicht entscheidbar und gelten als nicht geprüft."
     praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "sommerzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2032-10-31T01:00:00Z", tabelle_q: "AF 35:1574"}}
   "491":
     art: voraussetzung
@@ -87,7 +87,7 @@ bedingungen:
     pruefbarkeit: ja
     q: "40:1805"
     beschreibung: "Der Zeitpunkt liegt in der deutschen Winterzeit (Tabelle AF 3.6)."
-    hinweis: "Zeitpunkte nach tabelle_bis stehen nicht mehr in der AF-Tabelle; die Zonenregel rechnet weiter, der Lader soll das als nicht geprüft melden."
+    hinweis: "Zeitpunkte außerhalb der zeittabelle sind nicht entscheidbar und gelten als nicht geprüft."
     praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "winterzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2033-03-27T01:00:00Z", tabelle_q: "AF 37:1677"}}
   "492":
     art: voraussetzung
