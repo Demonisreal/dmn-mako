@@ -16,6 +16,7 @@ RUN ./mvnw -B -pl mako-app -am dependency:go-offline
 COPY mako-kalender/src mako-kalender/src
 COPY mako-edifact/src mako-edifact/src
 COPY mako-testdaten/src mako-testdaten/src
+COPY mako-simulator/src mako-simulator/src
 COPY regeln regeln
 COPY mako-app/src mako-app/src
 RUN ./mvnw -B -pl mako-app -am package -DskipTests
