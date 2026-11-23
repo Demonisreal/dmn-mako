@@ -65,13 +65,11 @@ class AusgangPruefenTest {
   }
 
   @Test
-  void anmeldungAusDemTypisiertenModellIstUnvollstaendig() {
+  void anmeldungAusDemTypisiertenModellIstFehlerfrei() {
     var anmeldung =
         new Testnachrichten(JETZT).anmeldung(WIR, NETZ, MaloId.mitPruefziffer("5123869678"), ENDE);
 
-    assertThat(verstoesse(anmeldung))
-        .extracting(verstoss -> verstoss.fehlercode() + " " + verstoss.fehlerort().getFirst())
-        .contains("Z29 Kunde des Lieferanten", "Z29 Daten des Kunden des Lieferanten");
+    assertThat(pruefen.pruefe("demo", anmeldung)).isInstanceOf(Ausgangsbefund.Fehlerfrei.class);
   }
 
   @Test
@@ -132,10 +130,16 @@ class AusgangPruefenTest {
                 new Pruefidentifikator(pid),
                 Optional.empty(),
                 ende,
-                Optional.of("E01"),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(new Utilmd.Transaktionsgrund("E01", Optional.empty())),
                 status,
+                Optional.empty(),
                 List.of(MaloId.mitPruefziffer("5123869678")),
                 List.of(),
-                Optional.of("V55010"))));
+                Optional.of("V55010"),
+                List.of(),
+                List.of())));
   }
 }
