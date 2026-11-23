@@ -34,3 +34,11 @@ Sobald offene Einträge erneut zugestellt werden, kann ein Listener dasselbe Eve
 - Gut: Es gibt kein Dual Write, und kein Event geht verloren, weil ein Listener fehlschlägt.
 - Schlecht: Das kostet eine zusätzliche Tabelle, einen Schreibzugriff je Event und etwas Latenz, weil Listener erst nach dem Commit laufen.
 - Schlecht: Erledigte Einträge wachsen an. Mit den ersten Listenern kommt eine Aufräumregel dazu (`spring.modulith.events.completion-mode` bzw. regelmäßiges Löschen).
+
+## Nachtrag: Neuzustellung und Aufräumen
+
+Mit den ersten Listenern (Eingang, Lesen, Prüfung) sind die beiden offenen Punkte entschieden:
+
+- **Neuzustellung beim Start:** `spring.modulith.events.republish-outstanding-events-on-restart=true`. Offene Einträge gehen nach einem Neustart noch einmal an ihre Listener. Eine zeitgesteuerte Neuzustellung im laufenden Betrieb kommt mit dem Lieferantenwechsel, weil erst dort Listener länger blockiert sein können.
+- **Aufräumen:** `spring.modulith.events.completion-mode=delete`. Ein erledigter Eintrag wird sofort gelöscht. Die Registry ist reine Outbox. Was fachlich nachvollziehbar bleiben muss, steht in den Tabellen der Module, etwa Eingang, Interchange und Prüfergebnis mit Regelstand.
+- **Idempotenz:** Jeder Listener schreibt zuerst seine eigene Zeile mit einem eindeutigen Schlüssel (insert first, `on conflict do nothing`). Gelingt das nicht, ist das Event schon verarbeitet, und der Listener veröffentlicht nichts erneut.
