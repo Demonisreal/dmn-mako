@@ -139,7 +139,10 @@ class InterchangeIT {
     var zweite =
         new Testinterchange(new Testkennungen(saat), JETZT)
             .bytes(netzbetreiber, LIEFERANT, eingang.gueltig(55006, netzbetreiber, LIEFERANT));
-    annehmen.annehmen("demo", erste, "test");
+    var ersterEingang = angenommen(erste);
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> "GELESEN".equals(statusDesEingangs(ersterEingang)));
 
     scenario
         .stimulate(() -> angenommen(zweite))
@@ -326,6 +329,14 @@ class InterchangeIT {
 
   private UUID angenommen(byte[] datei) {
     return ((Annahme.Angenommen) annehmen.annehmen("demo", datei, "test")).eingang();
+  }
+
+  private String statusDesEingangs(UUID eingang) {
+    return jdbc.sql("select status from edifact.interchange where eingang_id = :eingang")
+        .param("eingang", eingang)
+        .query(String.class)
+        .optional()
+        .orElse("");
   }
 
   private Map<String, Object> interchange(UUID id) {
