@@ -51,7 +51,7 @@ import org.springframework.test.context.TestPropertySource;
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=9900000000011",
       "mako.mandanten[0].marktpartner-ids[0]=9900000000011"
     })
 class EingangBisAntwortIT {
@@ -216,7 +216,7 @@ class EingangBisAntwortIT {
   void gleicheDateiZweimalErgibtNichts() {
     var text = text(55078);
     eingang(text);
-    assertThat(annehmen.annehmen("demo", text.getBytes(ISO_8859_1), "test"))
+    assertThat(annehmen.annehmen(WIR.id(), text.getBytes(ISO_8859_1), "test"))
         .isInstanceOf(Annahme.Doppelt.class);
     ruhe();
 
@@ -532,7 +532,7 @@ class EingangBisAntwortIT {
   }
 
   private void roh(byte[] inhalt) {
-    assertThat(annehmen.annehmen("demo", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
+    assertThat(annehmen.annehmen(WIR.id(), inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
     ruhe();
   }
 

@@ -91,6 +91,6 @@ spring:
 
 mako:
   mandanten:
-    - id: demo
+    - id: "9900000000011"
       marktpartner-ids:
         - "9900000000011"
