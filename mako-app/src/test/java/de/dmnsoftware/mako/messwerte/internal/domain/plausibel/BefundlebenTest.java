@@ -41,10 +41,10 @@ class BefundlebenTest {
   void stornoSchliesstJedenBefundMitBeteiligterLieferung() {
     var offen =
         List.of(
-            new OffenerBefund(1, RUECKLAUF, T0, TAGESENDE, List.of(12L, 11L)),
-            new OffenerBefund(2, VERBRAUCHSSPRUNG, T0, TAGESENDE, List.of(13L, 12L, 11L)),
-            new OffenerBefund(3, VERBRAUCHSSPRUNG, T0, TAGESENDE, List.of(14L, 13L, 12L)),
-            new OffenerBefund(4, NEGATIV, T0, TAGESENDE, List.of(11L)));
+            new OffenerBefund(1, RUECKLAUF, T0, TAGESENDE, 1, List.of(12L, 11L)),
+            new OffenerBefund(2, VERBRAUCHSSPRUNG, T0, TAGESENDE, 1, List.of(13L, 12L, 11L)),
+            new OffenerBefund(3, VERBRAUCHSSPRUNG, T0, TAGESENDE, 1, List.of(14L, 13L, 12L)),
+            new OffenerBefund(4, NEGATIV, T0, TAGESENDE, 1, List.of(11L)));
 
     assertThat(Plausibilisierung.nachStorno(offen, 11))
         .extracting(OffenerBefund::id)
@@ -86,6 +86,6 @@ class BefundlebenTest {
 
   private static OffenerBefund offen(
       long id, Plausibilitaetsregel regel, Instant beginn, long lieferung) {
-    return new OffenerBefund(id, regel, beginn, beginn.plusSeconds(900), List.of(lieferung));
+    return new OffenerBefund(id, regel, beginn, beginn.plusSeconds(900), 1, List.of(lieferung));
   }
 }

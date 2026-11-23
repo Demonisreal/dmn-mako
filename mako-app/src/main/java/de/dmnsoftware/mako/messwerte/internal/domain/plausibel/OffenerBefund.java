@@ -5,7 +5,12 @@ import java.time.Instant;
 import java.util.List;
 
 public record OffenerBefund(
-    long id, Plausibilitaetsregel regel, Instant beginn, Instant ende, List<Long> lieferungen) {
+    long id,
+    Plausibilitaetsregel regel,
+    Instant beginn,
+    Instant ende,
+    int anzahl,
+    List<Long> lieferungen) {
 
   public OffenerBefund {
     lieferungen = List.copyOf(lieferungen);

@@ -11,6 +11,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -20,6 +21,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.batch.infrastructure.item.ItemReader;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class MesswerteRegelnTest {
 
@@ -53,6 +56,34 @@ class MesswerteRegelnTest {
           .orShould()
           .callMethod(TimeZone.class, "getDefault");
 
+  private static final ArchRule JDBC_NUR_IN_DER_PERSISTENZ =
+      noClasses()
+          .that()
+          .resideInAPackage(MESSWERTE)
+          .and()
+          .resideOutsideOfPackage("..messwerte.internal.adapter.persistenz..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..");
+
+  private static final ArchRule KEIN_JPA =
+      noClasses()
+          .that()
+          .resideInAPackage(MESSWERTE)
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("jakarta.persistence..");
+
+  private static final ArchRule BATCH_NUR_IM_BATCHADAPTER =
+      noClasses()
+          .that()
+          .resideInAPackage(MESSWERTE)
+          .and()
+          .resideOutsideOfPackage("..messwerte.internal.adapter.batch..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("org.springframework.batch..");
+
   private static final JavaClasses MESSWERTE_KLASSEN =
       new ClassFileImporter()
           .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -80,8 +111,32 @@ class MesswerteRegelnTest {
     }
   }
 
+  static final class MitJdbc {
+    private final JdbcClient jdbc;
+
+    MitJdbc(JdbcClient jdbc) {
+      this.jdbc = jdbc;
+    }
+  }
+
+  @Entity
+  static final class MitEntity {}
+
+  static final class MitBatch implements ItemReader<String> {
+    @Override
+    public String read() {
+      return null;
+    }
+  }
+
   static Stream<ArchRule> regeln() {
-    return Stream.of(KEINE_GLEITKOMMAZAHLEN, KEINE_ORTSZEIT_OHNE_ZONE, KEINE_ZONE_DER_JVM);
+    return Stream.of(
+        KEINE_GLEITKOMMAZAHLEN,
+        KEINE_ORTSZEIT_OHNE_ZONE,
+        KEINE_ZONE_DER_JVM,
+        JDBC_NUR_IN_DER_PERSISTENZ,
+        KEIN_JPA,
+        BATCH_NUR_IM_BATCHADAPTER);
   }
 
   static Stream<Arguments> verstoesse() {
@@ -89,7 +144,10 @@ class MesswerteRegelnTest {
         Arguments.of(KEINE_GLEITKOMMAZAHLEN, MitDouble.class),
         Arguments.of(KEINE_GLEITKOMMAZAHLEN, MitFloatFeld.class),
         Arguments.of(KEINE_ORTSZEIT_OHNE_ZONE, MitOrtszeit.class),
-        Arguments.of(KEINE_ZONE_DER_JVM, MitJvmZone.class));
+        Arguments.of(KEINE_ZONE_DER_JVM, MitJvmZone.class),
+        Arguments.of(JDBC_NUR_IN_DER_PERSISTENZ, MitJdbc.class),
+        Arguments.of(KEIN_JPA, MitEntity.class),
+        Arguments.of(BATCH_NUR_IM_BATCHADAPTER, MitBatch.class));
   }
 
   @ParameterizedTest
