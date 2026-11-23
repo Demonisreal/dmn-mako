@@ -1,0 +1,740 @@
+formatversion: 1
+nachricht: UTILMD
+inhalt: "Bedingungen mit Wirkung, Verstoß, Prüfbarkeit und Prädikat; Beschreibungen in eigenen Worten, q verweist aufs PDF"
+konventionen:
+  zeichen: "1-basiert; zeichen: 4 meint die vierte Stelle des Werts"
+  bereich: "vorgang, diese (mit sg), irgendeine (mit sg, ausloeser), dasselbe_segment, nachricht, uebertragungsdatei, vorfahr_sonst_nachricht (Vorfahr der SG, sonst ganze Nachricht)"
+  segmentmuster: "Tag+Elemente mit + getrennt, / für Alternativen, xxx und leer = beliebig; Werte einer Komponente über element: {de, wert}, nicht über :"
+  bedingte_anforderung: "wirkung für Bedingungen mit waechter und praedikat: keine Voraussetzung der Zeile, sondern eine Anforderung, die nur gilt, wenn ihr eigener Wächter WAHR ist"
+  waechter: "Bei Anforderungen mit Bedingung im Text: waechter trennt die Lage von der Anforderung (praedikat); der Lader bildet daraus Zweige"
+bedingungen:
+  "7":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "183:11751"
+    beschreibung: "Der Transaktionsgrund meldet die Aufhebung einer zukünftigen Zuordnung (Auszug des Kunden, Stilllegung oder aufgehobenes Vertragsverhältnis)."
+    praedikat: {vorhanden: {segment: "STS+7++ZG9/ZH1/ZH2", bereich: {art: "vorgang"}}}
+  "10":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "72:4731"
+    beschreibung: "Die Anmeldung ist befristet; die dritte Statusangabe des Transaktionsgrunds trägt E01 oder E03."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+xxx+E01/E03", bereich: {art: "vorgang"}}}
+  "11":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "183:11775"
+    beschreibung: "Der Transaktionsgrund ist keine Aufhebung wegen Auszug, Stilllegung oder aufgehobenem Vertrag."
+    praedikat: {keins: [{vorhanden: {segment: "STS+7++ZG9/ZH1/ZH2", bereich: {art: "vorgang"}}}]}
+  "12":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "64:4247"
+    beschreibung: "Es gibt keinen Kündigungstermin zum nächstmöglichen Zeitpunkt."
+    praedikat: {keins: [{vorhanden: {segment: "DTM+471", bereich: {art: "vorgang"}}}]}
+  "18":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "65:4341"
+    beschreibung: "Es gibt kein fixes Vertragsende."
+    praedikat: {keins: [{vorhanden: {segment: "DTM+93", bereich: {art: "vorgang"}}}]}
+  "23":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "78:5126"
+    beschreibung: "Die Antwort enthält im selben Vorgang den Prüfcode A05."
+    praedikat: {vorhanden: {segment: "STS+E01++A05", bereich: {art: "diese", sg: "SG4"}}}
+  "24":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "95:6266"
+    beschreibung: "Die Antwort enthält im selben Vorgang den Prüfcode A25."
+    praedikat: {vorhanden: {segment: "STS+E01++A25", bereich: {art: "diese", sg: "SG4"}}}
+  "27":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "64:4287"
+    beschreibung: "Die Kündigungsfrist trägt an vierter Stelle T oder R."
+    praedikat: {wert: {pfad: "SG4/DTM+Z01/2380", zeichen: 4, in: ["T", "R"]}}
+  "33":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "91:5988"
+    beschreibung: "Das gewählte Produkt hat in der Konfigurationen-Codeliste einen Eintrag für die Eigenschaft Lieferant (Empfänger der Einspeisevergütung)."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "Produkteigenschaft Lieferant (Vergütungsempfänger) je Produkt-Code", kapitel: "6"}}
+  "35":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "66:4391"
+    beschreibung: "Die Kündigungsfrist trägt an vierter Stelle T (Termin)."
+    praedikat: {wert: {pfad: "SG4/DTM+Z01/2380", zeichen: 4, gleich: "T"}}
+  "36":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "79:5195"
+    beschreibung: "Zum angegebenen Produkt-Code sieht die Codeliste Kap. 6.1 einen Eigenschaftswert vor."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "Eigenschaftswerte je Produkt-Code", kapitel: "6.1"}}
+  "37":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "8:338"
+    beschreibung: "Die Anmeldung oder Änderung ist befristet (Voraussetzung des Pakets 9P)."
+    praedikat: {nicht_pruefbar: {grund: "Das AHB nennt kein Segment für befristet; Bezug zu [10] ist Lesart."}}
+  "38":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt einen erlaubten Wert, er beschreibt keine Lage."
+    pruefbarkeit: extern
+    q: "79:5215"
+    beschreibung: "Als Code der Produkteigenschaft sind nur die Werte erlaubt, die die Codeliste in der Zeile des Produkt-Codes nennt."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "erlaubte Eigenschaftscodes je Produkt-Code", kapitel: "6.1"}}
+  "39":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "80:5253"
+    beschreibung: "Zum Produkt-Code sieht die Codeliste Wertedetails vor und deren Bedingung ist erfüllt."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "Wertedetails je Produkt-Code", kapitel: "6.1"}}
+  "40":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt einen erlaubten Wertebereich."
+    pruefbarkeit: extern
+    q: "80:5272"
+    beschreibung: "Der Merkmalswert muss im Wertebereich liegen, den die Codeliste für das Produkt vorgibt."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "Wertebereich der Wertedetails je Produkt-Code", kapitel: "6.1"}}
+  "41":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: REFERENZ_INTERN
+    begruendung: "Der Text fordert, dass eine Angabe genannt wird, und beschreibt keine Lage."
+    pruefbarkeit: ja
+    q: "80:5305"
+    beschreibung: "Die in der Priorisierung genannte Paket-ID muss in einem Produktpaket (SEQ+Z79) vergeben sein."
+    praedikat: {referenz: {wert: "SG8/SEQ+ZH0/1050", in_menge: "SG8/SEQ+Z79/1050"}}
+  "42":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "81:5348"
+    beschreibung: "Es gibt mehr als eine Priorisierung von Produktpaketen."
+    praedikat: {anzahl: {segment: "SG8/SEQ+ZH0", op: ">", n: 1, bereich: {art: "vorgang"}}}
+  "46":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "74:4872"
+    beschreibung: "Für das Objekt wurde bereits eine ID vergeben."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: ob für das Objekt eine ID vergeben wurde, steht nicht in der Nachricht."}}
+  "48":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "74:4862"
+    beschreibung: "Die Antwort trägt im selben Vorgang den Prüfcode A99 (Sonstiges)."
+    praedikat: {vorhanden: {segment: "STS+E01++A99", bereich: {art: "diese", sg: "SG4"}}}
+  "60":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "192:12296"
+    beschreibung: "Die Nachricht beendet die Zuordnung zur Lokation (BGM+Z90)."
+    praedikat: {vorhanden: {segment: "BGM+Z90", bereich: {art: "nachricht"}}}
+  "66":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "8:340"
+    beschreibung: "Die Priorisierung kommt mehr als einmal vor."
+    praedikat: {anzahl: {segment: "SG8/SEQ+ZH0", op: ">", n: 1, bereich: {art: "vorgang"}}}
+  "67":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "75:4910"
+    beschreibung: "In keinem Produktpaket ist die Eigenschaft „Ruhende Marktlokation ausprägen“ gewählt."
+    praedikat: {keins: [{vorhanden: {segment: "CAV+ZH9", bereich: {art: "irgendeine", sg: "SG8", ausloeser: "SEQ+Z79"}, element: {de: "7110", wert: "9991000002933"}, nach: "CCI+Z66"}}]}
+  "68":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "8:343"
+    beschreibung: "Die Priorisierung kommt mehr als zweimal vor."
+    praedikat: {anzahl: {segment: "SG8/SEQ+ZH0", op: ">", n: 2, bereich: {art: "vorgang"}}}
+  "69":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "8:346"
+    beschreibung: "Die Priorisierung kommt mehr als dreimal vor."
+    praedikat: {anzahl: {segment: "SG8/SEQ+ZH0", op: ">", n: 3, bereich: {art: "vorgang"}}}
+  "70":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "8:349"
+    beschreibung: "Die Priorisierung kommt fünfmal vor."
+    praedikat: {anzahl: {segment: "SG8/SEQ+ZH0", op: "==", n: 5, bereich: {art: "vorgang"}}}
+  "79":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "189:12109"
+    beschreibung: "Der Transaktionsgrund ist Auszug wegen Stilllegung."
+    praedikat: {vorhanden: {segment: "STS+7++Z33", bereich: {art: "vorgang"}}}
+  "83":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "67:4465"
+    beschreibung: "Die Antwort trägt einen der Prüfcodes A08, A16 oder A99."
+    praedikat: {vorhanden: {segment: "STS+E01++A08/A16/A99", bereich: {art: "diese", sg: "SG4"}}}
+  "84":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "91:5954"
+    beschreibung: "Die Antwort trägt den Prüfcode A57."
+    praedikat: {vorhanden: {segment: "STS+E01++A57", bereich: {art: "vorgang"}}}
+  "85":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "64:4294"
+    beschreibung: "Die Kündigungsfrist hat an vierter Stelle einen der Werte M, Q, H oder J."
+    praedikat: {wert: {pfad: "SG4/DTM+Z01/2380", zeichen: 4, in: ["M", "Q", "H", "J"]}}
+  "87":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Der Text verlangt einen Wert; die Zuordnung zu Z41 ist eine Lesart (Z35 wäre auch denkbar)."
+    pruefbarkeit: ja
+    q: "65:4315"
+    beschreibung: "Der Zeitpunkt muss ein Monatserster 0 Uhr nach deutscher Zeit sein."
+    praedikat: {zeitzone: {zone: "Europe/Berlin", muster: "monatserster_0_uhr", pfad: "2380", bereich: {art: "dasselbe_segment"}}}
+  "88":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Gleichheit zweier Datumsangaben wird verlangt; Z41 ist eine Lesart."
+    pruefbarkeit: ja
+    q: "66:4398"
+    beschreibung: "Der Wert muss mit dem Datum des DTM+157 im selben Vorgang übereinstimmen."
+    praedikat: {vergleich: {links: {pfad: "."}, op: "==", rechts: {pfad: "SG4/DTM+157/2380"}}}
+  "96":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "75:4935"
+    beschreibung: "Die Transaktionsgrundergänzung ist ZAP (ruhende Marktlokation)."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZAP", bereich: {art: "vorgang"}}}
+  "97":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "99:6552"
+    beschreibung: "Als Produkteigenschaft ist Marktprämie (9991000002420) gewählt."
+    praedikat: {vorhanden: {segment: "CAV+ZH9", bereich: {art: "irgendeine", sg: "SG10"}, element: {de: "7110", wert: "9991000002420"}}}
+  "106":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Muster wäre CAV+E02 nach CCI+++ZA6 in derselben SG8; wegen fehlendem Bezug zur Zeile nicht prüfbar"
+    pruefbarkeit: nein
+    q: "66:4403"
+    beschreibung: "Die Prognosegrundlage der Marktlokation ist ein Profil (SLP/SEP)."
+    praedikat: {nicht_pruefbar: {grund: "Die Bedingung bezieht sich auf eine SG8 mit CCI+++ZA6/CAV+E02; die einzige Verwendung steht aber im SG4-DTM der PID 55018, SG8 ist dort kein Vorfahr (Mangel im AHB)."}}
+  "120":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "92:6023"
+    beschreibung: "Der Netzbetreiber benötigt eine Abtretungserklärung."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: ob der NB eine Abtretungserklärung braucht, steht nicht in der Nachricht."}}
+  "165":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "86:5717"
+    beschreibung: "Die Angabe ist dem Absender bekannt."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: „wenn bekannt“."}}
+  "166":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "86:5705"
+    beschreibung: "Die Angabe liegt dem Absender vor."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: „wenn vorhanden“."}}
+  "181":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "86:5719"
+    beschreibung: "Der Absender hat die datenschutzrechtlichen Voraussetzungen geschaffen, die Daten weiterzugeben."
+    praedikat: {nicht_pruefbar: {grund: "Datenschutzrechtliche Voraussetzung beim Absender."}}
+  "192":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "177:11451"
+    beschreibung: "Die Ergänzung nennt eine verbrauchende oder ruhende Marktlokation."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW4/ZAP", bereich: {art: "vorgang"}}}
+  "205":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "83:5484"
+    beschreibung: "Der Vorgang enthält eine steuerbare Ressource."
+    praedikat: {vorhanden: {segment: "LOC+Z19", bereich: {art: "vorgang"}}}
+  "206":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "198:12645"
+    beschreibung: "Der Transaktionsgrund ist keine Aufhebung wegen § 38 EEG 2014 bzw. § 21b EEG 2017."
+    praedikat: {keins: [{vorhanden: {segment: "STS+7++ZG5", bereich: {art: "vorgang"}}}]}
+  "209":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "66:4412"
+    beschreibung: "Das Zeitformat desselben Segments ist 303."
+    praedikat: {wert: {pfad: "2379", bereich: {art: "dasselbe_segment"}, gleich: "303"}}
+  "249":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt Gleichheit."
+    lesart: "Kein ERC passt genau. Z39 meint Codes, die laut Spalte nicht erlaubt sind (AHB-A S. 46 Z. 2147); ob eine Gleichheitsbedingung darunter fällt, sagt das AHB-A nicht."
+    pruefbarkeit: ja
+    q: "190:12158"
+    beschreibung: "Alle EBD-Angaben der Statussegmente eines Vorgangs müssen denselben Wert tragen."
+    praedikat: {vergleich: {op: "alle_gleich", pfad: "SG4/STS+E01/1131"}}
+  "268":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "86:5707"
+    beschreibung: "Für das Land ist in der Ländercodeliste eine Postleitzahl vorgesehen."
+    praedikat: {extern: {quelle: "codeliste_laender", grund: "Ländercodeliste, Spalte PLZ vorhanden"}}
+  "279":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "179:11595"
+    beschreibung: "Die Ergänzung nennt eine verbrauchende oder ruhende Marktlokation."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW4/ZAP", bereich: {art: "vorgang"}}}
+  "292":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt erlaubte Werte."
+    pruefbarkeit: extern
+    q: "78:5158"
+    beschreibung: "Es dürfen nur Produkt-Codes stehen, die die Codeliste für den PID freigibt."
+    praedikat: {extern: {quelle: "codeliste_konfigurationen", grund: "Produkt-Codes je Prüfidentifikator", kapitel: "6.1"}}
+  "294":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "81:5360"
+    beschreibung: "Der Vorgang enthält eine Netzlokation."
+    praedikat: {vorhanden: {segment: "LOC+Z18", bereich: {art: "vorgang"}}}
+  "347":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "197:12564"
+    beschreibung: "Der Vorgang enthält keine Marktlokation."
+    praedikat: {keins: [{vorhanden: {segment: "LOC+Z16", bereich: {art: "vorgang"}}}]}
+  "348":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "196:12528"
+    beschreibung: "Der Vorgang enthält keine Tranche."
+    praedikat: {keins: [{vorhanden: {segment: "LOC+Z21", bereich: {art: "vorgang"}}}]}
+  "351":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "64:4271"
+    beschreibung: "Die Antwort trägt A04, A05, A13 oder A14."
+    praedikat: {vorhanden: {segment: "STS+E01++A04/A05/A13/A14", bereich: {art: "vorgang"}}}
+  "352":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "PDF zitiert STS++A05/… ohne E01"
+    pruefbarkeit: ja
+    q: "65:4320"
+    beschreibung: "Die Antwort trägt A05, A06, A14 oder A15 (im PDF ohne E01 geschrieben, als STS+E01 gelesen)."
+    praedikat: {vorhanden: {segment: "STS+E01++A05/A06/A14/A15", bereich: {art: "vorgang"}}}
+  "355":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "90:5884"
+    beschreibung: "Die Antwort trägt den Prüfcode A45."
+    praedikat: {vorhanden: {segment: "STS+E01++A45", bereich: {art: "vorgang"}}}
+  "356":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "74:4840"
+    beschreibung: "Die Antwort trägt den Prüfcode A50."
+    praedikat: {vorhanden: {segment: "STS+E01++A50", bereich: {art: "vorgang"}}}
+  "357":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "64:4253"
+    beschreibung: "Die Antwort trägt A03, A09, A12 oder A17."
+    praedikat: {vorhanden: {segment: "STS+E01++A03/A09/A12/A17", bereich: {art: "vorgang"}}}
+  "358":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "73:4759"
+    beschreibung: "Die Antwort trägt den Prüfcode A06."
+    praedikat: {vorhanden: {segment: "STS+E01++A06", bereich: {art: "vorgang"}}}
+  "359":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt erlaubte Codes."
+    pruefbarkeit: extern
+    q: "74:4826"
+    beschreibung: "Als Statuscode dürfen nur Codes stehen, die die EBD dem Cluster Ablehnung zuordnet."
+    praedikat: {extern: {quelle: "ebd_cluster", cluster: "Ablehnung", grund: "EBD-Cluster je Antwortcode"}}
+  "360":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt erlaubte Codes."
+    pruefbarkeit: extern
+    q: "74:4831"
+    beschreibung: "Als Statuscode dürfen nur Codes stehen, die die EBD dem Cluster Zustimmung zuordnet."
+    praedikat: {extern: {quelle: "ebd_cluster", cluster: "Zustimmung", grund: "EBD-Cluster je Antwortcode"}}
+  "363":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "87:5753"
+    beschreibung: "Die Antwort trägt den Prüfcode A50."
+    praedikat: {vorhanden: {segment: "STS+E01++A50", bereich: {art: "vorgang"}}}
+  "366":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt erlaubte Codes."
+    pruefbarkeit: extern
+    q: "74:4853"
+    beschreibung: "Erlaubt sind alle Codes der EBD E_0624 aus dem Cluster Ablehnung außer A30."
+    praedikat: {extern: {quelle: "ebd_cluster", cluster: "Ablehnung", ausser: ["A30"], ebd: "E_0624", grund: "EBD-Cluster je Antwortcode"}}
+  "368":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt erlaubte Codes."
+    pruefbarkeit: extern
+    q: "91:5961"
+    beschreibung: "Erlaubt sind alle Codes der EBD E_0624 aus dem Cluster Ablehnung außer A41."
+    praedikat: {extern: {quelle: "ebd_cluster", cluster: "Ablehnung", ausser: ["A41"], ebd: "E_0624", grund: "EBD-Cluster je Antwortcode"}}
+  "384":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "101:6661"
+    beschreibung: "Die Tranchengröße wird prozentual bestimmt."
+    praedikat: {vorhanden: {segment: "CCI+Z37++ZD1", bereich: {art: "diese", sg: "SG8"}}}
+  "437":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "190:12184"
+    beschreibung: "Die Antwort trägt A04 oder A23."
+    praedikat: {vorhanden: {segment: "STS+E01++A04/A23", bereich: {art: "vorgang"}}}
+  "463":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "85:5625"
+    beschreibung: "Der Kunde erfüllt die Voraussetzung nach EnFG."
+    praedikat: {vorhanden: {segment: "CCI+Z61++ZF9", bereich: {art: "diese", sg: "SG10"}}}
+  "476":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "92:6048"
+    beschreibung: "Die Ergänzung nennt Geschäftsvorfall 1."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW0", bereich: {art: "vorgang"}}}
+  "477":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "94:6178"
+    beschreibung: "Die Ergänzung nennt Geschäftsvorfall 2."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW1", bereich: {art: "vorgang"}}}
+  "478":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "92:6055"
+    beschreibung: "Die Ergänzung nennt Geschäftsvorfall 3."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW2", bereich: {art: "vorgang"}}}
+  "479":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "185:11888"
+    beschreibung: "Die Ergänzung nennt eine erzeugende Marktlokation."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW3", bereich: {art: "vorgang"}}}
+  "480":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "82:5411"
+    beschreibung: "Die Ergänzung nennt eine verbrauchende Marktlokation."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW4", bereich: {art: "vorgang"}}}
+  "481":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "185:11931"
+    beschreibung: "Die Ergänzung nennt eine Tranche."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW5", bereich: {art: "vorgang"}}}
+  "483":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "77:5058"
+    beschreibung: "Die Ergänzung nennt eine gemessene Marktlokation."
+    praedikat: {vorhanden: {segment: "STS+7++xxx+ZW7", bereich: {art: "vorgang"}}}
+  "494":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Der Text verlangt eine Eigenschaft des Werts (muss … sein)."
+    lesart: "Der Wortlaut meint den Erstellzeitpunkt; das Prädikat vergleicht mit der Empfangsuhr. Das AHB nennt keine Toleranz, formatversion.yaml hat nur Fristtoleranzen. Uhrabweichung des Senders ergibt Z41 (AHB-A Z41, Beispiel Dokumentendatum in der Zukunft)."
+    pruefbarkeit: ja
+    q: "71:4642"
+    beschreibung: "Das Datum darf nicht nach dem Zeitpunkt liegen, zu dem das Dokument erstellt wurde bzw. beim Empfänger eintrifft."
+    praedikat: {empfangszeitpunkt: {pfad: ".", op: "<="}}
+  "507":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "195:12437"
+    beschreibung: "Der Wert ist der vom NB ursprünglich bestätigte Beginntermin."
+  "510":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "183:11798"
+    beschreibung: "Gilt bei Abmeldung der Ersatzversorgung."
+  "513":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "65:4345"
+    beschreibung: "Das nächstmögliche Datum ist aus dem DTM+471 der zugehörigen Anfrage abzuleiten."
+  "518":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "198:12656"
+    beschreibung: "Alle Altlieferanten nennen, an die eine Abmeldeanfrage geht."
+  "519":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "73:4789"
+    beschreibung: "War in der Anmeldung ZAP angegeben, wird ZAP in der Antwort wiederholt."
+  "520":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "73:4796"
+    beschreibung: "ZAP betrifft immer eine gemessene Marktlokation."
+  "521":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "72:4695"
+    beschreibung: "Bei ZAP ist das Datum der Zuordnungsbeginn der ruhenden Marktlokation; bei Integration in eine bestehende Kundenanlage das Datum des Hinzufügens."
+  "555":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "78:5133"
+    beschreibung: "Die Paket-IDs der Anmeldung nennen, die nicht umgesetzt werden konnten."
+  "556":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "86:5685"
+    beschreibung: "Liegt keine Korrespondenzanschrift vor, wird die Anschrift der Marktlokation geliefert."
+  "566":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "87:5758"
+    beschreibung: "Rolle des Beteiligten: Altlieferant."
+  "567":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "180:11635"
+    beschreibung: "Rolle des Beteiligten: Neulieferant."
+  "571":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "78:5147"
+    beschreibung: "Alle erforderlichen Produkte der Anmeldung nennen, die nicht umgesetzt werden konnten."
+  "572":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "179:11606"
+    beschreibung: "Der Kundenname stammt aus der Anmeldung des neuen Lieferanten."
+  "577":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "183:11764"
+    beschreibung: "Der Wert ist der ursprünglich vom NB bestätigte Beginntermin."
+  "579":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "198:12667"
+    beschreibung: "Der Marktpartner, der den Vorgang auslöst: der neue Lieferant bei ZH0 und ZG9, der Netzbetreiber bei ZH1."
+  "581":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "65:4325"
+    beschreibung: "Der Zeitpunkt, zu dem der Vertrag am Versandtag noch kündbar ist."
+  "623":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "77:5065"
+    beschreibung: "Alle Messlokations-IDs nennen, die für die Energiemenge der Marktlokation nötig sind."
+  "686":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "184:11815"
+    beschreibung: "Gilt bei Abmeldung der Übergangsversorgung."
+  "688":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "75:4897"
+    beschreibung: "Alle der Marktlokation vorgelagerten Netzlokationen nennen."
+  "689":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "76:4983"
+    beschreibung: "Alle technischen Ressourcen der Marktlokation nennen."
+  "690":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "76:5023"
+    beschreibung: "Alle steuerbaren Ressourcen der genannten technischen Ressource nennen."
+  "694":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "76:4992"
+    beschreibung: "Bekommt eine technische Ressource eine ID, brauchen alle technischen Ressourcen der Marktlokation eine."
+  "698":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "93:6123"
+    beschreibung: "Bei erzeugenden Marktlokationen braucht jede technische Ressource eine ID, weil daraus die Nennleistung für die Prognosegrundlage folgt."
+  "704":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: extern
+    grund: "Braucht die ursprüngliche Anfrage."
+    q: "64:4258"
+    beschreibung: "Das Segment wird übernommen, wenn schon die Anfrage es enthielt."
+  "712":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "188:12025"
+    beschreibung: "Gilt bei der Ankündigung der Beendigung der Zuordnung."
+  "713":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "188:12034"
+    beschreibung: "Gilt bei der Beendigung der Zuordnung wegen fehlender Antwort."
+  "2002":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "80:5294"
+    beschreibung: "Die Priorisierung kommt je vergebener Paket-ID genau einmal vor."
+    praedikat: {je_wert_genau_einmal: {quelle: "SG8/SEQ+Z79/1050"}}
+  "2003":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: extern
+    q: "75:4942"
+    beschreibung: "Die Gruppe kommt einmal je ruhender Marktlokation vor, die der Kundenanlage untergeordnet ist."
+    praedikat: {extern: {quelle: "stammdaten", grund: "Unterordnung ruhender Marktlokationen unter die Kundenanlage"}}
+  "2061":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "75:4925"
+    beschreibung: "Segment bzw. Gruppe kommt genau einmal je Vorgang vor."
+    praedikat: {genau_einmal_je: {bezug: "SG4/IDE+24"}}
+  "2284":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "84:5536"
+    beschreibung: "Die Gruppe kommt je Messlokations-ID genau einmal vor."
+    praedikat: {je_wert_genau_einmal: {quelle: "SG5/LOC+Z17/3225"}}
+  "2356":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "81:5364"
+    beschreibung: "Die Gruppe kommt je Netzlokation-Segment genau einmal vor."
+    praedikat: {genau_einmal_je: {bezug: "SG5/LOC+Z18"}}
+  "2358":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "83:5488"
+    beschreibung: "Die Gruppe kommt je Segment einer steuerbaren Ressource genau einmal vor."
+    praedikat: {genau_einmal_je: {bezug: "SG5/LOC+Z19"}}

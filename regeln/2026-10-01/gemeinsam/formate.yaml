@@ -1,0 +1,142 @@
+formatversion: 1
+nachricht: gemeinsam
+inhalt: "Formatbedingungen [9xx], typübergreifend (AF 6.1d Kap. 6.4)"
+formate:
+  "902":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "68:4569"
+    quelle: "UTILMD"
+    beschreibung: "Zahl, nicht negativ."
+    praedikat: {format: {zahl: {op: ">=", n: 0}}}
+  "906":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "26:1434"
+    quelle: "MSCONS"
+    beschreibung: "Höchstens drei Nachkommastellen."
+    praedikat: {format: {nachkommastellen: {max: 3}}}
+  "908":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "26:1405"
+    quelle: "MSCONS"
+    beschreibung: "Ganze Zahl ab 1."
+    praedikat: {format: {ganzzahl: {von: 1}}}
+  "910":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "37:2149"
+    quelle: "MSCONS"
+    beschreibung: "Beliebige Zahl, auch negativ."
+    praedikat: {format: {zahl: {beliebig: true}}}
+  "914":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "78:5140"
+    quelle: "UTILMD"
+    beschreibung: "Zahl größer als 0."
+    praedikat: {format: {zahl: {op: ">", n: 0}}}
+  "918":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "24:1258"
+    quelle: "MSCONS"
+    beschreibung: "Zeichen des UNOC-Satzes, Buchstaben nur groß."
+    praedikat: {format: {zeichensatz: "UNOC_GROSSBUCHSTABEN"}}
+  "922":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "76:5017"
+    quelle: "UTILMD"
+    beschreibung: "ID einer technischen Ressource."
+    offen: "Kennungstyp fehlt noch in mako-edifact; genutzt von 55002 und 55078 (960 auch von 13018)."
+    praedikat: {kennungsformat: {id: "tr_id"}}
+  "930":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "101:6673"
+    quelle: "UTILMD"
+    beschreibung: "Höchstens zwei Nachkommastellen."
+    praedikat: {format: {nachkommastellen: {max: 2}}}
+  "931":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "71:4650"
+    quelle: "UTILMD"
+    beschreibung: "Zeitzonenangabe des Zeitstempels ist +00 (UTC)."
+    praedikat: {format: {endet_mit: "+00"}}
+  "937":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "78:5143"
+    quelle: "UTILMD"
+    beschreibung: "Keine Nachkommastelle."
+    praedikat: {format: {nachkommastellen: {max: 0}}}
+  "950":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "75:4932"
+    quelle: "UTILMD"
+    beschreibung: "ID einer Marktlokation (11 Stellen, Prüfziffer)."
+    praedikat: {kennungsformat: {id: "marktlokation"}}
+  "951":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "77:5076"
+    quelle: "UTILMD"
+    beschreibung: "Zählpunktbezeichnung der Messlokation."
+    praedikat: {kennungsformat: {id: "zaehlpunkt"}}
+  "955":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "101:6676"
+    quelle: "UTILMD"
+    beschreibung: "Zahl kleiner als 100."
+    praedikat: {format: {zahl: {op: "<", n: 100}}}
+  "960":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "75:4907"
+    quelle: "UTILMD"
+    beschreibung: "ID einer Netzlokation."
+    offen: "Kennungstyp fehlt noch in mako-edifact; genutzt von 55002 und 55078 (960 auch von 13018)."
+    praedikat: {kennungsformat: {id: "netzlokation"}}
+  "961":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "77:5049"
+    quelle: "UTILMD"
+    beschreibung: "ID einer steuerbaren Ressource."
+    offen: "Kennungstyp fehlt noch in mako-edifact; genutzt von 55002 und 55078 (960 auch von 13018)."
+    praedikat: {kennungsformat: {id: "sr_id"}}

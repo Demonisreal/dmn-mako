@@ -1,0 +1,91 @@
+formatversion: 1
+nachricht: gemeinsam
+inhalt: "Übergreifende Zeitbedingungen [UB1] bis [UB3] nach AF 6.1d Kap. 3.8; Zeitzone Europe/Berlin"
+dokument: {datei: "BDEW_Allgemeine-Festlegungen_6.1d_gueltig-2026-10-01.pdf"}
+bedingungen:
+  "490":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "40:1793"
+    beschreibung: "Der Zeitpunkt liegt in der deutschen Sommerzeit (Tabelle AF 3.5)."
+    hinweis: "Zeitpunkte nach tabelle_bis stehen nicht mehr in der AF-Tabelle; die Zonenregel rechnet weiter, der Lader soll das als nicht geprüft melden."
+    praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "sommerzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2032-10-31T01:00:00Z", tabelle_q: "AF 35:1574"}}
+  "491":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "40:1805"
+    beschreibung: "Der Zeitpunkt liegt in der deutschen Winterzeit (Tabelle AF 3.6)."
+    hinweis: "Zeitpunkte nach tabelle_bis stehen nicht mehr in der AF-Tabelle; die Zonenregel rechnet weiter, der Lader soll das als nicht geprüft melden."
+    praedikat: {zeitzone: {zone: "Europe/Berlin", liegt_in: "winterzeit", pfad: ".", stelle: "CCYYMMDDHHMM", tabelle_bis: "2033-03-27T01:00:00Z", tabelle_q: "AF 37:1677"}}
+  "492":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "45:1972"
+    beschreibung: "Der Empfänger (NAD+MR) gehört zur Sparte Strom."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Strom", von: "SG2/NAD+MR/3039"}}
+  "493":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "45:1976"
+    beschreibung: "Der Empfänger (NAD+MR) gehört zur Sparte Gas."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Gas", von: "SG2/NAD+MR/3039"}}
+  "932":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "41:1836"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 2200."
+    praedikat: {format: {uhrzeit_hhmm: "2200"}}
+  "933":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "41:1838"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 2300."
+    praedikat: {format: {uhrzeit_hhmm: "2300"}}
+  "934":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "43:1900"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 0400."
+    praedikat: {format: {uhrzeit_hhmm: "0400"}}
+  "935":
+    art: format
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "43:1901"
+    beschreibung: "Uhrzeit des Zeitpunkts ist 0500."
+    praedikat: {format: {uhrzeit_hhmm: "0500"}}
+  "UB1":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "40:1793"
+    beschreibung: "Beginn oder Ende eines Tages nach deutscher Zeit, in UTC angegeben: 22:00 im Sommer, 23:00 im Winter."
+    ausdruck: "([931] ∧ [932] [490]) ⊻ ([931] ∧ [933] [491])"
+  "UB2":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "42:1854"
+    beschreibung: "Beginn oder Ende des Gastages (6 Uhr deutscher Zeit), in UTC: 04:00 im Sommer, 05:00 im Winter."
+    ausdruck: "([931] ∧ [934] [490]) ⊻ ([931] ∧ [935] [491])"
+  "UB3":
+    art: zeit
+    wirkung: anforderung
+    verstoss: FORMAT
+    pruefbarkeit: ja
+    q: "44:1918"
+    beschreibung: "Wie UB1 für Empfänger der Sparte Strom, wie UB2 für Empfänger der Sparte Gas."
+    ausdruck: "([931] ∧ [932] [492] ∧ [490]) ⊻ ([931] ∧ [933] [492] ∧ [491]) ⊻ ([931] ∧ [934] [493] ∧ [490]) ⊻ ([931] ∧ [935] [493] ∧ [491])"

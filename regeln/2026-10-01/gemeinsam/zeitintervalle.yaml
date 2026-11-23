@@ -1,0 +1,13 @@
+formatversion: 1
+nachricht: gemeinsam
+inhalt: "Zeitintervalle für APERAK Z34 (negativ oder Null), AHB-A 1.1 S. 43–44"
+fehler: {erc: "Z34", verstoss: ZEITINTERVALL_NEGATIV, regel: "ende <= beginn", ort: {erstes_de4440: "Segment des Beginns bzw. das einzelne DTM", zweites_de4440: "Segment des Endes"}}
+hinweise: ["Jedes Intervall wird einzeln geprüft.", "Bei zwei DTM-Segmenten dürfen keine Segmente verschiedener Intervalle verglichen werden."]
+paare:
+  - {nachricht: "UTILMD", beginn: "SG4/DTM+92", ende: "SG4/DTM+93", bereich: {art: vorgang}, nur_wenn_beide: true, pids: [55001, 55002, 55004, 55005], q: "AHB-A 43:2016"}
+  - {nachricht: "MSCONS", beginn: "SG6/DTM+163", ende: "SG6/DTM+164", bereich: {art: nachricht}, pids: [13018, 13025], q: "AHB-A 43:2016"}
+  - {nachricht: "MSCONS", beginn: "SG10/DTM+163", ende: "SG10/DTM+164", bereich: {art: diese, sg: "SG10"}, pids: [13018, 13019, 13025], q: "AHB-A 43:2016"}
+ausserhalb_der_schablonen:
+  - {nachricht: "UTILMD", beginn: "SG4/DTM+Z25", ende: "SG4/DTM+Z26", hinweis: "Beispiel im AHB-A; Stammdaten-PIDs gehören nicht zu den 25 Schablonen"}
+  - {nachricht: "ORDERS", beginn: "SG29/DTM+163", ende: "SG29/DTM+164", hinweis: "Beispiel im AHB-A"}
+  - {nachricht: "alle", einzeln: {format: "719", beginn: "erste Hälfte von DE2380", ende: "zweite Hälfte von DE2380"}, hinweis: "Beispiel DTM+Z01:…:719 im AHB-A"}

@@ -1,0 +1,423 @@
+formatversion: 1
+nachricht: MSCONS
+inhalt: "Bedingungen mit Wirkung, Verstoß, Prüfbarkeit und Prädikat; Beschreibungen in eigenen Worten, q verweist aufs PDF"
+konventionen:
+  zeichen: "1-basiert; zeichen: 4 meint die vierte Stelle des Werts"
+  bereich: "vorgang, diese (mit sg), irgendeine (mit sg, ausloeser), dasselbe_segment, nachricht, uebertragungsdatei, vorfahr_sonst_nachricht (Vorfahr der SG, sonst ganze Nachricht)"
+  segmentmuster: "Tag+Elemente mit + getrennt, / für Alternativen, xxx und leer = beliebig; Werte einer Komponente über element: {de, wert}, nicht über :"
+  bedingte_anforderung: "wirkung für Bedingungen mit waechter und praedikat: keine Voraussetzung der Zeile, sondern eine Anforderung, die nur gilt, wenn ihr eigener Wächter WAHR ist"
+  waechter: "Bei Anforderungen mit Bedingung im Text: waechter trennt die Lage von der Anforderung (praedikat); der Lader bildet daraus Zweige"
+bedingungen:
+  "1":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "24:1299"
+    beschreibung: "Die Werte wurden per ORDERS angefordert."
+    praedikat: {extern: {quelle: "vorgang", grund: "Ob die Werte per ORDERS angefordert wurden, steht nicht in der Nachricht."}}
+  "32":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "26:1425"
+    beschreibung: "Der Absender hat die Rolle Netzbetreiber."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "NB", von: "SG2/NAD+MS/3039"}}
+  "33":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "71:4278"
+    beschreibung: "Der Empfänger hat die Rolle Lieferant."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "LF", von: "SG2/NAD+MR/3039"}}
+  "35":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "26:1389"
+    beschreibung: "Der Absender hat die Rolle Messstellenbetreiber."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "MSB", von: "SG2/NAD+MS/3039"}}
+  "36":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "71:4282"
+    beschreibung: "Der Empfänger hat die Rolle Netzbetreiber."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "NB", von: "SG2/NAD+MR/3039"}}
+  "38":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "32:1821"
+    beschreibung: "Als Meldepunkt ist eine Messlokations-ID (33 Stellen) angegeben."
+    praedikat: {wert: {pfad: "LOC+172/3225", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}, laenge: 33}}
+  "46":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "37:2135"
+    beschreibung: "Der Meldepunkt hat genau 11 Stellen."
+    praedikat: {wert: {pfad: "LOC+172/3225", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}, laenge: 11}}
+  "62":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "37:2138"
+    beschreibung: "Der Meldepunkt hat genau 33 Stellen."
+    praedikat: {wert: {pfad: "LOC+172/3225", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}, laenge: 33}}
+  "67":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "25:1317"
+    beschreibung: "Die Referenz verweist auf eine ORDERS."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: ob die Referenz eine ORDERS meint, steht nicht in der Nachricht."}}
+  "68":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "32:1825"
+    beschreibung: "Die Nachricht ist ein Prozessdatenbericht (BGM+7)."
+    praedikat: {vorhanden: {segment: "BGM+7", bereich: {art: "nachricht"}}}
+  "77":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "26:1429"
+    beschreibung: "Der Empfänger ist ein Registerbetreiber Herkunftsnachweise."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "RB HKN-R", von: "SG2/NAD+MR/3039"}}
+  "80":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "71:4286"
+    beschreibung: "Der Empfänger hat die Rolle Übertragungsnetzbetreiber."
+    praedikat: {extern: {quelle: "marktpartner_rolle", rolle: "ÜNB", von: "SG2/NAD+MR/3039"}}
+  "90":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "36:2073"
+    beschreibung: "Die Nachricht trägt BGM+Z41."
+    praedikat: {vorhanden: {segment: "BGM+Z41", bereich: {art: "nachricht"}}}
+  "92":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich diese SG10 gelesen"
+    pruefbarkeit: ja
+    q: "28:1558"
+    beschreibung: "Die Mengenangabe hat den Qualifier 67."
+    praedikat: {wert: {pfad: "QTY/6063", bereich: {art: "diese", sg: "SG10"}, gleich: "67"}}
+  "93":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich diese SG10 gelesen"
+    pruefbarkeit: ja
+    q: "26:1439"
+    beschreibung: "Die Mengenangabe hat den Qualifier 220."
+    praedikat: {wert: {pfad: "QTY/6063", bereich: {art: "diese", sg: "SG10"}, gleich: "220"}}
+  "111":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "27:1467"
+    beschreibung: "Das Ablesedatum hat das Zeitformat 303."
+    praedikat: {wert: {pfad: "DTM+9/2379", bereich: {art: "diese", sg: "SG10"}, gleich: "303"}}
+  "113":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "26:1431"
+    beschreibung: "Eine Konfigurations-ID (RFF+AGK) ist vorhanden."
+    praedikat: {vorhanden: {segment: "RFF+AGK", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}}}
+  "117":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: CODE_NICHT_ERLAUBT
+    begruendung: "Der Text verlangt eine Eigenschaft des Werts („Nur …“)."
+    pruefbarkeit: extern
+    q: "25:1338"
+    beschreibung: "Nur Marktpartner-IDs der Sparte Strom sind zulässig."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Strom", grund: "MP-ID zu Sparte"}}
+  "119":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "38:2188"
+    beschreibung: "Als Meldepunkt ist eine Marktlokations-ID (11 Stellen) angegeben."
+    praedikat: {wert: {pfad: "LOC+172/3225", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}, laenge: 11}}
+  "126":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "28:1562"
+    beschreibung: "Es liegen Plausibilisierungshinweise vor."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: ob Plausibilisierungshinweise vorliegen."}}
+  "127":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "28:1593"
+    beschreibung: "Ein Korrekturgrund ist anzugeben."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: Korrekturgrund hängt vom früheren Versand ab."}}
+  "128":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "26:1441"
+    beschreibung: "Es handelt sich um eine Ablesung, die nicht auf einer Änderung der Messtechnik beruht (etwa Kundenablesung)."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: Art der Ablesung."}}
+  "129":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "27:1528"
+    beschreibung: "Es handelt sich um eine Ablesung wegen einer Änderung der Messtechnik (etwa Gerätewechsel)."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: Art der Ablesung."}}
+  "130":
+    art: voraussetzung
+    wirkung: bedingte_anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Beginnt mit „Wenn“, verlangt aber einen Zeitabstand; Wächter und Anforderung sind getrennt (waechter), damit [130] ∨ [133] in Zweige zerfällt."
+    pruefbarkeit: ja
+    q: "27:1491"
+    beschreibung: "Liegt im selben LIN-Segment neben dem Nutzungszeitpunkt noch der Ausführungs-/Änderungszeitpunkt (DTM+60) oder das Ablesedatum (DTM+9), muss der Abstand unter 24 Stunden bleiben (25 bzw. 23 Stunden bei Zeitumstellung)."
+    waechter: {eines: [{vorhanden: {segment: "DTM+60", bereich: {art: "diese", sg: "SG10"}}}, {vorhanden: {segment: "DTM+9", bereich: {art: "diese", sg: "SG10"}}}]}
+    praedikat: {vergleich: {art: "zeitdifferenz", punkt: "SG10/DTM+7/2380", gegen: ["SG10/DTM+60/2380", "SG10/DTM+9/2380"], op: "<", stunden: 24, umschaltung: {sommer_winter: 25, winter_sommer: 23}, bereich: {art: "diese", sg: "SG9"}}}
+  "131":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "25:1367"
+    beschreibung: "Es gibt keine Konfigurations-ID."
+    praedikat: {keins: [{vorhanden: {segment: "RFF+AGK", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}}}]}
+  "132":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "26:1391"
+    beschreibung: "Es gibt keine Identifikationsangabe (LOC+172)."
+    praedikat: {keins: [{vorhanden: {segment: "LOC+172", bereich: {art: "nachricht"}}}]}
+  "133":
+    art: voraussetzung
+    wirkung: bedingte_anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Beginnt mit „Wenn“, verlangt aber einen Zeitabstand; Wächter und Anforderung sind getrennt (waechter)."
+    pruefbarkeit: ja
+    q: "27:1510"
+    beschreibung: "Hat das Ablesedatum (DTM+9) das Zeitformat 102, darf es höchstens einen Kalendertag vom Nutzungszeitpunkt abweichen."
+    waechter: {wert: {pfad: "DTM+9/2379", bereich: {art: "diese", sg: "SG10"}, gleich: "102"}}
+    praedikat: {vergleich: {art: "tagesdifferenz", punkt: "SG10/DTM+7/2380", gegen: "SG10/DTM+9/2380", stelle: "CCYYMMDD", erlaubt: [0, 1], bereich: {art: "diese", sg: "SG9"}}}
+  "134":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "27:1470"
+    beschreibung: "Das Ablesedatum hat das Zeitformat 102."
+    praedikat: {wert: {pfad: "DTM+9/2379", bereich: {art: "diese", sg: "SG10"}, gleich: "102"}}
+  "135":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Der Text verlangt einen Wert („muss ≤ sein“)."
+    pruefbarkeit: ja
+    q: "27:1473"
+    beschreibung: "Das Datum darf nicht nach dem Nachrichtendatum liegen."
+    praedikat: {vergleich: {links: {pfad: ".", stelle: "CCYYMMDD"}, op: "<=", rechts: {pfad: "DTM+137/2380", stelle: "CCYYMMDD"}}}
+  "138":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: nein
+    q: "35:2015"
+    beschreibung: "Korrekturmenge, die einen Wert aus einem intelligenten Messsystem ersetzt."
+    praedikat: {nicht_pruefbar: {grund: "Fachlich: Korrekturenergiemenge auf Wert aus iMS."}}
+  "144":
+    art: voraussetzung
+    wirkung: voraussetzung
+    lesart: "Bereich: Vorfahr SG6 der Zeile, liegt die Zeile außerhalb einer SG6, die ganze Nachricht (MIG-M: SG6 wiederholbar)"
+    pruefbarkeit: ja
+    q: "37:2141"
+    beschreibung: "Die Konfigurations-ID ist angegeben."
+    praedikat: {wert: {pfad: "RFF+AGK/1154", bereich: {art: "vorfahr_sonst_nachricht", sg: "SG6"}, vorhanden: true}}
+  "155":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: ja
+    q: "24:1264"
+    beschreibung: "Die Datei ist eine Testübertragung."
+    praedikat: {wert: {pfad: "UNB/0035", bereich: {art: "uebertragungsdatei"}, gleich: "1"}}
+  "492":
+    art: voraussetzung
+    wirkung: voraussetzung
+    pruefbarkeit: extern
+    q: "32:1794"
+    beschreibung: "Der Empfänger gehört zur Sparte Strom."
+    praedikat: {extern: {quelle: "marktpartner_sparte", sparte: "Strom", von: "SG2/NAD+MR/3039"}}
+  "494":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Der Text verlangt eine Eigenschaft des Werts."
+    lesart: "Der Wortlaut meint den Erstellzeitpunkt; das Prädikat vergleicht mit der Empfangsuhr. Keine Toleranz im AHB (formatversion.yaml hat nur Fristtoleranzen)."
+    pruefbarkeit: ja
+    q: "24:1292"
+    beschreibung: "Das Datum darf nicht nach dem Erstellungs- bzw. Eintreffzeitpunkt liegen."
+    praedikat: {empfangszeitpunkt: {pfad: ".", op: "<="}}
+  "495":
+    art: voraussetzung
+    wirkung: anforderung
+    verstoss: ZEIT_UNPLAUSIBEL
+    begruendung: "Der Text verlangt einen Wert („muss ≤ sein“)."
+    pruefbarkeit: ja
+    q: "27:1477"
+    beschreibung: "Der Zeitpunkt darf nicht nach dem Nachrichtendatum liegen."
+    praedikat: {vergleich: {links: {pfad: "."}, op: "<=", rechts: {pfad: "DTM+137/2380"}}}
+  "501":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: extern
+    grund: "Codeliste OBIS fehlt; Hinweisnummer, daher vom Ausdruck ausgenommen."
+    q: "26:1411"
+    beschreibung: "Nur OBIS-Kennzahlen und Medien, die die OBIS-Codeliste für diesen PID freigibt."
+  "509":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "33:1851"
+    beschreibung: "Bei Korrekturenergiemengen die MSCONS referenzieren, die den Zählerstand vorab geliefert hat."
+  "510":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "25:1369"
+    beschreibung: "Es wird die ID der Messlokation verwendet."
+  "514":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "35:1979"
+    beschreibung: "Es wird die ID der Marktlokation verwendet."
+  "518":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "71:4292"
+    beschreibung: "Es wird die ID der Tranche verwendet."
+  "522":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "35:1982"
+    beschreibung: "Nur für Korrekturenergiemengen im Zeitraum zwischen zwei Messwerten."
+  "523":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "35:1987"
+    beschreibung: "Nur für Energiemengen im Zeitraum zwischen zwei Messwerten vor der Netznutzungsabrechnung."
+  "525":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "35:1994"
+    beschreibung: "Nur für Energiemengen einer Marktlokation ohne Messlokation (Pauschalanlage) nach einem Ereignis aus Kap. 4.2."
+  "529":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "25:1319"
+    beschreibung: "Wert aus der ORDERS, mit der die Messwerte angefordert wurden."
+  "531":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "33:1876"
+    beschreibung: "Wert aus der MSCONS, mit der der Zählerstand geliefert wurde."
+  "535":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "71:4294"
+    beschreibung: "Es wird die ID des Netzkoppelpunkts verwendet."
+  "538":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "24:1300"
+    beschreibung: "Die ORDERS-Referenz nur angeben, wenn der Empfänger die Werte per ORDERS angefragt hatte."
+  "541":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "28:1594"
+    beschreibung: "Ein Korrekturgrund ist nötig, wenn ein früher gesendeter Wert nach Storno ersetzt wird."
+  "551":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "74:4472"
+    beschreibung: "Ein Korrekturgrund ist nötig, wenn ein früher gesendeter Wert ersetzt wird."
+  "553":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "25:1323"
+    beschreibung: "Wert aus der ORDERS, mit der Werte reklamiert wurden."
+  "566":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: extern
+    grund: "Braucht den Stammdatenstand; Hinweisnummer, daher vom Ausdruck ausgenommen."
+    q: "26:1416"
+    beschreibung: "Nur Werte, die im vorherigen Stammdatenaustausch für diesen Meldepunkt gemeldet wurden."
+  "567":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "26:1398"
+    beschreibung: "Die im vorherigen Stammdatenaustausch genannte Konfigurations-ID verwenden."
+  "568":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "40:2342"
+    beschreibung: "Nur bei 1:n-Beziehung Markt-/Messlokation mit unterschiedlichen Ersatzwertverfahren je Messlokation."
+  "569":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "26:1448"
+    beschreibung: "Bei mehreren Zählerständen einer Messlokation (etwa HT/NT) diese Zeitangabe nutzen und die Positionsgruppe wiederholen."
+  "570":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "43:2482"
+    beschreibung: "Nur bei 1:n-Beziehung Markt-/Messlokation mit unterschiedlichen Ersatzwertgründen je Messlokation."
+  "575":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "71:4297"
+    beschreibung: "Es wird die ID der Netzlokation verwendet."
+  "2001":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "25:1359"
+    beschreibung: "Die Gruppe kommt höchstens einmal je Nachricht vor."
+    praedikat: {genau_einmal_je: {bezug: "UNH", nur_obergrenze: true}}
+  "2003":
+    art: wiederholbarkeit
+    wirkung: anforderung
+    verstoss: {zu_wenig: "PFLICHT_FEHLT", zu_viel: "WIEDERHOLUNG"}
+    pruefbarkeit: ja
+    q: "43:2521"
+    beschreibung: "Die Gruppe kommt genau zweimal je Positionsgruppe (LIN) vor."
+    praedikat: {anzahl_je: {je: "SG9", genau: 2}}

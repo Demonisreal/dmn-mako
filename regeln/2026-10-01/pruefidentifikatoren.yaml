@@ -1,0 +1,4996 @@
+"quelle":
+  "ahb":
+    "UTILMD": "UTILMD AHB Strom 2.2"
+    "MSCONS": "MSCONS AHB 3.2"
+  "anwendungsuebersicht": "Prüfidentifikatoren 4.0, Tabelle 1"
+  "mig_werteliste": "RFF+Z13 DE1154 in UTILMD MIG S2.2 und MSCONS MIG 2.5"
+  "hinweis": "q_ahb = Kopfzeile \"Prüfidentifikator\" der AHB-Tabelle (Seite:Zeile im pdftotext -layout), richtungen.q = erste Zeile mit dieser Richtung in der Anwendungsübersicht, zeile = Lfd. Nr. dort. Rollenkürzel sind die ersten Wörter der Zelle; Klammerzusätze\
+    \ in der Quelle entfallen."
+"typen":
+  "UTILMD":
+    "anzahl": 189
+    "schablone_ja": 21
+    "pids":
+    - "pid": "55016"
+      "bezeichnung": "Kündigung"
+      "bezeichnung_q": "31:2498"
+      "absender":
+      - "LFN"
+      "empfaenger":
+      - "LFA"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": true
+      "richtungen":
+      - "von": "LFN"
+        "an": "LFA"
+        "von_roh": "LFN"
+        "an_roh": "LFA"
+        "zeile": 20030
+        "q": "31:2498"
+      "schablone": true
+      "q_ahb": "63:4171"
+      "q_mig": "83:3879"
+    - "pid": "55017"
+      "bezeichnung": "Bestätigung Kündigung"
+      "bezeichnung_q": "31:2499"
+      "absender":
+      - "LFA"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": true
+      "richtungen":
+      - "von": "LFA"
+        "an": "LFN"
+        "von_roh": "LFA"
+        "an_roh": "LFN"
+        "zeile": 20040
+        "q": "31:2499"
+      "schablone": true
+      "q_ahb": "63:4171"
+      "q_mig": "83:3880"
+    - "pid": "55018"
+      "bezeichnung": "Ablehnung Kündigung"
+      "bezeichnung_q": "31:2500"
+      "absender":
+      - "LFA"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": true
+      "richtungen":
+      - "von": "LFA"
+        "an": "LFN"
+        "von_roh": "LFA"
+        "an_roh": "LFN"
+        "zeile": 20050
+        "q": "31:2500"
+      "schablone": true
+      "q_ahb": "63:4171"
+      "q_mig": "83:3881"
+    - "pid": "55001"
+      "bezeichnung": "Anmeldung verb. MaLo"
+      "bezeichnung_q": "31:2501"
+      "absender":
+      - "LFN"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN"
+        "an_roh": "NB"
+        "zeile": 20070
+        "q": "31:2501"
+      "schablone": true
+      "q_ahb": "71:4618"
+      "q_mig": "83:3861"
+    - "pid": "55002"
+      "bezeichnung": "Bestätigung Anmeldung verb. MaLo"
+      "bezeichnung_q": "32:2546"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20130
+        "q": "32:2546"
+      "schablone": true
+      "q_ahb": "71:4618"
+      "q_mig": "83:3862"
+    - "pid": "55003"
+      "bezeichnung": "Ablehnung Anmeldung verb. MaLo"
+      "bezeichnung_q": "32:2552"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20150
+        "q": "32:2552"
+      "schablone": true
+      "q_ahb": "71:4618"
+      "q_mig": "83:3864"
+    - "pid": "55077"
+      "bezeichnung": "Anmeldung erz. MaLo"
+      "bezeichnung_q": "31:2505"
+      "absender":
+      - "LFN"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN"
+        "an_roh": "NB"
+        "zeile": 20080
+        "q": "31:2505"
+      "schablone": true
+      "q_ahb": "89:5799"
+      "q_mig": "84:3929"
+    - "pid": "55078"
+      "bezeichnung": "Bestätigung Anmeldung erz. MaLo"
+      "bezeichnung_q": "32:2549"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20140
+        "q": "32:2549"
+      "schablone": true
+      "q_ahb": "89:5799"
+      "q_mig": "84:3930"
+    - "pid": "55080"
+      "bezeichnung": "Ablehnung Anmeldung erz. MaLo"
+      "bezeichnung_q": "32:2557"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20160
+        "q": "32:2557"
+      "schablone": true
+      "q_ahb": "89:5799"
+      "q_mig": "84:3932"
+    - "pid": "55600"
+      "bezeichnung": "Anmeldung neuer verb. MaLo"
+      "bezeichnung_q": "32:2570"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 20300
+        "q": "32:2570"
+      "schablone": false
+      "q_ahb": "106:6881"
+      "q_mig": "85:4030"
+    - "pid": "55602"
+      "bezeichnung": "Bestätigung Anmeldung neuer verb. MaLo"
+      "bezeichnung_q": "32:2578"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20320
+        "q": "32:2578"
+      "schablone": false
+      "q_ahb": "106:6881"
+      "q_mig": "85:4034"
+    - "pid": "55604"
+      "bezeichnung": "Ablehnung Anmeldung neuer verb. MaLo"
+      "bezeichnung_q": "32:2584"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20340
+        "q": "32:2584"
+      "schablone": false
+      "q_ahb": "106:6881"
+      "q_mig": "85:4038"
+    - "pid": "55601"
+      "bezeichnung": "Anmeldung neuer erz. MaLo"
+      "bezeichnung_q": "32:2574"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 20310
+        "q": "32:2574"
+      "schablone": false
+      "q_ahb": "122:7880"
+      "q_mig": "85:4032"
+    - "pid": "55603"
+      "bezeichnung": "Bestätigung Anmeldung neuer erz. MaLo"
+      "bezeichnung_q": "32:2581"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20330
+        "q": "32:2581"
+      "schablone": false
+      "q_ahb": "122:7880"
+      "q_mig": "85:4036"
+    - "pid": "55605"
+      "bezeichnung": "Ablehnung Anmeldung neuer erz. MaLo"
+      "bezeichnung_q": "32:2589"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20350
+        "q": "32:2589"
+      "schablone": false
+      "q_ahb": "122:7880"
+      "q_mig": "85:4040"
+    - "pid": "55013"
+      "bezeichnung": "Anmeldung / Zuordnung EOG"
+      "bezeichnung_q": "32:2594"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF (Notiz \"entspricht"
+        "zeile": 20410
+        "q": "32:2594"
+      "schablone": false
+      "q_ahb": "139:8972"
+      "q_mig": "83:3876"
+    - "pid": "55014"
+      "bezeichnung": "Bestätigung EOG Anmeldung"
+      "bezeichnung_q": "32:2597"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF (Notiz \"entspricht"
+        "an_roh": "NB"
+        "zeile": 20420
+        "q": "32:2597"
+      "schablone": false
+      "q_ahb": "139:8972"
+      "q_mig": "83:3877"
+    - "pid": "55015"
+      "bezeichnung": "Ablehung EOG Anmeldung"
+      "bezeichnung_q": "32:2600"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF (Notiz \"entspricht"
+        "an_roh": "NB"
+        "zeile": 20430
+        "q": "32:2600"
+      "schablone": false
+      "q_ahb": "139:8972"
+      "q_mig": "83:3878"
+    - "pid": "55607"
+      "bezeichnung": "Ankündigung Zuordnung / Zuordnung des LF zur MaLo/ Tranche"
+      "bezeichnung_q": "32:2606"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN (Notiz \"LF des"
+        "zeile": 20490
+        "q": "32:2606"
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20650
+        "q": "33:2664"
+      "schablone": false
+      "q_ahb": "160:10330"
+      "q_mig": "85:4042"
+    - "pid": "55608"
+      "bezeichnung": "Bestätigung Zuordnung des LF zur MaLo/ Tranche"
+      "bezeichnung_q": "33:2632"
+      "absender":
+      - "LFN"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN"
+        "an_roh": "NB"
+        "zeile": 20660
+        "q": "33:2670"
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN (Notiz \"LF des"
+        "an_roh": "NB"
+        "zeile": 20500
+        "q": "33:2632"
+      "schablone": false
+      "q_ahb": "160:10330"
+      "q_mig": "86:4059"
+    - "pid": "55609"
+      "bezeichnung": "Ablehnung Zuordnung des LF zur MaLo/ Tranche"
+      "bezeichnung_q": "33:2637"
+      "absender":
+      - "LFN"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN (Notiz \"LF des"
+        "an_roh": "NB"
+        "zeile": 20580
+        "q": "33:2654"
+      - "von": "LFN"
+        "an": "NB"
+        "von_roh": "LFN"
+        "an_roh": "NB"
+        "zeile": 20670
+        "q": "33:2678"
+      "schablone": false
+      "q_ahb": "160:10330"
+      "q_mig": "86:4061"
+    - "pid": "55010"
+      "bezeichnung": "Anfrage zur Beendigung der Zuordnung"
+      "bezeichnung_q": "31:2511"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFA"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFA"
+        "von_roh": "NB"
+        "an_roh": "LFA"
+        "zeile": 20100
+        "q": "31:2511"
+      "schablone": true
+      "q_ahb": "176:11352"
+      "q_mig": "83:3873"
+    - "pid": "55011"
+      "bezeichnung": "Bestätigung Beendigung der Zuordnung"
+      "bezeichnung_q": "31:2515"
+      "absender":
+      - "LFA"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFA"
+        "an": "NB"
+        "von_roh": "LFA"
+        "an_roh": "NB"
+        "zeile": 20110
+        "q": "31:2515"
+      "schablone": true
+      "q_ahb": "176:11352"
+      "q_mig": "83:3874"
+    - "pid": "55012"
+      "bezeichnung": "Ablehnung Beendigung der Zuordnung"
+      "bezeichnung_q": "32:2541"
+      "absender":
+      - "LFA"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LFA"
+        "an": "NB"
+        "von_roh": "LFA"
+        "an_roh": "NB"
+        "zeile": 20120
+        "q": "32:2541"
+      "schablone": true
+      "q_ahb": "176:11352"
+      "q_mig": "83:3875"
+    - "pid": "55004"
+      "bezeichnung": "Abmeldung"
+      "bezeichnung_q": "34:2752"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 20830
+        "q": "34:2752"
+      "schablone": true
+      "q_ahb": "182:11675"
+      "q_mig": "83:3866"
+    - "pid": "55005"
+      "bezeichnung": "Bestätigung Abmeldung"
+      "bezeichnung_q": "34:2756"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20840
+        "q": "34:2756"
+      "schablone": true
+      "q_ahb": "182:11675"
+      "q_mig": "83:3867"
+    - "pid": "55006"
+      "bezeichnung": "Ablehnung Abmeldung"
+      "bezeichnung_q": "34:2760"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20850
+        "q": "34:2760"
+      "schablone": true
+      "q_ahb": "182:11675"
+      "q_mig": "83:3868"
+    - "pid": "55007"
+      "bezeichnung": "Abmeldung / Beendigung der Zuordnung"
+      "bezeichnung_q": "34:2765"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 20910
+        "q": "34:2765"
+      "schablone": true
+      "q_ahb": "188:12008"
+      "q_mig": "83:3869"
+    - "pid": "55008"
+      "bezeichnung": "Bestätigung Abmeldung"
+      "bezeichnung_q": "34:2770"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 20920
+        "q": "34:2770"
+      "schablone": true
+      "q_ahb": "188:12008"
+      "q_mig": "83:3871"
+    - "pid": "55009"
+      "bezeichnung": "Ablehnung Abmeldung"
+      "bezeichnung_q": "34:2775"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 20930
+        "q": "34:2775"
+      "schablone": true
+      "q_ahb": "188:12008"
+      "q_mig": "83:3872"
+    - "pid": "55036"
+      "bezeichnung": "Existierende Zuordnung"
+      "bezeichnung_q": "31:2509"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFN"
+        "von_roh": "NB"
+        "an_roh": "LFN"
+        "zeile": 20090
+        "q": "31:2509"
+      "schablone": true
+      "q_ahb": "194:12338"
+      "q_mig": "83:3887"
+    - "pid": "55037"
+      "bezeichnung": "Beendigung der Zuordnung"
+      "bezeichnung_q": "32:2562"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFA"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFA"
+        "von_roh": "NB"
+        "an_roh": "LFA"
+        "zeile": 20190
+        "q": "32:2562"
+      "schablone": true
+      "q_ahb": "194:12338"
+      "q_mig": "83:3889"
+    - "pid": "55038"
+      "bezeichnung": "Aufhebung einer zuk. Zuordnung"
+      "bezeichnung_q": "32:2566"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LFZ"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LFZ"
+        "von_roh": "NB"
+        "an_roh": "LFZ"
+        "zeile": 20220
+        "q": "32:2566"
+      "schablone": true
+      "q_ahb": "194:12338"
+      "q_mig": "83:3891"
+    - "pid": "55611"
+      "bezeichnung": "Beendigung der Zuordnung"
+      "bezeichnung_q": "34:2789"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      - "MSBZ"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 21020
+        "q": "34:2789"
+      - "von": "NB"
+        "an": "MSBZ"
+        "von_roh": "NB"
+        "an_roh": "MSBZ"
+        "zeile": 21040
+        "q": "34:2793"
+      "schablone": false
+      "q_ahb": "194:12338"
+      "q_mig": "86:4063"
+    - "pid": "55218"
+      "bezeichnung": "Abr.-Daten NNA"
+      "bezeichnung_q": "34:2797"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21060
+        "q": "34:2797"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35130
+        "q": "66:5709"
+      "schablone": false
+      "q_ahb": "201:12730"
+      "q_mig": "85:3997"
+    - "pid": "55220"
+      "bezeichnung": "Rückmeldung/Anfrage Abr.-Daten NNA"
+      "bezeichnung_q": "35:2818"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 21080
+        "q": "35:2818"
+      "schablone": false
+      "q_ahb": "201:12730"
+      "q_mig": "85:3999"
+    - "pid": "55613"
+      "bezeichnung": "Abr.-Daten BK-Abr. verb. MaLo"
+      "bezeichnung_q": "35:2834"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 21190
+        "q": "35:2834"
+      "schablone": false
+      "q_ahb": "220:13971"
+      "q_mig": "86:4065"
+    - "pid": "55614"
+      "bezeichnung": "Rückmeldung/Anfrage Abr.-Daten BK- Abr. verb. MaLo"
+      "bezeichnung_q": "35:2840"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 21220
+        "q": "35:2840"
+      "schablone": false
+      "q_ahb": "220:13971"
+      "q_mig": "86:4068"
+    - "pid": "55126"
+      "bezeichnung": "Abr.-Daten BK-Abr. verb. MaLo"
+      "bezeichnung_q": "35:2822"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21120
+        "q": "35:2822"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35040
+        "q": "65:5663"
+      "schablone": false
+      "q_ahb": "220:13971"
+      "q_mig": "84:3939"
+    - "pid": "55156"
+      "bezeichnung": "Rückmeldung/Anfrage Abr.-Daten BK- Abr. verb. MaLo"
+      "bezeichnung_q": "35:2828"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 21150
+        "q": "35:2828"
+      "schablone": false
+      "q_ahb": "220:13971"
+      "q_mig": "84:3946"
+    - "pid": "55674"
+      "bezeichnung": "Abr.-Daten BK-Abr. erz. Malo"
+      "bezeichnung_q": "35:2837"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 21200
+        "q": "35:2837"
+      "schablone": false
+      "q_ahb": "247:15783"
+      "q_mig": "88:4211"
+    - "pid": "55675"
+      "bezeichnung": "Rückmeldung/Anfrage Abr.-Daten BK- Abr. erz. Malo"
+      "bezeichnung_q": "35:2842"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 21230
+        "q": "35:2842"
+      "schablone": false
+      "q_ahb": "247:15783"
+      "q_mig": "88:4214"
+    - "pid": "55672"
+      "bezeichnung": "Abr.-Daten BK-Abr. erz. Malo"
+      "bezeichnung_q": "35:2825"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21130
+        "q": "35:2825"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35050
+        "q": "66:5685"
+      "schablone": false
+      "q_ahb": "247:15783"
+      "q_mig": "88:4205"
+    - "pid": "55673"
+      "bezeichnung": "Rückmeldung/Anfrage Abr.-Daten BK- Abr. erz. Malo"
+      "bezeichnung_q": "35:2830"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 21160
+        "q": "35:2830"
+      "schablone": false
+      "q_ahb": "247:15783"
+      "q_mig": "88:4208"
+    - "pid": "55615"
+      "bezeichnung": "Änderung Daten der NeLo"
+      "bezeichnung_q": "47:3978"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23810
+        "q": "47:3978"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35060
+        "q": "66:5688"
+      "schablone": false
+      "q_ahb": "276:17738"
+      "q_mig": "86:4071"
+    - "pid": "55621"
+      "bezeichnung": "Rückmeldung/Anfrage Daten zur NeLo"
+      "bezeichnung_q": "48:4026"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23890
+        "q": "48:4026"
+      "schablone": false
+      "q_ahb": "276:17738"
+      "q_mig": "86:4081"
+    - "pid": "55627"
+      "bezeichnung": "Änderung Daten der NeLo"
+      "bezeichnung_q": "48:4056"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 23980
+        "q": "48:4056"
+      "schablone": false
+      "q_ahb": "276:17738"
+      "q_mig": "86:4093"
+    - "pid": "55633"
+      "bezeichnung": "Rückmeldung/Anfrage Daten zur NeLo"
+      "bezeichnung_q": "48:4077"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24050
+        "q": "48:4077"
+      "schablone": false
+      "q_ahb": "276:17738"
+      "q_mig": "86:4103"
+    - "pid": "55688"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "49:4122"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 24140
+        "q": "49:4122"
+      "schablone": false
+      "q_ahb": "288:18476"
+      "q_mig": "88:4225"
+    - "pid": "55689"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "49:4128"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 24150
+        "q": "49:4128"
+      "schablone": false
+      "q_ahb": "288:18476"
+      "q_mig": "88:4227"
+    - "pid": "55616"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "47:3990"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23850
+        "q": "47:3990"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35070
+        "q": "66:5691"
+      "schablone": false
+      "q_ahb": "297:19015"
+      "q_mig": "86:4073"
+    - "pid": "55622"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "48:4035"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23920
+        "q": "48:4035"
+      "schablone": false
+      "q_ahb": "297:19015"
+      "q_mig": "86:4083"
+    - "pid": "55628"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "48:4062"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24000
+        "q": "48:4062"
+      "schablone": false
+      "q_ahb": "297:19015"
+      "q_mig": "86:4095"
+    - "pid": "55634"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "48:4083"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24070
+        "q": "48:4083"
+      "schablone": false
+      "q_ahb": "297:19015"
+      "q_mig": "86:4105"
+    - "pid": "55691"
+      "bezeichnung": "Änderung Paket-ID der MaLo"
+      "bezeichnung_q": "48:4023"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23885
+        "q": "48:4023"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24045
+        "q": "48:4074"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 24145
+        "q": "49:4125"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35030
+        "q": "65:5660"
+      "schablone": false
+      "q_ahb": "330:21258"
+      "q_mig": "88:4230"
+    - "pid": "55692"
+      "bezeichnung": "Rückmeldung/Anfrage Paket-ID der MaLo"
+      "bezeichnung_q": "48:4050"
+      "absender":
+      - "LF"
+      - "MSB"
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23965
+        "q": "48:4050"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24115
+        "q": "49:4116"
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 24155
+        "q": "49:4131"
+      "schablone": false
+      "q_ahb": "330:21258"
+      "q_mig": "88:4231"
+    - "pid": "55619"
+      "bezeichnung": "Änderung Daten der Tranche"
+      "bezeichnung_q": "48:4020"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23880
+        "q": "48:4020"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35080
+        "q": "66:5694"
+      "schablone": false
+      "q_ahb": "337:21590"
+      "q_mig": "86:4077"
+    - "pid": "55625"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der Tranche"
+      "bezeichnung_q": "48:4044"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23950
+        "q": "48:4044"
+      "schablone": false
+      "q_ahb": "337:21590"
+      "q_mig": "86:4089"
+    - "pid": "55617"
+      "bezeichnung": "Änderung Daten der TR"
+      "bezeichnung_q": "47:3993"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23860
+        "q": "47:3993"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35090
+        "q": "66:5697"
+      "schablone": false
+      "q_ahb": "346:22136"
+      "q_mig": "86:4075"
+    - "pid": "55623"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der TR"
+      "bezeichnung_q": "48:4038"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23930
+        "q": "48:4038"
+      "schablone": false
+      "q_ahb": "346:22136"
+      "q_mig": "86:4085"
+    - "pid": "55629"
+      "bezeichnung": "Änderung Daten der TR"
+      "bezeichnung_q": "48:4065"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24010
+        "q": "48:4065"
+      "schablone": false
+      "q_ahb": "346:22136"
+      "q_mig": "86:4097"
+    - "pid": "55635"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der TR"
+      "bezeichnung_q": "48:4086"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24080
+        "q": "48:4086"
+      "schablone": false
+      "q_ahb": "346:22136"
+      "q_mig": "86:4107"
+    - "pid": "55618"
+      "bezeichnung": "Änderung Daten der SR"
+      "bezeichnung_q": "48:4017"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23870
+        "q": "48:4017"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35100
+        "q": "66:5700"
+      "schablone": false
+      "q_ahb": "365:23379"
+      "q_mig": "86:4076"
+    - "pid": "55624"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der SR"
+      "bezeichnung_q": "48:4041"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23940
+        "q": "48:4041"
+      "schablone": false
+      "q_ahb": "365:23379"
+      "q_mig": "86:4087"
+    - "pid": "55630"
+      "bezeichnung": "Änderung Daten der SR"
+      "bezeichnung_q": "48:4068"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24020
+        "q": "48:4068"
+      "schablone": false
+      "q_ahb": "365:23379"
+      "q_mig": "86:4099"
+    - "pid": "55636"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der SR"
+      "bezeichnung_q": "49:4110"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24090
+        "q": "49:4110"
+      "schablone": false
+      "q_ahb": "365:23379"
+      "q_mig": "86:4109"
+    - "pid": "55620"
+      "bezeichnung": "Änderung Daten der MeLo"
+      "bezeichnung_q": "47:3981"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23820
+        "q": "47:3981"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35110
+        "q": "66:5703"
+      "schablone": false
+      "q_ahb": "377:24124"
+      "q_mig": "86:4079"
+    - "pid": "55626"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MeLo"
+      "bezeichnung_q": "48:4047"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23960
+        "q": "48:4047"
+      "schablone": false
+      "q_ahb": "377:24124"
+      "q_mig": "86:4091"
+    - "pid": "55632"
+      "bezeichnung": "Änderung Daten der MeLo"
+      "bezeichnung_q": "48:4071"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24040
+        "q": "48:4071"
+      "schablone": false
+      "q_ahb": "377:24124"
+      "q_mig": "86:4101"
+    - "pid": "55638"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MeLo"
+      "bezeichnung_q": "49:4113"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24110
+        "q": "49:4113"
+      "schablone": false
+      "q_ahb": "377:24124"
+      "q_mig": "86:4111"
+    - "pid": "55225"
+      "bezeichnung": "Änderung Blindabr.-Daten der NeLo"
+      "bezeichnung_q": "47:3987"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23840
+        "q": "47:3987"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35120
+        "q": "66:5706"
+      "schablone": false
+      "q_ahb": "390:24939"
+      "q_mig": "85:4001"
+    - "pid": "55227"
+      "bezeichnung": "Rückmeldung/Anfrage Blindabr.-Daten der NeLo"
+      "bezeichnung_q": "48:4032"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23910
+        "q": "48:4032"
+      "schablone": false
+      "q_ahb": "390:24939"
+      "q_mig": "85:4003"
+    - "pid": "55175"
+      "bezeichnung": "Änderung der Lokationsbündelstruktur"
+      "bezeichnung_q": "47:3984"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 23830
+        "q": "47:3984"
+      "schablone": false
+      "q_ahb": "400:25541"
+      "q_mig": "84:3957"
+    - "pid": "55180"
+      "bezeichnung": "Rückmeldung/Anfrage Lokationsbündelstruktur"
+      "bezeichnung_q": "48:4029"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 23900
+        "q": "48:4029"
+      "schablone": false
+      "q_ahb": "400:25541"
+      "q_mig": "84:3961"
+    - "pid": "55173"
+      "bezeichnung": "Änderung der Lokationsbündelstruktur"
+      "bezeichnung_q": "48:4059"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 23990
+        "q": "48:4059"
+      "schablone": false
+      "q_ahb": "400:25541"
+      "q_mig": "84:3955"
+    - "pid": "55177"
+      "bezeichnung": "Rückmeldung/Anfrage Lokationsbündelstruktur"
+      "bezeichnung_q": "48:4080"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24060
+        "q": "48:4080"
+      "schablone": false
+      "q_ahb": "400:25541"
+      "q_mig": "84:3959"
+    - "pid": "55690"
+      "bezeichnung": "Lokationsbündelstruktur und DB"
+      "bezeichnung_q": "65:5657"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (entspricht NBA)"
+        "an_roh": "NB (entspricht NBN)"
+        "zeile": 35010
+        "q": "65:5657"
+      "schablone": false
+      "q_ahb": "400:25541"
+      "q_mig": "88:4229"
+    - "pid": "55109"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "49:4137"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 24170
+        "q": "49:4137"
+      "schablone": false
+      "q_ahb": "434:27890"
+      "q_mig": "84:3935"
+    - "pid": "55137"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "49:4146"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 24190
+        "q": "49:4146"
+      "schablone": false
+      "q_ahb": "434:27890"
+      "q_mig": "84:3944"
+    - "pid": "55110"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "49:4158"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24220
+        "q": "49:4158"
+      "schablone": false
+      "q_ahb": "434:27890"
+      "q_mig": "84:3937"
+    - "pid": "55136"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "49:4161"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24230
+        "q": "49:4161"
+      "schablone": false
+      "q_ahb": "434:27890"
+      "q_mig": "84:3942"
+    - "pid": "55230"
+      "bezeichnung": "Änderung Blindabr.-Daten der NeLo"
+      "bezeichnung_q": "49:4140"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 24180
+        "q": "49:4140"
+      "schablone": false
+      "q_ahb": "453:29137"
+      "q_mig": "85:4005"
+    - "pid": "55232"
+      "bezeichnung": "Rückmeldung/Anfrage Blindabr.-Daten der NeLo"
+      "bezeichnung_q": "49:4149"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 24200
+        "q": "49:4149"
+      "schablone": false
+      "q_ahb": "453:29137"
+      "q_mig": "85:4007"
+    - "pid": "55693"
+      "bezeichnung": "Änderung Daten der TR"
+      "bezeichnung_q": "49:4143"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 24185
+        "q": "49:4143"
+      "schablone": false
+      "q_ahb": "462:29696"
+      "q_mig": "88:4233"
+    - "pid": "55694"
+      "bezeichnung": "Rückmeldung/ Anfrage Daten der TR"
+      "bezeichnung_q": "49:4152"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 24205
+        "q": "49:4152"
+      "schablone": false
+      "q_ahb": "462:29696"
+      "q_mig": "88:4234"
+    - "pid": "55684"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "51:4344"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "ÜNB"
+        "von_roh": "MSB"
+        "an_roh": "ÜNB"
+        "zeile": 24710
+        "q": "51:4344"
+      "schablone": false
+      "q_ahb": "472:30264"
+      "q_mig": "88:4217"
+    - "pid": "55685"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "51:4350"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "MSB"
+        "von_roh": "ÜNB"
+        "an_roh": "MSB"
+        "zeile": 24730
+        "q": "51:4350"
+      "schablone": false
+      "q_ahb": "472:30264"
+      "q_mig": "88:4219"
+    - "pid": "55686"
+      "bezeichnung": "Änderung Daten der Tranche"
+      "bezeichnung_q": "51:4347"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "ÜNB"
+        "von_roh": "MSB"
+        "an_roh": "ÜNB"
+        "zeile": 24720
+        "q": "51:4347"
+      "schablone": false
+      "q_ahb": "472:30264"
+      "q_mig": "88:4221"
+    - "pid": "55687"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der Tranche"
+      "bezeichnung_q": "51:4353"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "MSB"
+        "von_roh": "ÜNB"
+        "an_roh": "MSB"
+        "zeile": 24740
+        "q": "51:4353"
+      "schablone": false
+      "q_ahb": "472:30264"
+      "q_mig": "88:4223"
+    - "pid": "55639"
+      "bezeichnung": "Änderung Daten der NeLo"
+      "bezeichnung_q": "50:4206"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24310
+        "q": "50:4206"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "86:4113"
+    - "pid": "55644"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der NeLo"
+      "bezeichnung_q": "50:4227"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24380
+        "q": "50:4227"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "87:4138"
+    - "pid": "55649"
+      "bezeichnung": "Änderung Daten der NeLo"
+      "bezeichnung_q": "50:4245"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24440
+        "q": "50:4245"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "87:4148"
+    - "pid": "55654"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der NeLo"
+      "bezeichnung_q": "50:4263"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24500
+        "q": "50:4263"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "87:4157"
+    - "pid": "55659"
+      "bezeichnung": "Änderung Daten der NeLo"
+      "bezeichnung_q": "51:4305"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "weiterer MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24570
+        "q": "51:4305"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "87:4167"
+    - "pid": "55664"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der NeLo"
+      "bezeichnung_q": "51:4323"
+      "absender":
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24630
+        "q": "51:4323"
+      "schablone": false
+      "q_ahb": "487:31255"
+      "q_mig": "87:4177"
+    - "pid": "55640"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "50:4209"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24320
+        "q": "50:4209"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4130"
+    - "pid": "55645"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "50:4230"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24390
+        "q": "50:4230"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4140"
+    - "pid": "55650"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "50:4251"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24460
+        "q": "50:4251"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4150"
+    - "pid": "55655"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "50:4269"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24520
+        "q": "50:4269"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4159"
+    - "pid": "55660"
+      "bezeichnung": "Änderung Daten der MaLo"
+      "bezeichnung_q": "51:4311"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "weiterer MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24590
+        "q": "51:4311"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4169"
+    - "pid": "55665"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MaLo"
+      "bezeichnung_q": "51:4329"
+      "absender":
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24650
+        "q": "51:4329"
+      "schablone": false
+      "q_ahb": "509:32236"
+      "q_mig": "87:4179"
+    - "pid": "55642"
+      "bezeichnung": "Änderung Daten der Tranche"
+      "bezeichnung_q": "50:4215"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24340
+        "q": "50:4215"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4134"
+    - "pid": "55647"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der Tranche"
+      "bezeichnung_q": "50:4236"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24410
+        "q": "50:4236"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4144"
+    - "pid": "55652"
+      "bezeichnung": "Änderung Daten der Tranche"
+      "bezeichnung_q": "50:4257"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24480
+        "q": "50:4257"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4153"
+    - "pid": "55657"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der Tranche"
+      "bezeichnung_q": "51:4296"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24540
+        "q": "51:4296"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4163"
+    - "pid": "55662"
+      "bezeichnung": "Änderung Daten der Tranche"
+      "bezeichnung_q": "51:4317"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "weiterer MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24610
+        "q": "51:4317"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4173"
+    - "pid": "55667"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der Tranche"
+      "bezeichnung_q": "51:4335"
+      "absender":
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24670
+        "q": "51:4335"
+      "schablone": false
+      "q_ahb": "530:33187"
+      "q_mig": "87:4183"
+    - "pid": "55641"
+      "bezeichnung": "Änderung Daten der SR"
+      "bezeichnung_q": "50:4212"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24330
+        "q": "50:4212"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4132"
+    - "pid": "55646"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der SR"
+      "bezeichnung_q": "50:4233"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24400
+        "q": "50:4233"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4142"
+    - "pid": "55651"
+      "bezeichnung": "Änderung Daten der SR"
+      "bezeichnung_q": "50:4254"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24470
+        "q": "50:4254"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4152"
+    - "pid": "55656"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der SR"
+      "bezeichnung_q": "50:4272"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24530
+        "q": "50:4272"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4161"
+    - "pid": "55661"
+      "bezeichnung": "Änderung Daten der SR"
+      "bezeichnung_q": "51:4314"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "weiterer MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24600
+        "q": "51:4314"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4171"
+    - "pid": "55666"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der SR"
+      "bezeichnung_q": "51:4332"
+      "absender":
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24660
+        "q": "51:4332"
+      "schablone": false
+      "q_ahb": "548:33993"
+      "q_mig": "87:4181"
+    - "pid": "55643"
+      "bezeichnung": "Änderung Daten der MeLo"
+      "bezeichnung_q": "50:4218"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24350
+        "q": "50:4218"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4136"
+    - "pid": "55648"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MeLo"
+      "bezeichnung_q": "50:4239"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24420
+        "q": "50:4239"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4146"
+    - "pid": "55653"
+      "bezeichnung": "Änderung Daten der MeLo"
+      "bezeichnung_q": "50:4260"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24490
+        "q": "50:4260"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4155"
+    - "pid": "55658"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MeLo"
+      "bezeichnung_q": "51:4299"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24550
+        "q": "51:4299"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4165"
+    - "pid": "55663"
+      "bezeichnung": "Änderung Daten der MeLo"
+      "bezeichnung_q": "51:4320"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "weiterer MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24620
+        "q": "51:4320"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4175"
+    - "pid": "55669"
+      "bezeichnung": "Rückmeldung/Anfrage Daten der MeLo"
+      "bezeichnung_q": "51:4338"
+      "absender":
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24680
+        "q": "51:4338"
+      "schablone": false
+      "q_ahb": "566:34815"
+      "q_mig": "87:4185"
+    - "pid": "55557"
+      "bezeichnung": "Änderung MSB-Abr.-Daten der MaLo"
+      "bezeichnung_q": "49:4179"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24290
+        "q": "49:4179"
+      "schablone": false
+      "q_ahb": "609:36822"
+      "q_mig": "85:4027"
+    - "pid": "55559"
+      "bezeichnung": "Rückmeldung/Anfrage MSB-Abr.-Daten der MaLo"
+      "bezeichnung_q": "50:4221"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24360
+        "q": "50:4221"
+      "schablone": false
+      "q_ahb": "609:36822"
+      "q_mig": "85:4028"
+    - "pid": "55553"
+      "bezeichnung": "Daten auf individuelle Bestellung"
+      "bezeichnung_q": "50:4203"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      - "weiterer MSB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 24450
+        "q": "50:4248"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 24300
+        "q": "50:4203"
+      - "von": "MSB"
+        "an": "weiterer MSB"
+        "von_roh": "MSB"
+        "an_roh": "weiterer MSB"
+        "zeile": 24580
+        "q": "51:4308"
+      "schablone": false
+      "q_ahb": "625:37515"
+      "q_mig": "85:4023"
+    - "pid": "55555"
+      "bezeichnung": "Anfrage Daten der individuellen Bestellung"
+      "bezeichnung_q": "50:4224"
+      "absender":
+      - "LF"
+      - "NB"
+      - "weiterer MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 24370
+        "q": "50:4224"
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB"
+        "zeile": 24510
+        "q": "50:4266"
+      - "von": "weiterer MSB"
+        "an": "MSB"
+        "von_roh": "weiterer MSB"
+        "an_roh": "MSB"
+        "zeile": 24640
+        "q": "51:4326"
+      "schablone": false
+      "q_ahb": "625:37515"
+      "q_mig": "85:4025"
+    - "pid": "55670"
+      "bezeichnung": "Stammdaten BK-Treue"
+      "bezeichnung_q": "55:4706"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 25490
+        "q": "55:4706"
+      "schablone": false
+      "q_ahb": "654:38752"
+      "q_mig": "88:4202"
+    - "pid": "55671"
+      "bezeichnung": "Rückmeldung auf Stammdaten BK-Treue"
+      "bezeichnung_q": "55:4708"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 25510
+        "q": "55:4708"
+      "schablone": false
+      "q_ahb": "654:38752"
+      "q_mig": "88:4203"
+    - "pid": "55035"
+      "bezeichnung": "Antwort auf GDA verb. MaLo"
+      "bezeichnung_q": "55:4715"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 25590
+        "q": "55:4715"
+      "schablone": false
+      "q_ahb": "672:39499"
+      "q_mig": "83:3885"
+    - "pid": "55095"
+      "bezeichnung": "Antwort auf GDA erz. MaLo"
+      "bezeichnung_q": "55:4717"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 25610
+        "q": "55:4717"
+      "schablone": false
+      "q_ahb": "672:39499"
+      "q_mig": "84:3934"
+    - "pid": "55060"
+      "bezeichnung": "Antwort auf GDA"
+      "bezeichnung_q": "55:4716"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 25600
+        "q": "55:4716"
+      "schablone": false
+      "q_ahb": "672:39499"
+      "q_mig": "84:3917"
+    - "pid": "55194"
+      "bezeichnung": "Antowrt auf GDA (Strom an Gas)"
+      "bezeichnung_q": "55:4718"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB (Strom)"
+        "an_roh": "MSB (Gas)"
+        "zeile": 25620
+        "q": "55:4718"
+      "schablone": false
+      "q_ahb": "672:39499"
+      "q_mig": "84:3963"
+    - "pid": "55022"
+      "bezeichnung": "Anfrage nach Stornierung"
+      "bezeichnung_q": "56:4814"
+      "absender":
+      - "Beteiligte wie bei"
+      "empfaenger":
+      - "Beteiligte wie bei"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "Beteiligte wie bei"
+        "an": "Beteiligte wie bei"
+        "von_roh": "Beteiligte wie bei"
+        "an_roh": "Beteiligte wie bei"
+        "zeile": 26080
+        "q": "56:4814"
+      "schablone": false
+      "q_ahb": "783:44251"
+      "q_mig": "83:3882"
+    - "pid": "55023"
+      "bezeichnung": "Bestätigung Anfrage Stornierung"
+      "bezeichnung_q": "56:4817"
+      "absender":
+      - "Empfänger einer"
+      "empfaenger":
+      - "Sender einer"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "Empfänger einer"
+        "an": "Sender einer"
+        "von_roh": "Empfänger einer"
+        "an_roh": "Sender einer"
+        "zeile": 26090
+        "q": "56:4817"
+      "schablone": false
+      "q_ahb": "783:44251"
+      "q_mig": "83:3883"
+    - "pid": "55024"
+      "bezeichnung": "Ablehnung Anfrage Stornierung"
+      "bezeichnung_q": "56:4820"
+      "absender":
+      - "Empfänger einer"
+      "empfaenger":
+      - "Sender einer"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "Empfänger einer"
+        "an": "Sender einer"
+        "von_roh": "Empfänger einer"
+        "an_roh": "Sender einer"
+        "zeile": 26100
+        "q": "56:4820"
+      "schablone": false
+      "q_ahb": "783:44251"
+      "q_mig": "83:3884"
+    - "pid": "55039"
+      "bezeichnung": "Kündigung MSB"
+      "bezeichnung_q": "56:4823"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSBN"
+        "an_roh": "MSB (entspricht MSBA"
+        "zeile": 30000
+        "q": "56:4823"
+      "schablone": false
+      "q_ahb": "790:44474"
+      "q_mig": "83:3893"
+    - "pid": "55040"
+      "bezeichnung": "Bestätigung Kündigung MSB"
+      "bezeichnung_q": "56:4826"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSBA"
+        "an_roh": "MSB (entspricht MSBN"
+        "zeile": 30010
+        "q": "56:4826"
+      "schablone": false
+      "q_ahb": "790:44474"
+      "q_mig": "83:3894"
+    - "pid": "55041"
+      "bezeichnung": "Ablehnung Kündigung MSB"
+      "bezeichnung_q": "57:4850"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSBA"
+        "an_roh": "MSB (entspricht MSBN"
+        "zeile": 30020
+        "q": "57:4850"
+      "schablone": false
+      "q_ahb": "790:44474"
+      "q_mig": "83:3895"
+    - "pid": "55042"
+      "bezeichnung": "Anmeldung MSB"
+      "bezeichnung_q": "57:4853"
+      "absender":
+      - "MSBN"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSBN"
+        "an": "NB"
+        "von_roh": "MSBN"
+        "an_roh": "NB"
+        "zeile": 30050
+        "q": "57:4853"
+      "schablone": false
+      "q_ahb": "802:44932"
+      "q_mig": "83:3896"
+    - "pid": "55043"
+      "bezeichnung": "Bestätigung Anmeldung MSB"
+      "bezeichnung_q": "57:4854"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSBN"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSBN"
+        "von_roh": "NB"
+        "an_roh": "MSBN"
+        "zeile": 30060
+        "q": "57:4854"
+      "schablone": false
+      "q_ahb": "802:44932"
+      "q_mig": "83:3897"
+    - "pid": "55044"
+      "bezeichnung": "Ablehnung Anmeldung MSB"
+      "bezeichnung_q": "57:4856"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSBN"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSBN"
+        "von_roh": "NB"
+        "an_roh": "MSBN"
+        "zeile": 30070
+        "q": "57:4856"
+      "schablone": false
+      "q_ahb": "802:44932"
+      "q_mig": "83:3898"
+    - "pid": "55168"
+      "bezeichnung": "Verpflichtungsanfrage / Aufforderung"
+      "bezeichnung_q": "57:4895"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB (entspricht gMSB"
+        "zeile": 30300
+        "q": "57:4895"
+      "schablone": false
+      "q_ahb": "912:49479"
+      "q_mig": "84:3949"
+    - "pid": "55169"
+      "bezeichnung": "Bestätigung Verpflichtungsanfrage"
+      "bezeichnung_q": "57:4898"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht gMSB"
+        "an_roh": "NB"
+        "zeile": 30310
+        "q": "57:4898"
+      "schablone": false
+      "q_ahb": "912:49479"
+      "q_mig": "84:3951"
+    - "pid": "55170"
+      "bezeichnung": "Ablehnung Verpflichtungsanfrage"
+      "bezeichnung_q": "57:4901"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht gMSB"
+        "an_roh": "NB"
+        "zeile": 30320
+        "q": "57:4901"
+      "schablone": false
+      "q_ahb": "912:49479"
+      "q_mig": "84:3953"
+    - "pid": "55051"
+      "bezeichnung": "Ende MSB"
+      "bezeichnung_q": "57:4886"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht MSBA"
+        "an_roh": "NB"
+        "zeile": 30270
+        "q": "57:4886"
+      "schablone": false
+      "q_ahb": "1030:54312"
+      "q_mig": "83:3899"
+    - "pid": "55052"
+      "bezeichnung": "Bestätigung Ende MSB"
+      "bezeichnung_q": "57:4889"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB (entspricht MSBA"
+        "zeile": 30280
+        "q": "57:4889"
+      "schablone": false
+      "q_ahb": "1030:54312"
+      "q_mig": "83:3900"
+    - "pid": "55053"
+      "bezeichnung": "Ablehnung Ende MSB"
+      "bezeichnung_q": "57:4892"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB (entspricht MSBA"
+        "zeile": 30290
+        "q": "57:4892"
+      "schablone": false
+      "q_ahb": "1030:54312"
+      "q_mig": "83:3901"
+    - "pid": "55238"
+      "bezeichnung": "Anmeldung in Modell 2"
+      "bezeichnung_q": "30:2395"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (LPB)"
+        "an_roh": "NB (VNB)"
+        "zeile": 19000
+        "q": "30:2395"
+      "schablone": false
+      "q_ahb": "1040:54684"
+      "q_mig": "85:4014"
+    - "pid": "55239"
+      "bezeichnung": "Antwort auf Anmeldung"
+      "bezeichnung_q": "30:2410"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (VNB)"
+        "an_roh": "NB (LPB)"
+        "zeile": 19030
+        "q": "30:2410"
+      "schablone": false
+      "q_ahb": "1040:54684"
+      "q_mig": "85:4015"
+    - "pid": "55240"
+      "bezeichnung": "Beendigung der Zuordnung zur Marktlokation"
+      "bezeichnung_q": "30:2400"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB (VNB)"
+        "an_roh": "LF"
+        "zeile": 19010
+        "q": "30:2400"
+      "schablone": false
+      "q_ahb": "1051:55116"
+      "q_mig": "85:4016"
+    - "pid": "55241"
+      "bezeichnung": "Antwort auf Beendigung"
+      "bezeichnung_q": "30:2405"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB (VNB)"
+        "zeile": 19020
+        "q": "30:2405"
+      "schablone": false
+      "q_ahb": "1051:55116"
+      "q_mig": "85:4018"
+    - "pid": "55242"
+      "bezeichnung": "Abmeldung aus dem Modell 2"
+      "bezeichnung_q": "30:2415"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (LPB)"
+        "an_roh": "NB (VNB)"
+        "zeile": 19050
+        "q": "30:2415"
+      "schablone": false
+      "q_ahb": "1057:55341"
+      "q_mig": "85:4020"
+    - "pid": "55243"
+      "bezeichnung": "Antwort auf Abmeldung"
+      "bezeichnung_q": "30:2420"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (VNB)"
+        "an_roh": "NB (LPB)"
+        "zeile": 19060
+        "q": "30:2420"
+      "schablone": false
+      "q_ahb": "1057:55341"
+      "q_mig": "85:4021"
+    - "pid": "55074"
+      "bezeichnung": "Stammdaten auf eine ORDERS"
+      "bezeichnung_q": "9:444"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "RB HKN-R"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "RB HKN-R"
+        "von_roh": "NB"
+        "an_roh": "RB HKN-R"
+        "zeile": 779
+        "q": "9:444"
+      "schablone": false
+      "q_ahb": "1065:55604"
+      "q_mig": "84:3926"
+    - "pid": "55075"
+      "bezeichnung": "Stammdaten aufgrund einer Änderung"
+      "bezeichnung_q": "10:535"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "RB HKN-R"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "RB HKN-R"
+        "von_roh": "NB"
+        "an_roh": "RB HKN-R"
+        "zeile": 786
+        "q": "10:535"
+      "schablone": false
+      "q_ahb": "1065:55604"
+      "q_mig": "84:3927"
+    - "pid": "55076"
+      "bezeichnung": "Antwort auf Stammdatenänderung"
+      "bezeichnung_q": "10:545"
+      "absender":
+      - "RB HKN-R"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "RB HKN-R"
+        "an": "NB"
+        "von_roh": "RB HKN-R"
+        "an_roh": "NB"
+        "zeile": 787
+        "q": "10:545"
+      "schablone": false
+      "q_ahb": "1065:55604"
+      "q_mig": "84:3928"
+    - "pid": "55062"
+      "bezeichnung": "Aktivierung von ZP"
+      "bezeichnung_q": "13:824"
+      "absender":
+      - "BIKO"
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "BIKO"
+      - "BKV"
+      - "LF"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 6780
+        "q": "13:824"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "BIKO"
+        "zeile": 6810
+        "q": "13:830"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7060
+        "q": "14:909"
+      - "von": "ÜNB"
+        "an": "LF"
+        "von_roh": "ÜNB"
+        "an_roh": "LF"
+        "zeile": 7140
+        "q": "15:963"
+      - "von": "ÜNB"
+        "an": "BIKO"
+        "von_roh": "ÜNB"
+        "an_roh": "BIKO"
+        "zeile": 7220
+        "q": "15:996"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 7250
+        "q": "15:1006"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV"
+        "zeile": 7520
+        "q": "16:1109"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB"
+        "an_roh": "BIKO"
+        "zeile": 7490
+        "q": "16:1101"
+      - "von": "BIKO"
+        "an": "ÜNB"
+        "von_roh": "BIKO"
+        "an_roh": "ÜNB"
+        "zeile": 8270
+        "q": "19:1399"
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 8540
+        "q": "20:1495"
+      - "von": "ÜNB"
+        "an": "BKV"
+        "von_roh": "ÜNB"
+        "an_roh": "BKV"
+        "zeile": 8570
+        "q": "21:1525"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (LPB)"
+        "an_roh": "ÜNB"
+        "zeile": 19090
+        "q": "30:2425"
+      "schablone": false
+      "q_ahb": "1095:56785"
+      "q_mig": "84:3918"
+    - "pid": "55063"
+      "bezeichnung": "Deaktivierung von ZP"
+      "bezeichnung_q": "13:836"
+      "absender":
+      - "BIKO"
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "BIKO"
+      - "BKV"
+      - "LF"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 6840
+        "q": "13:836"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "BIKO"
+        "zeile": 6870
+        "q": "13:842"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7070
+        "q": "14:913"
+      - "von": "ÜNB"
+        "an": "LF"
+        "von_roh": "ÜNB"
+        "an_roh": "LF"
+        "zeile": 7150
+        "q": "15:967"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 7300
+        "q": "15:1021"
+      - "von": "ÜNB"
+        "an": "BIKO"
+        "von_roh": "ÜNB"
+        "an_roh": "BIKO"
+        "zeile": 7270
+        "q": "15:1011"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB"
+        "an_roh": "BIKO"
+        "zeile": 7540
+        "q": "16:1113"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV"
+        "zeile": 7570
+        "q": "16:1121"
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 8550
+        "q": "20:1499"
+      - "von": "BIKO"
+        "an": "ÜNB"
+        "von_roh": "BIKO"
+        "an_roh": "ÜNB"
+        "zeile": 8330
+        "q": "20:1432"
+      - "von": "ÜNB"
+        "an": "BKV"
+        "von_roh": "ÜNB"
+        "an_roh": "BKV"
+        "zeile": 8580
+        "q": "21:1529"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (LPB)"
+        "an_roh": "ÜNB"
+        "zeile": 19100
+        "q": "31:2449"
+      "schablone": false
+      "q_ahb": "1095:56785"
+      "q_mig": "84:3919"
+    - "pid": "55064"
+      "bezeichnung": "Antwort"
+      "bezeichnung_q": "13:827"
+      "absender":
+      - "BIKO"
+      - "NB"
+      "empfaenger":
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (benachbarter NB)"
+        "an_roh": "NB (verantwortlicher"
+        "zeile": 6790
+        "q": "13:827"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (verantwortlicher"
+        "zeile": 6820
+        "q": "13:833"
+      - "von": "BIKO"
+        "an": "ÜNB"
+        "von_roh": "BIKO"
+        "an_roh": "ÜNB"
+        "zeile": 7230
+        "q": "15:1001"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 7500
+        "q": "16:1105"
+      "schablone": false
+      "q_ahb": "1095:56785"
+      "q_mig": "84:3920"
+    - "pid": "55065"
+      "bezeichnung": "Lieferantenclearingliste"
+      "bezeichnung_q": "14:927"
+      "absender":
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7110
+        "q": "14:927"
+      - "von": "ÜNB"
+        "an": "LF"
+        "von_roh": "ÜNB"
+        "an_roh": "LF"
+        "zeile": 7190
+        "q": "15:981"
+      "schablone": false
+      "q_ahb": "1109:57354"
+      "q_mig": "37:1819"
+    - "pid": "55066"
+      "bezeichnung": "Korrekturliste zu Lieferantenclearin"
+      "bezeichnung_q": "14:931"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 7120
+        "q": "14:931"
+      - "von": "LF"
+        "an": "ÜNB"
+        "von_roh": "LF"
+        "an_roh": "ÜNB"
+        "zeile": 7200
+        "q": "15:985"
+      "schablone": false
+      "q_ahb": "1109:57354"
+      "q_mig": "37:1820"
+    - "pid": "55067"
+      "bezeichnung": "Bilanzkreiszuordnungsliste"
+      "bezeichnung_q": "17:1149"
+      "absender":
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BKV"
+        "von_roh": "NB"
+        "an_roh": "BKV"
+        "zeile": 7600
+        "q": "17:1149"
+      - "von": "ÜNB"
+        "an": "BKV"
+        "von_roh": "ÜNB"
+        "an_roh": "BKV"
+        "zeile": 7820
+        "q": "18:1244"
+      "schablone": false
+      "q_ahb": "1130:58174"
+      "q_mig": "37:1822"
+    - "pid": "55069"
+      "bezeichnung": "Clearingliste DZR"
+      "bezeichnung_q": "20:1475"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 8470
+        "q": "20:1475"
+      - "von": "BIKO"
+        "an": "ÜNB"
+        "von_roh": "BIKO"
+        "an_roh": "ÜNB"
+        "zeile": 8510
+        "q": "20:1487"
+      "schablone": false
+      "q_ahb": "1140:58524"
+      "q_mig": "37:1823"
+    - "pid": "55070"
+      "bezeichnung": "Clearingliste BAS"
+      "bezeichnung_q": "20:1456"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV"
+        "zeile": 8430
+        "q": "20:1456"
+      "schablone": false
+      "q_ahb": "1140:58524"
+      "q_mig": "37:1824"
+    - "pid": "55071"
+      "bezeichnung": "Aktivierung der Zuordnungsermächtigung"
+      "bezeichnung_q": "16:1095"
+      "absender":
+      - "BKV"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BKV"
+        "an": "NB"
+        "von_roh": "BKV"
+        "an_roh": "NB"
+        "zeile": 7450
+        "q": "16:1095"
+      "schablone": false
+      "q_ahb": "1154:59062"
+      "q_mig": "84:3922"
+    - "pid": "55072"
+      "bezeichnung": "Deaktivierung der Zuordnungsermächtigung"
+      "bezeichnung_q": "16:1098"
+      "absender":
+      - "BKV"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BKV"
+        "an": "NB"
+        "von_roh": "BKV"
+        "an_roh": "NB"
+        "zeile": 7470
+        "q": "16:1098"
+      "schablone": false
+      "q_ahb": "1154:59062"
+      "q_mig": "84:3924"
+    - "pid": "55073"
+      "bezeichnung": "Übermittlung der Profildefinitionen"
+      "bezeichnung_q": "13:812"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 3330
+        "q": "13:812"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 6960
+        "q": "14:881"
+      "schablone": false
+      "q_ahb": "1160:59271"
+      "q_mig": "37:1825"
+    - "pid": "55195"
+      "bezeichnung": "Bilanzierungsgebietsclearingliste"
+      "bezeichnung_q": "15:1030"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 7330
+        "q": "15:1030"
+      "schablone": false
+      "q_ahb": "1176:59866"
+      "q_mig": "37:1826"
+    - "pid": "55196"
+      "bezeichnung": "Antwort auf Bilanzierungsgebietsclearingliste"
+      "bezeichnung_q": "16:1056"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 7340
+        "q": "16:1056"
+      "schablone": false
+      "q_ahb": "1176:59866"
+      "q_mig": "37:1827"
+    - "pid": "55223"
+      "bezeichnung": "DZÜ-Liste"
+      "bezeichnung_q": "19:1355"
+      "absender":
+      - "ÜNB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 8110
+        "q": "19:1355"
+      "schablone": false
+      "q_ahb": "1211:61225"
+      "q_mig": "37:1831"
+    - "pid": "55224"
+      "bezeichnung": "Antwort auf DZÜ-Liste"
+      "bezeichnung_q": "19:1371"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB"
+        "an_roh": "ÜNB"
+        "zeile": 8170
+        "q": "19:1371"
+      "schablone": false
+      "q_ahb": "1211:61225"
+      "q_mig": "37:1832"
+    - "pid": "55197"
+      "bezeichnung": "Aktivierung ZP tägliche AAÜZ"
+      "bezeichnung_q": "23:1729"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (ANB)"
+        "an_roh": "ÜNB"
+        "zeile": 9520
+        "q": "23:1729"
+      "schablone": false
+      "q_ahb": "1236:62222"
+      "q_mig": "84:3964"
+    - "pid": "55198"
+      "bezeichnung": "Deaktivierung tägliche AAÜZ"
+      "bezeichnung_q": "23:1733"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (ANB)"
+        "an_roh": "ÜNB"
+        "zeile": 9530
+        "q": "23:1733"
+      "schablone": false
+      "q_ahb": "1236:62222"
+      "q_mig": "84:3965"
+    - "pid": "55199"
+      "bezeichnung": "Aktivierung ZP LF-AASZR"
+      "bezeichnung_q": "23:1744"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB (ANB)"
+        "an_roh": "LF"
+        "zeile": 9560
+        "q": "23:1744"
+      "schablone": false
+      "q_ahb": "1242:62448"
+      "q_mig": "84:3966"
+    - "pid": "55200"
+      "bezeichnung": "Deaktivierung ZP LF-AASZR"
+      "bezeichnung_q": "23:1748"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB (ANB)"
+        "an_roh": "LF"
+        "zeile": 9570
+        "q": "23:1748"
+      "schablone": false
+      "q_ahb": "1242:62448"
+      "q_mig": "84:3967"
+    - "pid": "55201"
+      "bezeichnung": "LF-AACL"
+      "bezeichnung_q": "23:1762"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 9610
+        "q": "23:1762"
+      "schablone": false
+      "q_ahb": "1248:62674"
+      "q_mig": "37:1829"
+    - "pid": "55202"
+      "bezeichnung": "Korrekturliste LF-AACL"
+      "bezeichnung_q": "23:1765"
+      "absender":
+      - "LF"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 9620
+        "q": "23:1765"
+      "schablone": false
+      "q_ahb": "1248:62674"
+      "q_mig": "37:1830"
+    - "pid": "55203"
+      "bezeichnung": "Aktivierung ZP monatliche AAÜZ"
+      "bezeichnung_q": "23:1776"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "BIKO"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (ANB)"
+        "an_roh": "BIKO"
+        "zeile": 9640
+        "q": "23:1776"
+      "schablone": false
+      "q_ahb": "1260:63107"
+      "q_mig": "84:3968"
+    - "pid": "55204"
+      "bezeichnung": "Antwort auf Aktivierung ZP"
+      "bezeichnung_q": "24:1800"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (ANB)"
+        "zeile": 9650
+        "q": "24:1800"
+      "schablone": false
+      "q_ahb": "1260:63107"
+      "q_mig": "84:3969"
+    - "pid": "55205"
+      "bezeichnung": "Weiterleitung Aktivierung ZP"
+      "bezeichnung_q": "24:1805"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (des LF)"
+        "zeile": 9670
+        "q": "24:1805"
+      "schablone": false
+      "q_ahb": "1260:63107"
+      "q_mig": "84:3970"
+    - "pid": "55206"
+      "bezeichnung": "Deaktivierung ZP monatliche AAÜZ"
+      "bezeichnung_q": "24:1810"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "BIKO"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (ANB)"
+        "an_roh": "BIKO"
+        "zeile": 9690
+        "q": "24:1810"
+      "schablone": false
+      "q_ahb": "1268:63394"
+      "q_mig": "84:3971"
+    - "pid": "55207"
+      "bezeichnung": "Antwort auf Deaktivierung ZP"
+      "bezeichnung_q": "24:1815"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (ANB)"
+        "zeile": 9700
+        "q": "24:1815"
+      "schablone": false
+      "q_ahb": "1268:63394"
+      "q_mig": "85:3988"
+    - "pid": "55208"
+      "bezeichnung": "Weiterleitung Deaktivierung ZP"
+      "bezeichnung_q": "24:1820"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (des LF)"
+        "zeile": 9720
+        "q": "24:1820"
+      "schablone": false
+      "q_ahb": "1268:63394"
+      "q_mig": "85:3989"
+    - "pid": "55209"
+      "bezeichnung": "Aktivierung ZP monatliche AAÜZ"
+      "bezeichnung_q": "24:1861"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "BIKO"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (ANB)"
+        "an_roh": "BIKO"
+        "zeile": 9840
+        "q": "24:1861"
+      "schablone": false
+      "q_ahb": "1273:63590"
+      "q_mig": "85:3990"
+    - "pid": "55210"
+      "bezeichnung": "Antwort auf Aktiveirung ZP"
+      "bezeichnung_q": "24:1866"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (ANB)"
+        "zeile": 9850
+        "q": "24:1866"
+      "schablone": false
+      "q_ahb": "1273:63590"
+      "q_mig": "85:3991"
+    - "pid": "55211"
+      "bezeichnung": "Weiterleitung Aktivierung ZP"
+      "bezeichnung_q": "25:1893"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (des anfNB)"
+        "zeile": 9870
+        "q": "25:1893"
+      "schablone": false
+      "q_ahb": "1273:63590"
+      "q_mig": "85:3992"
+    - "pid": "55212"
+      "bezeichnung": "Deaktivierung ZP monatliche AAÜZ"
+      "bezeichnung_q": "25:1898"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "BIKO"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (ANB)"
+        "an_roh": "BIKO"
+        "zeile": 9890
+        "q": "25:1898"
+      "schablone": false
+      "q_ahb": "1281:63877"
+      "q_mig": "85:3993"
+    - "pid": "55213"
+      "bezeichnung": "Antwort auf Deaktivierung ZP"
+      "bezeichnung_q": "25:1903"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (ANB)"
+        "zeile": 9900
+        "q": "25:1903"
+      "schablone": false
+      "q_ahb": "1281:63877"
+      "q_mig": "85:3995"
+    - "pid": "55214"
+      "bezeichnung": "Weiterleitung Deaktivierung ZP"
+      "bezeichnung_q": "25:1908"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (des anfNB)"
+        "zeile": 9920
+        "q": "25:1908"
+      "schablone": false
+      "q_ahb": "1281:63877"
+      "q_mig": "85:3996"
+    - "pid": "55235"
+      "bezeichnung": "Zuordnung ZP der NGZ zur NZR"
+      "bezeichnung_q": "31:2459"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher NB"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 19120
+        "q": "31:2459"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (verantwortlicher NB"
+        "an_roh": "ÜNB"
+        "zeile": 19150
+        "q": "31:2469"
+      "schablone": false
+      "q_ahb": "1286:64069"
+      "q_mig": "85:4009"
+    - "pid": "55236"
+      "bezeichnung": "Beendigung Zuordnung ZP der NGZ zur NZR"
+      "bezeichnung_q": "31:2474"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher NB"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 19160
+        "q": "31:2474"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (verantwortlicher NB"
+        "an_roh": "ÜNB"
+        "zeile": 19190
+        "q": "31:2484"
+      "schablone": false
+      "q_ahb": "1286:64069"
+      "q_mig": "85:4010"
+    - "pid": "55237"
+      "bezeichnung": "Antwort"
+      "bezeichnung_q": "31:2464"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (benachbarter NB)"
+        "an_roh": "NB (verantwortlicher NB"
+        "zeile": 19130
+        "q": "31:2464"
+      "schablone": false
+      "q_ahb": "1286:64069"
+      "q_mig": "85:4012"
+  "MSCONS":
+    "anzahl": 25
+    "schablone_ja": 4
+    "pids":
+    - "pid": "13017"
+      "bezeichnung": "Zählerstand (Strom)"
+      "bezeichnung_q": "10:505"
+      "absender":
+      - "LF"
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "NB"
+      - "RB HKN-R"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "RB HKN-R"
+        "von_roh": "NB"
+        "an_roh": "RB HKN-R"
+        "zeile": 783
+        "q": "10:505"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 25700
+        "q": "55:4730"
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSBA"
+        "an_roh": "MSB (entspricht MSBN"
+        "zeile": 30630
+        "q": "58:4976"
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSBN"
+        "an_roh": "MSB (entspricht MSBA"
+        "zeile": 30540
+        "q": "58:4955"
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "MSB (entspricht dem"
+        "zeile": 31490
+        "q": "62:5319"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "NB"
+        "zeile": 31530
+        "q": "62:5331"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "LF"
+        "zeile": 31570
+        "q": "62:5350"
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB (Messlokation)"
+        "zeile": 32300
+        "q": "64:5558"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB (Messlokation)"
+        "zeile": 32320
+        "q": "64:5560"
+      "schablone": true
+      "q_ahb": "24:1239"
+      "q_mig": "14:594"
+    - "pid": "13019"
+      "bezeichnung": "Energiemenge (Strom)"
+      "bezeichnung_q": "10:515"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      - "RB HKN-R"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "RB HKN-R"
+        "von_roh": "NB"
+        "an_roh": "RB HKN-R"
+        "zeile": 784
+        "q": "10:515"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21430
+        "q": "35:2882"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 25720
+        "q": "55:4731"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "NB"
+        "zeile": 31550
+        "q": "62:5339"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "LF"
+        "zeile": 31600
+        "q": "62:5362"
+      "schablone": true
+      "q_ahb": "31:1726"
+      "q_mig": "14:596"
+    - "pid": "13016"
+      "bezeichnung": "Energiemenge u. Leistungsmax. (Strom"
+      "bezeichnung_q": "35:2879"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21420
+        "q": "35:2879"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 25740
+        "q": "55:4732"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "NB"
+        "zeile": 31520
+        "q": "62:5327"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "LF"
+        "zeile": 31580
+        "q": "62:5354"
+      "schablone": false
+      "q_ahb": "31:1726"
+      "q_mig": "14:593"
+    - "pid": "13015"
+      "bezeichnung": "Arbeit Leistungsmax. Kalenderjahr vo Lieferbeginn"
+      "bezeichnung_q": "35:2876"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21410
+        "q": "35:2876"
+      "schablone": false
+      "q_ahb": "31:1726"
+      "q_mig": "14:591"
+    - "pid": "13028"
+      "bezeichnung": "Grundlage POG-Ermittlung"
+      "bezeichnung_q": "56:4811"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "MSB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 26050
+        "q": "56:4811"
+      "schablone": false
+      "q_ahb": "46:2652"
+      "q_mig": "14:607"
+    - "pid": "13002"
+      "bezeichnung": "Zählerstand (Gas)"
+      "bezeichnung_q": "21:1543"
+      "absender":
+      - "LF"
+      - "MSB"
+      - "MSBN"
+      - "NB"
+      - "NBA"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "MSBA"
+      - "NB"
+      - "NBN"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NBA"
+        "an": "NBN"
+        "von_roh": "NBA"
+        "an_roh": "NBN"
+        "zeile": 8790
+        "q": "21:1543"
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 37390
+        "q": "69:5992"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 37420
+        "q": "69:6002"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 37470
+        "q": "69:6017"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 37510
+        "q": "69:6029"
+      - "von": "MSBN"
+        "an": "MSBA"
+        "von_roh": "MSBN"
+        "an_roh": "MSBA"
+        "zeile": 39470
+        "q": "76:6677"
+      "schablone": false
+      "q_ahb": "51:2943"
+      "q_mig": "14:577"
+    - "pid": "13009"
+      "bezeichnung": "Energiemenge (Gas)"
+      "bezeichnung_q": "69:6011"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 37450
+        "q": "69:6011"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 37500
+        "q": "69:6026"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 37540
+        "q": "70:6059"
+      "schablone": false
+      "q_ahb": "51:2943"
+      "q_mig": "14:583"
+    - "pid": "13018"
+      "bezeichnung": "Lastgang Messlokation, Netzkoppelpunkt, Netzlokation"
+      "bezeichnung_q": "21:1536"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 8640
+        "q": "21:1536"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "ÜNB"
+        "zeile": 8660
+        "q": "21:1538"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 25670
+        "q": "55:4728"
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "MSB (entspricht dem"
+        "zeile": 31500
+        "q": "62:5323"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "NB"
+        "zeile": 31540
+        "q": "62:5335"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "LF"
+        "zeile": 31590
+        "q": "62:5358"
+      "schablone": true
+      "q_ahb": "69:4121"
+      "q_mig": "14:595"
+    - "pid": "13025"
+      "bezeichnung": "Lastgang Marktlokation, Tranche"
+      "bezeichnung_q": "9:474"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "NB"
+      - "RB HKN-R"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "RB HKN-R"
+        "von_roh": "NB"
+        "an_roh": "RB HKN-R"
+        "zeile": 782
+        "q": "9:474"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 25760
+        "q": "55:4734"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "NB"
+        "zeile": 31560
+        "q": "62:5346"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "LF"
+        "zeile": 31610
+        "q": "62:5369"
+      - "von": "MSB"
+        "an": "ÜNB"
+        "von_roh": "MSB (entspricht dem"
+        "an_roh": "ÜNB"
+        "zeile": 31620
+        "q": "62:5373"
+      "schablone": true
+      "q_ahb": "69:4121"
+      "q_mig": "14:603"
+    - "pid": "13008"
+      "bezeichnung": "Lastgang (Gas)"
+      "bezeichnung_q": "8:360"
+      "absender":
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MGV"
+      - "MSB"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB"
+        "an_roh": "NB"
+        "zeile": 1022
+        "q": "8:360"
+      - "von": "NB"
+        "an": "MGV"
+        "von_roh": "NB"
+        "an_roh": "MGV"
+        "zeile": 1200
+        "q": "13:808"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 37440
+        "q": "69:6008"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 37490
+        "q": "69:6023"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 37530
+        "q": "70:6056"
+      "schablone": false
+      "q_ahb": "77:4663"
+      "q_mig": "14:582"
+    - "pid": "13010"
+      "bezeichnung": "normiertes Profil"
+      "bezeichnung_q": "13:815"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 3340
+        "q": "13:815"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7000
+        "q": "14:888"
+      "schablone": false
+      "q_ahb": "87:5279"
+      "q_mig": "14:584"
+    - "pid": "13011"
+      "bezeichnung": "Profilschar"
+      "bezeichnung_q": "13:818"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 3343
+        "q": "13:818"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7010
+        "q": "14:892"
+      "schablone": false
+      "q_ahb": "87:5279"
+      "q_mig": "14:585"
+    - "pid": "13012"
+      "bezeichnung": "TEP vergh. Werte Referenzmessung"
+      "bezeichnung_q": "13:821"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 3347
+        "q": "13:821"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7015
+        "q": "14:896"
+      "schablone": false
+      "q_ahb": "87:5279"
+      "q_mig": "14:586"
+    - "pid": "13003"
+      "bezeichnung": "Summenzeitreihe"
+      "bezeichnung_q": "13:848"
+      "absender":
+      - "BIKO"
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "BIKO"
+      - "BKV"
+      - "LF"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (verantwortlicher"
+        "an_roh": "NB (benachbarter NB)"
+        "zeile": 6900
+        "q": "13:848"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 7080
+        "q": "14:917"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB"
+        "an_roh": "BIKO"
+        "zeile": 6920
+        "q": "14:872"
+      - "von": "ÜNB"
+        "an": "LF"
+        "von_roh": "ÜNB"
+        "an_roh": "LF"
+        "zeile": 7160
+        "q": "15:971"
+      - "von": "ÜNB"
+        "an": "BIKO"
+        "von_roh": "ÜNB"
+        "an_roh": "BIKO"
+        "zeile": 7360
+        "q": "16:1064"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 7380
+        "q": "16:1070"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV"
+        "zeile": 7640
+        "q": "17:1165"
+      - "von": "ÜNB"
+        "an": "NB"
+        "von_roh": "ÜNB"
+        "an_roh": "NB"
+        "zeile": 8560
+        "q": "20:1503"
+      - "von": "BIKO"
+        "an": "ÜNB"
+        "von_roh": "BIKO"
+        "an_roh": "ÜNB"
+        "zeile": 8390
+        "q": "20:1446"
+      - "von": "ÜNB"
+        "an": "BKV"
+        "von_roh": "ÜNB"
+        "an_roh": "BKV"
+        "zeile": 8590
+        "q": "21:1533"
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (LPB)"
+        "an_roh": "ÜNB"
+        "zeile": 19110
+        "q": "31:2454"
+      "schablone": false
+      "q_ahb": "95:5737"
+      "q_mig": "14:578"
+    - "pid": "13023"
+      "bezeichnung": "Redispatch 2.0 Ausfallarbeitssummenzeitreihe"
+      "bezeichnung_q": "23:1752"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB (ANB)"
+        "an_roh": "LF"
+        "zeile": 9580
+        "q": "23:1752"
+      "schablone": false
+      "q_ahb": "95:5737"
+      "q_mig": "14:602"
+    - "pid": "13005"
+      "bezeichnung": "EEG-Überf.-ZR"
+      "bezeichnung_q": "8:328"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (NB)"
+        "zeile": 1024
+        "q": "8:328"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (ÜNB)"
+        "zeile": 8
+        "q": "8:336"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 7
+        "q": "8:344"
+      "schablone": false
+      "q_ahb": "101:6069"
+      "q_mig": "14:579"
+    - "pid": "13026"
+      "bezeichnung": "EEG-Überf.-ZR Aufgrund Ausfallarbeit"
+      "bezeichnung_q": "8:332"
+      "absender":
+      - "BIKO"
+      "empfaenger":
+      - "BKV"
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (NB)"
+        "zeile": 1025
+        "q": "8:332"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (ÜNB)"
+        "zeile": 1023
+        "q": "8:340"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB"
+        "zeile": 1021
+        "q": "8:348"
+      "schablone": false
+      "q_ahb": "101:6069"
+      "q_mig": "14:604"
+    - "pid": "13020"
+      "bezeichnung": "Ausfallarbeitsüberführungszeitreihe"
+      "bezeichnung_q": "23:1737"
+      "absender":
+      - "BIKO"
+      - "NB"
+      - "ÜNB"
+      "empfaenger":
+      - "BIKO"
+      - "BKV"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "ÜNB"
+        "von_roh": "NB (ANB)"
+        "an_roh": "ÜNB"
+        "zeile": 9540
+        "q": "23:1737"
+      - "von": "NB"
+        "an": "BIKO"
+        "von_roh": "NB (ANB)"
+        "an_roh": "BIKO"
+        "zeile": 9740
+        "q": "24:1825"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (LF)"
+        "zeile": 9760
+        "q": "24:1833"
+      - "von": "ÜNB"
+        "an": "BIKO"
+        "von_roh": "ÜNB"
+        "an_roh": "BIKO"
+        "zeile": 10030
+        "q": "25:1953"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (ÜNB)"
+        "zeile": 10040
+        "q": "25:1956"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (NB)"
+        "zeile": 10050
+        "q": "25:1959"
+      - "von": "BIKO"
+        "an": "NB"
+        "von_roh": "BIKO"
+        "an_roh": "NB (ANB)"
+        "zeile": 10060
+        "q": "25:1962"
+      - "von": "BIKO"
+        "an": "BKV"
+        "von_roh": "BIKO"
+        "an_roh": "BKV (des anfNB)"
+        "zeile": 9960
+        "q": "25:1923"
+      "schablone": false
+      "q_ahb": "105:6335"
+      "q_mig": "14:597"
+    - "pid": "13022"
+      "bezeichnung": "Redispatch 2.0 Einzelzeitreihe Ausfallarbeit"
+      "bezeichnung_q": "22:1638"
+      "absender":
+      - "BTR"
+      - "NB"
+      "empfaenger":
+      - "BTR"
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "BTR"
+        "von_roh": "NB"
+        "an_roh": "BTR"
+        "zeile": 9280
+        "q": "22:1638"
+      - "von": "BTR"
+        "an": "NB"
+        "von_roh": "BTR"
+        "an_roh": "NB"
+        "zeile": 9305
+        "q": "22:1653"
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB (ANB)"
+        "an_roh": "LF"
+        "zeile": 9550
+        "q": "23:1740"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (anfNB)"
+        "an_roh": "NB (ANB)"
+        "zeile": 9400
+        "q": "23:1726"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (ANB)"
+        "an_roh": "NB (anfNB)"
+        "zeile": 9830
+        "q": "24:1857"
+      "schablone": false
+      "q_ahb": "110:6650"
+      "q_mig": "14:601"
+    - "pid": "13021"
+      "bezeichnung": "Übermittlung von meteorologischen Daten"
+      "bezeichnung_q": "22:1631"
+      "absender":
+      - "BTR"
+      - "NB"
+      "empfaenger":
+      - "NB"
+      "empfaenger_lf": false
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "BTR"
+        "an": "NB"
+        "von_roh": "BTR"
+        "an_roh": "NB (ANB)"
+        "zeile": 9260
+        "q": "22:1631"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB (ANB)"
+        "an_roh": "NB (anf. NB)"
+        "zeile": 9270
+        "q": "22:1634"
+      "schablone": false
+      "q_ahb": "115:6950"
+      "q_mig": "14:599"
+    - "pid": "13007"
+      "bezeichnung": "Gasbeschaffenheit"
+      "bezeichnung_q": "8:352"
+      "absender":
+      - "MSB"
+      - "MSBN"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSBA"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 76
+        "q": "8:352"
+      - "von": "NB"
+        "an": "NB"
+        "von_roh": "NB"
+        "an_roh": "NB"
+        "zeile": 77
+        "q": "8:356"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 37630
+        "q": "70:6089"
+      - "von": "MSBN"
+        "an": "MSBA"
+        "von_roh": "MSBN"
+        "an_roh": "MSBA"
+        "zeile": 39490
+        "q": "76:6680"
+      "schablone": false
+      "q_ahb": "119:7205"
+      "q_mig": "14:581"
+    - "pid": "13013"
+      "bezeichnung": "Marktlokationsscharfe Allokationslis Gas (MMMA)"
+      "bezeichnung_q": "26:1998"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 12060
+        "q": "26:1998"
+      "schablone": false
+      "q_ahb": "126:7688"
+      "q_mig": "14:587"
+    - "pid": "13014"
+      "bezeichnung": "Marktlokationsscharfe bilanzierte Menge Strom/Gas (MMMA)"
+      "bezeichnung_q": "26:2010"
+      "absender":
+      - "NB"
+      "empfaenger":
+      - "LF"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 12090
+        "q": "26:2010"
+      "schablone": false
+      "q_ahb": "126:7688"
+      "q_mig": "14:589"
+    - "pid": "13027"
+      "bezeichnung": "Werte nach Typ 2"
+      "bezeichnung_q": "64:5566"
+      "absender":
+      - "MSB"
+      "empfaenger":
+      - "ESA"
+      - "LF"
+      - "NB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 32400
+        "q": "64:5566"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB"
+        "an_roh": "LF"
+        "zeile": 32410
+        "q": "64:5569"
+      - "von": "MSB"
+        "an": "ESA"
+        "von_roh": "MSB"
+        "an_roh": "ESA"
+        "zeile": 32510
+        "q": "65:5620"
+      "schablone": false
+      "q_ahb": "131:7998"
+      "q_mig": "14:606"
+    - "pid": "13006"
+      "bezeichnung": "Messwert Storno"
+      "bezeichnung_q": "36:2911"
+      "absender":
+      - "LF"
+      - "MSB"
+      - "NB"
+      "empfaenger":
+      - "LF"
+      - "MSB"
+      - "NB"
+      - "ÜNB"
+      "empfaenger_lf": true
+      "lieferant_zu_lieferant": false
+      "richtungen":
+      - "von": "NB"
+        "an": "LF"
+        "von_roh": "NB"
+        "an_roh": "LF"
+        "zeile": 21460
+        "q": "36:2911"
+      - "von": "MSB"
+        "an": "MSB"
+        "von_roh": "MSB (entspricht MSB"
+        "an_roh": "MSB (entspricht MSB"
+        "zeile": 32230
+        "q": "64:5546"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB (entspricht MSB"
+        "an_roh": "NB"
+        "zeile": 32250
+        "q": "64:5549"
+      - "von": "MSB"
+        "an": "LF"
+        "von_roh": "MSB (entspricht MSB"
+        "an_roh": "LF"
+        "zeile": 32260
+        "q": "64:5552"
+      - "von": "MSB"
+        "an": "ÜNB"
+        "von_roh": "MSB (entspricht MSB"
+        "an_roh": "ÜNB"
+        "zeile": 32270
+        "q": "64:5555"
+      - "von": "LF"
+        "an": "MSB"
+        "von_roh": "LF"
+        "an_roh": "MSB (Messlokation)"
+        "zeile": 32360
+        "q": "64:5562"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB (Messlokation)"
+        "zeile": 32380
+        "q": "64:5564"
+      - "von": "MSB"
+        "an": "NB"
+        "von_roh": "MSB"
+        "an_roh": "NB"
+        "zeile": 37430
+        "q": "69:6005"
+      - "von": "NB"
+        "an": "MSB"
+        "von_roh": "NB"
+        "an_roh": "MSB"
+        "zeile": 37480
+        "q": "69:6020"
+      - "von": "LF"
+        "an": "NB"
+        "von_roh": "LF"
+        "an_roh": "NB"
+        "zeile": 39950
+        "q": "78:6810"
+      "schablone": false
+      "q_ahb": "137:8405"
+      "q_mig": "14:580"
+  "APERAK":
+    "anzahl": 0
+    "schablone_ja": 0
+    "pids": []
+    "hinweis": "APERAK AHB 1.1, MIG 2.2 und Anwendungsübersicht 4.0 kennen keine Prüfidentifikatoren für APERAK (0 Zeilen in Tabelle 1)."
+  "CONTRL":
+    "anzahl": 0
+    "schablone_ja": 0
+    "pids": []
+    "hinweis": "CONTRL AHB 1.0 und Anwendungsübersicht 4.0 kennen keine Prüfidentifikatoren für CONTRL."

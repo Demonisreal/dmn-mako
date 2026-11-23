@@ -1,0 +1,76 @@
+formatversion: 1
+nachricht: UTILMD
+ahb: {version: "2.2", mig: "S2.2", gueltig_ab: "2026-10-01", datei: "BDEW_UTILMD-AHB-Strom_2.2_gueltig-2026-10-01.pdf", kapitel: "8.8", seiten: [176, 180]}
+pid: 55011
+name: "Bestätigung Beendigung der Zuordnung"
+lieferant: {rolle: "LFA", richtung: ausgang}
+antworten: []
+zeilenzahl: 53
+prozesse:
+  - {lfd_nr: 20110, prozess: "GPKE Teil 2", ablauf: "Lieferbeginn", schritt: 4, absender: "LFA", empfaenger: "NB", zuordnung: {objekt: null, vorgang: "ZG-T1", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: "E_0624"}
+
+gruppen:
+  - {sg: "SG2", oeffnet: "00008", name: "MP-ID Absender", status: [{s: "muss"}], q: "176:11387"}
+  - {sg: "SG2", oeffnet: "00009", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "176:11399"}
+  - {sg: "SG4", oeffnet: "00018", name: "Vorgang", status: [{s: "muss"}], q: "177:11424"}
+  - {sg: "SG6", oeffnet: "00054", name: "Prüfidentifikator", status: [{s: "muss"}], q: "179:11576"}
+  - {sg: "SG6", oeffnet: "00055", name: "Referenz Vorgangsnummer (aus Anfragenachricht)", status: [{s: "muss"}], q: "179:11589"}
+
+segmente:
+  - segment: {nr: "00003", tag: "UNH", kennung: "UNH", name: "Nachrichten-Kopfsegment", status: [{s: "muss"}], q: "176:11355"}
+    elemente:
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "176:11356"}
+      - {de: "0065", codes: [{c: "UTILMD", op: X}], q: "176:11357"}
+      - {de: "0052", codes: [{c: "D", op: X}], q: "176:11359"}
+      - {de: "0054", codes: [{c: "11A", op: X}], q: "176:11360"}
+      - {de: "0051", codes: [{c: "UN", op: X}], q: "176:11361"}
+      - {de: "0057", codes: [{c: "S2.2", op: X}], q: "176:11362"}
+  - segment: {nr: "00004", tag: "BGM", kennung: "BGM+E02", name: "Beginn der Nachricht", status: [{s: "muss"}], q: "176:11368"}
+    elemente:
+      - {de: "1001", codes: [{c: "E02", op: X}], q: "176:11369"}
+      - {de: "1004", name: "Dokumentennummer", op: X, q: "176:11370"}
+  - segment: {nr: "00005", tag: "DTM", kennung: "DTM+137", name: "Nachrichtendatum", status: [{s: "muss"}], q: "176:11372"}
+    elemente:
+      - {de: "2005", codes: [{c: "137", op: X}], q: "176:11373"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [494]", q: "176:11376"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "176:11385"}
+  - segment: {nr: "00008", sg: "SG2", tag: "NAD", kennung: "NAD+MS", name: "MP-ID Absender", status: [{s: "muss"}], q: "176:11388"}
+    elemente:
+      - {de: "3035", codes: [{c: "MS", op: X}], q: "176:11389"}
+      - {de: "3039", name: "MP-ID", op: X, q: "176:11392"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "176:11393"}
+  - segment: {nr: "00009", sg: "SG2", tag: "NAD", kennung: "NAD+MR", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "176:11400"}
+    elemente:
+      - {de: "3035", codes: [{c: "MR", op: X}], q: "176:11401"}
+      - {de: "3039", name: "MP-ID", op: X, q: "176:11402"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "176:11403"}
+  - segment: {nr: "00018", sg: "SG4", tag: "IDE", kennung: "IDE+24", name: "Vorgang", status: [{s: "muss"}], q: "177:11425"}
+    elemente:
+      - {de: "7495", codes: [{c: "24", op: X}], q: "177:11426"}
+      - {de: "7402", name: "Vorgangsnummer", op: X, q: "177:11427"}
+  - segment: {nr: "00021", sg: "SG4", tag: "DTM", kennung: "DTM+93", name: "Ende zum", status: [{s: "muss"}], q: "177:11430"}
+    elemente:
+      - {de: "2005", codes: [{c: "93", op: X}], q: "177:11431"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[UB1]", q: "177:11432"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "177:11434"}
+  - segment: {nr: "00033", sg: "SG4", tag: "STS", kennung: "STS+7", name: "Transaktionsgrund / Ergänzung / Transaktionsgrund befristete Anmeldung", status: [{s: "muss"}], q: "177:11449"}
+    elemente:
+      - {de: "9015", codes: [{c: "7", op: X}], q: "177:11450"}
+      - {de: "9013", codes: [{c: "E01", op: X}, {c: "E03", op: X}], q: "177:11451"}
+  - segment: {nr: "00034", sg: "SG4", tag: "STS", kennung: "STS+E01", name: "Status der Antwort", status: [{s: "muss", wenn: "[2061]"}], q: "177:11469"}
+    elemente:
+      - {de: "9015", codes: [{c: "E01", op: X}], q: "178:11490"}
+      - {de: "9013", name: "Code des Prüfschritts", op: X, wenn: "[360]", q: "178:11491"}
+      - {de: "1131", codes: [{c: "E_0624", op: X}], q: "178:11500"}
+  - segment: {nr: "00054", sg: "SG6", tag: "RFF", kennung: "RFF+Z13", name: "Prüfidentifikator", status: [{s: "muss"}], q: "179:11577"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z13", op: X}], q: "179:11578"}
+      - {de: "1154", codes: [{c: "55011", op: X}], q: "179:11582"}
+  - segment: {nr: "00055", sg: "SG6", tag: "RFF", kennung: "RFF+TN", name: "Referenz Vorgangsnummer (aus Anfragenachricht)", status: [{s: "muss"}], q: "179:11590"}
+    elemente:
+      - {de: "1153", codes: [{c: "TN", op: X}], q: "179:11591"}
+      - {de: "1154", name: "Vorgangsnummer", op: X, q: "179:11593"}
+  - segment: {nr: "00505", tag: "UNT", kennung: "UNT", name: "Nachrichten-Endesegment", status: [{s: "muss"}], q: "180:11648"}
+    elemente:
+      - {de: "0074", name: "Anzahl der Segmente in einer Nachricht", op: X, q: "180:11649"}
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "180:11651"}

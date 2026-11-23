@@ -1,0 +1,197 @@
+formatversion: 1
+nachricht: UTILMD
+ahb: {version: "2.2", mig: "S2.2", gueltig_ab: "2026-10-01", datei: "BDEW_UTILMD-AHB-Strom_2.2_gueltig-2026-10-01.pdf", kapitel: "8.3", seiten: [89, 104]}
+pid: 55078
+name: "Bestätigung Anmeldung erz. MaLo"
+lieferant: {rolle: "LFN", richtung: eingang}
+antworten: []
+zeilenzahl: 161
+prozesse:
+  - {lfd_nr: 20140, prozess: "GPKE Teil 2", ablauf: "Lieferbeginn", schritt: 5, absender: "NB", empfaenger: "LFN", zuordnung: {objekt: null, vorgang: "ZG-T1", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: "E_0623"}
+
+gruppen:
+  - {sg: "SG2", oeffnet: "00008", name: "MP-ID Absender", status: [{s: "muss"}], q: "89:5834"}
+  - {sg: "SG2", oeffnet: "00009", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "89:5846"}
+  - {sg: "SG4", oeffnet: "00018", name: "Vorgang", status: [{s: "muss"}], q: "90:5870"}
+  - {sg: "SG5", oeffnet: "00046", name: "Netzlokation", status: [{s: "soll", wenn: "[46] ∧ [688]"}], q: "92:6031"}
+  - {sg: "SG5", oeffnet: "00047", name: "Marktlokation", status: [{s: "muss", wenn: "[2061]"}], q: "92:6048"}
+  - {sg: "SG5", oeffnet: "00049", name: "Technische Ressource", status: [{s: "soll", wenn: "[46] ∧ [689] ∧ [694] ∧ [698]"}], q: "93:6086"}
+  - {sg: "SG5", oeffnet: "00050", name: "Steuerbare Ressource", status: [{s: "soll", wenn: "[46] ∧ [690]"}], q: "94:6160"}
+  - {sg: "SG5", oeffnet: "00051", name: "Tranche", status: [{s: "muss", wenn: "[2061] ∧ ([477] ⊻ [478])"}], q: "94:6178"}
+  - {sg: "SG5", oeffnet: "00052", name: "Messlokation", status: [{s: "muss", wenn: "[623]"}], q: "94:6202"}
+  - {sg: "SG6", oeffnet: "00054", name: "Prüfidentifikator", status: [{s: "muss"}], q: "95:6230"}
+  - {sg: "SG6", oeffnet: "00055", name: "Referenz Vorgangsnummer (aus Anfragenachricht)", status: [{s: "muss"}], q: "95:6247"}
+  - {sg: "SG6", oeffnet: "00060", name: "Informativ zur Umsetzung geplantes Produktpaket", status: [{s: "muss"}], q: "95:6254"}
+  - {sg: "SG8", oeffnet: "00087", name: "Daten der Netzlokation", status: [{s: "muss", wenn: "[294] ∧ [2356]"}], q: "99:6515"}
+  - {sg: "SG10", oeffnet: "00090", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "99:6536"}
+  - {sg: "SG8", oeffnet: "00109", name: "Daten der Marktlokation", status: [{s: "muss", wenn: "[2061]"}], q: "99:6552"}
+  - {sg: "SG10", oeffnet: "00117", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "100:6587"}
+  - {sg: "SG8", oeffnet: "00200", name: "Daten der Tranche", status: [{s: "muss", wenn: "([477] ⊻ [478]) ∧ [2061]"}], q: "100:6622"}
+  - {sg: "SG9", oeffnet: "00204", name: "Prozentualer Anteil der Tranche an der erzeugenden Marktlokation", status: [{s: "muss", wenn: "[384]"}], q: "101:6661"}
+  - {sg: "SG10", oeffnet: "00210", name: "Basis zur Bildung der Tranchengröße", status: [{s: "muss"}], q: "101:6681"}
+  - {sg: "SG8", oeffnet: "00252", name: "Daten der Steuerbaren Ressource", status: [{s: "muss", wenn: "[205] ∧ [2358]"}], q: "102:6710"}
+  - {sg: "SG10", oeffnet: "00256", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "102:6732"}
+  - {sg: "SG8", oeffnet: "00266", name: "Daten der Messlokation", status: [{s: "muss", wenn: "[2284]"}], q: "102:6748"}
+  - {sg: "SG10", oeffnet: "00269", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "103:6781"}
+
+segmente:
+  - segment: {nr: "00003", tag: "UNH", kennung: "UNH", name: "Nachrichten-Kopfsegment", status: [{s: "muss"}], q: "89:5802"}
+    elemente:
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "89:5803"}
+      - {de: "0065", codes: [{c: "UTILMD", op: X}], q: "89:5804"}
+      - {de: "0052", codes: [{c: "D", op: X}], q: "89:5806"}
+      - {de: "0054", codes: [{c: "11A", op: X}], q: "89:5807"}
+      - {de: "0051", codes: [{c: "UN", op: X}], q: "89:5808"}
+      - {de: "0057", codes: [{c: "S2.2", op: X}], q: "89:5809"}
+  - segment: {nr: "00004", tag: "BGM", kennung: "BGM+E01", name: "Beginn der Nachricht", status: [{s: "muss"}], q: "89:5815"}
+    elemente:
+      - {de: "1001", codes: [{c: "E01", op: X}], q: "89:5816"}
+      - {de: "1004", name: "Dokumentennummer", op: X, q: "89:5817"}
+  - segment: {nr: "00005", tag: "DTM", kennung: "DTM+137", name: "Nachrichtendatum", status: [{s: "muss"}], q: "89:5819"}
+    elemente:
+      - {de: "2005", codes: [{c: "137", op: X}], q: "89:5820"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [494]", q: "89:5823"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "89:5832"}
+  - segment: {nr: "00008", sg: "SG2", tag: "NAD", kennung: "NAD+MS", name: "MP-ID Absender", status: [{s: "muss"}], q: "89:5835"}
+    elemente:
+      - {de: "3035", codes: [{c: "MS", op: X}], q: "89:5836"}
+      - {de: "3039", name: "MP-ID", op: X, q: "89:5839"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "89:5840"}
+  - segment: {nr: "00009", sg: "SG2", tag: "NAD", kennung: "NAD+MR", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "89:5847"}
+    elemente:
+      - {de: "3035", codes: [{c: "MR", op: X}], q: "89:5848"}
+      - {de: "3039", name: "MP-ID", op: X, q: "89:5849"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}], q: "89:5850"}
+  - segment: {nr: "00018", sg: "SG4", tag: "IDE", kennung: "IDE+24", name: "Vorgang", status: [{s: "muss"}], q: "90:5871"}
+    elemente:
+      - {de: "7495", codes: [{c: "24", op: X}], q: "90:5872"}
+      - {de: "7402", name: "Vorgangsnummer", op: X, q: "90:5873"}
+  - segment: {nr: "00020", sg: "SG4", tag: "DTM", kennung: "DTM+92", name: "Beginn zum", status: [{s: "muss"}], q: "90:5876"}
+    elemente:
+      - {de: "2005", codes: [{c: "92", op: X}], q: "90:5877"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[UB1]", q: "90:5878"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "90:5880"}
+  - segment: {nr: "00033", sg: "SG4", tag: "STS", kennung: "STS+7", name: "Transaktionsgrund / Ergänzung / Transaktionsgrund befristete Anmeldung", status: [{s: "muss"}], q: "90:5910"}
+    elemente:
+      - {de: "9015", codes: [{c: "7", op: X}], q: "90:5911"}
+      - {de: "9013", occ: 1, codes: [{c: "E03", op: X}], q: "90:5912"}
+      - {de: "9013", occ: 2, codes: [{c: "ZW0", op: X}, {c: "ZW1", op: X}, {c: "ZW2", op: X}], q: "90:5913"}
+  - segment: {nr: "00034", sg: "SG4", tag: "STS", kennung: "STS+E01", name: "Status der Antwort", status: [{s: "muss", wenn: "[2061]"}], q: "90:5921"}
+    elemente:
+      - {de: "9015", codes: [{c: "E01", op: X}], q: "91:5939"}
+      - {de: "9013", name: "Code des Prüfschritts", op: X, wenn: "[360]", q: "91:5940"}
+      - {de: "1131", codes: [{c: "E_0623", op: X}], q: "91:5950"}
+  - segment: {nr: "00046", sg: "SG5", tag: "LOC", kennung: "LOC+Z18", name: "Netzlokation", status: [{s: "muss"}], q: "92:6043"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z18", op: X}], q: "92:6044"}
+      - {de: "3225", name: "ID der Netzlokation", op: X, wenn: "[960]", q: "92:6045"}
+  - segment: {nr: "00047", sg: "SG5", tag: "LOC", kennung: "LOC+Z16", name: "Marktlokation", status: [{s: "muss"}], q: "93:6081"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z16", op: X}], q: "93:6082"}
+      - {de: "3225", name: "ID der Marktlokation", op: X, wenn: "[950]", q: "93:6083"}
+  - segment: {nr: "00049", sg: "SG5", tag: "LOC", kennung: "LOC+Z20", name: "Technische Ressource", status: [{s: "muss"}], q: "94:6156"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z20", op: X}], q: "94:6157"}
+      - {de: "3225", name: "ID der Technischen Ressource", op: X, wenn: "[922]", q: "94:6158"}
+  - segment: {nr: "00050", sg: "SG5", tag: "LOC", kennung: "LOC+Z19", name: "Steuerbare Ressource", status: [{s: "muss"}], q: "94:6174"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z19", op: X}], q: "94:6175"}
+      - {de: "3225", name: "ID der Steuerbaren Ressource", op: X, wenn: "[961]", q: "94:6176"}
+  - segment: {nr: "00051", sg: "SG5", tag: "LOC", kennung: "LOC+Z21", name: "Tranche", status: [{s: "muss"}], q: "94:6197"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z21", op: X}], q: "94:6198"}
+      - {de: "3225", name: "ID der Tranche", op: X, wenn: "[950]", q: "94:6199"}
+  - segment: {nr: "00052", sg: "SG5", tag: "LOC", kennung: "LOC+Z17", name: "Messlokation", status: [{s: "muss"}], q: "95:6225"}
+    elemente:
+      - {de: "3227", codes: [{c: "Z17", op: X}], q: "95:6226"}
+      - {de: "3225", name: "ID der Messlokation", op: X, wenn: "[951]", q: "95:6227"}
+  - segment: {nr: "00054", sg: "SG6", tag: "RFF", kennung: "RFF+Z13", name: "Prüfidentifikator", status: [{s: "muss"}], q: "95:6231"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z13", op: X}], q: "95:6232"}
+      - {de: "1154", codes: [{c: "55078", op: X}], q: "95:6236"}
+  - segment: {nr: "00055", sg: "SG6", tag: "RFF", kennung: "RFF+TN", name: "Referenz Vorgangsnummer (aus Anfragenachricht)", status: [{s: "muss"}], q: "95:6248"}
+    elemente:
+      - {de: "1153", codes: [{c: "TN", op: X}], q: "95:6249"}
+      - {de: "1154", name: "Vorgangsnummer", op: X, q: "95:6251"}
+  - segment: {nr: "00060", sg: "SG6", tag: "RFF", kennung: "RFF+Z60", name: "Informativ zur Umsetzung geplantes Produktpaket", status: [{s: "muss"}], q: "95:6255"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z60", op: X}], q: "95:6256"}
+      - {de: "1154", name: "Zur Umsetzung geplantes Produktpaket", op: X, wenn: "[914] ∧ [937]", q: "95:6259"}
+  - segment: {nr: "00087", sg: "SG8", tag: "SEQ", kennung: "SEQ+ZD7", name: "Daten der Netzlokation", status: [{s: "muss"}], q: "99:6524"}
+    elemente:
+      - {de: "1229", codes: [{c: "ZD7", op: X}], q: "99:6525"}
+  - segment: {nr: "00088", sg: "SG8", tag: "RFF", kennung: "RFF+Z32", name: "Referenz auf die ID der Netzlokation", status: [{s: "muss"}], q: "99:6530"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z32", op: X}], q: "99:6531"}
+      - {de: "1154", name: "ID der Netzlokation", op: X, wenn: "[960]", q: "99:6532"}
+  - segment: {nr: "00090", sg: "SG10", tag: "CCI", kennung: "CCI+ZB3", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "99:6537"}
+    elemente:
+      - {de: "7037", codes: [{c: "ZB3", op: X}], q: "99:6538"}
+  - segment: {nr: "00091", sg: "SG10", tag: "CAV", kennung: "CAV+Z91", name: "Messstellenbetreiber", status: [{s: "muss"}], q: "99:6542"}
+    elemente:
+      - {de: "7111", codes: [{c: "Z91", op: X}], q: "99:6543"}
+      - {de: "1131", name: "MP-ID", op: X, q: "99:6544"}
+      - {de: "7110", codes: [{c: "Z39", op: X}, {c: "Z40", op: X}, {c: "Z41", op: X}], q: "99:6545"}
+  - segment: {nr: "00109", sg: "SG8", tag: "SEQ", kennung: "SEQ+Z98", name: "Daten der Marktlokation", status: [{s: "muss"}], q: "100:6580"}
+    elemente:
+      - {de: "1229", codes: [{c: "Z98", op: X}], q: "100:6583"}
+  - segment: {nr: "00117", sg: "SG10", tag: "CCI", kennung: "CCI+ZB3", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "100:6588"}
+    elemente:
+      - {de: "7037", codes: [{c: "ZB3", op: X}], q: "100:6589"}
+  - segment: {nr: "00120", sg: "SG10", tag: "CAV", kennung: "CAV+Z91", name: "Messstellenbetreiber", status: [{s: "muss"}], q: "100:6593"}
+    elemente:
+      - {de: "7111", codes: [{c: "Z91", op: X}], q: "100:6594"}
+      - {de: "1131", name: "MP-ID", op: X, q: "100:6595"}
+      - {de: "7110", occ: 1, codes: [{c: "Z39", op: X}, {c: "Z40", op: X}, {c: "Z41", op: X}], q: "100:6596"}
+      - {de: "7110", occ: 2, codes: [{c: "Z19", op: X}, {c: "Z20", op: X}], q: "100:6602"}
+  - segment: {nr: "00200", sg: "SG8", tag: "SEQ", kennung: "SEQ+Z15", name: "Daten der Tranche", status: [{s: "muss"}], q: "101:6655"}
+    elemente:
+      - {de: "1229", codes: [{c: "Z15", op: X}], q: "101:6656"}
+  - segment: {nr: "00204", sg: "SG9", tag: "QTY", kennung: "QTY+11", name: "Prozentualer Anteil der Tranche an der erzeugenden Marktlokation", status: [{s: "muss"}], q: "101:6668"}
+    elemente:
+      - {de: "6063", codes: [{c: "11", op: X}], q: "101:6669"}
+      - {de: "6060", name: "Mengenangabe in %", op: X, wenn: "[914] ∧ [930] ∧ [955]", q: "101:6670"}
+      - {de: "6411", codes: [{c: "P1", op: X}], q: "101:6678"}
+  - segment: {nr: "00210", sg: "SG10", tag: "CCI", kennung: "CCI+Z37", name: "Basis zur Bildung der Tranchengröße", status: [{s: "muss"}], q: "101:6682"}
+    elemente:
+      - {de: "7059", codes: [{c: "Z37", op: X}], q: "101:6683"}
+      - {de: "7037", codes: [{c: "ZD1", op: X}, {c: "ZD2", op: X}, {c: "ZH1", op: X}], q: "101:6685"}
+  - segment: {nr: "00252", sg: "SG8", tag: "SEQ", kennung: "SEQ+ZF1", name: "Daten der Steuerbaren Ressource", status: [{s: "muss"}], q: "102:6720"}
+    elemente:
+      - {de: "1229", codes: [{c: "ZF1", op: X}], q: "102:6721"}
+  - segment: {nr: "00253", sg: "SG8", tag: "RFF", kennung: "RFF+Z38", name: "Referenz auf die ID der Steuerbaren Ressource", status: [{s: "muss"}], q: "102:6727"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z38", op: X}], q: "102:6728"}
+      - {de: "1154", name: "ID der Steuerbaren Ressource", op: X, wenn: "[961]", q: "102:6729"}
+  - segment: {nr: "00256", sg: "SG10", tag: "CCI", kennung: "CCI+ZB3", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "102:6733"}
+    elemente:
+      - {de: "7037", codes: [{c: "ZB3", op: X}], q: "102:6734"}
+  - segment: {nr: "00257", sg: "SG10", tag: "CAV", kennung: "CAV+Z91", name: "Messstellenbetreiber", status: [{s: "muss"}], q: "102:6738"}
+    elemente:
+      - {de: "7111", codes: [{c: "Z91", op: X}], q: "102:6739"}
+      - {de: "1131", name: "MP-ID", op: X, q: "102:6740"}
+      - {de: "7110", codes: [{c: "Z39", op: X}, {c: "Z40", op: X}, {c: "Z41", op: X}], q: "102:6741"}
+  - segment: {nr: "00266", sg: "SG8", tag: "SEQ", kennung: "SEQ+ZF3", name: "Daten der Messlokation", status: [{s: "muss"}], q: "102:6754"}
+    elemente:
+      - {de: "1229", codes: [{c: "ZF3", op: X}], q: "102:6755"}
+  - segment: {nr: "00267", sg: "SG8", tag: "RFF", kennung: "RFF+Z19", name: "Referenz auf die ID der Messlokation", status: [{s: "muss"}], q: "102:6760"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z19", op: X}], q: "102:6761"}
+      - {de: "1154", name: "ID der Messlokation", op: X, wenn: "[951]", q: "103:6777"}
+  - segment: {nr: "00269", sg: "SG10", tag: "CCI", kennung: "CCI+ZB3", name: "Zugeordnete Marktpartner", status: [{s: "muss"}], q: "103:6782"}
+    elemente:
+      - {de: "7037", codes: [{c: "ZB3", op: X}], q: "103:6783"}
+  - segment: {nr: "00270", sg: "SG10", tag: "CAV", kennung: "CAV+Z91", name: "Messstellenbetreiber", status: [{s: "muss"}], q: "103:6787"}
+    elemente:
+      - {de: "7111", codes: [{c: "Z91", op: X}], q: "103:6788"}
+      - {de: "1131", name: "MP-ID", op: X, q: "103:6789"}
+      - {de: "7110", occ: 1, codes: [{c: "Z39", op: X}, {c: "Z40", op: X}, {c: "Z41", op: X}], q: "103:6790"}
+      - {de: "7110", occ: 2, codes: [{c: "Z19", op: X}, {c: "Z20", op: X}], q: "103:6796"}
+  - segment: {nr: "00271", sg: "SG10", tag: "CAV", kennung: "CAV+ZF0", name: "Grundzuständiger Messstellenbetreiber", status: [{s: "muss"}], q: "103:6806"}
+    elemente:
+      - {de: "7111", codes: [{c: "ZF0", op: X}], q: "103:6807"}
+      - {de: "1131", name: "MP-ID", op: X, q: "103:6808"}
+  - segment: {nr: "00505", tag: "UNT", kennung: "UNT", name: "Nachrichten-Endesegment", status: [{s: "muss"}], q: "104:6852"}
+    elemente:
+      - {de: "0074", name: "Anzahl der Segmente in einer Nachricht", op: X, q: "104:6853"}
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "104:6855"}
