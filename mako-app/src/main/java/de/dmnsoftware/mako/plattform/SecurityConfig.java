@@ -1,5 +1,6 @@
 package de.dmnsoftware.mako.plattform;
 
+import de.dmnsoftware.mako.plattform.mandant.Mandantenfilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -56,6 +58,7 @@ class SecurityConfig {
                             .authorizationServer(issuer)
                             .tlsClientCertificateBoundAccessTokens(false)))
                 .jwt(Customizer.withDefaults()))
+        .addFilterAfter(new Mandantenfilter(), BearerTokenAuthenticationFilter.class)
         .build();
   }
 

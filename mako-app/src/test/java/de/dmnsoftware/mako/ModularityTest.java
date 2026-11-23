@@ -37,7 +37,8 @@ class ModularityTest {
             "transport", Set.of(plattform),
             "edifact", Set.of(plattform, "transport :: api"),
             "pruefung", Set.of(plattform, "edifact :: api"),
-            "prozesse", Set.of(plattform, "pruefung :: api", "edifact :: api"),
+            "prozesse",
+                Set.of(plattform, "plattform :: mandant", "pruefung :: api", "edifact :: api"),
             "messwerte", Set.of(plattform, "pruefung :: api", "edifact :: api"),
             "klaerfall",
                 Set.of(

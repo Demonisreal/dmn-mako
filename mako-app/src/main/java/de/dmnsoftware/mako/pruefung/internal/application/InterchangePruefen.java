@@ -271,6 +271,7 @@ class InterchangePruefen {
               eingang.mandant(),
               nachricht.typ(),
               nachricht.version().get().gueltigAb(),
+              eingang.empfangenUm(),
               nachricht.vorfaelle().stream()
                   .filter(vorfall -> vorfall.ausgang() == Ausgang.ANERKANNT)
                   .map(vorfall ->

@@ -1,0 +1,334 @@
+package de.dmnsoftware.mako.prozesse.internal.application;
+
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.MANDANT;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.NETZ;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.WIR;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.anmeldung;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.geprueft;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.mitternacht;
+import static de.dmnsoftware.mako.prozesse.Prozessumgebung.neueMalo;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.dmnsoftware.edifact.interchange.InterchangeLeser;
+import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
+import de.dmnsoftware.edifact.interchange.Nachrichtenkopf;
+import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
+import de.dmnsoftware.edifact.kennung.MaloId;
+import de.dmnsoftware.edifact.nachricht.Aperak;
+import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
+import de.dmnsoftware.edifact.testdaten.Testinterchange;
+import de.dmnsoftware.edifact.testdaten.Testkennungen;
+import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
+import de.dmnsoftware.mako.prozesse.Prozessumgebung;
+import de.dmnsoftware.mako.prozesse.api.Klaerungsgrund;
+import de.dmnsoftware.mako.prozesse.api.VorgangAbgeschlossen;
+import de.dmnsoftware.mako.prozesse.api.VorgangGestartet;
+import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
+import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
+import de.dmnsoftware.mako.prozesse.api.Vorgangsergebnis;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnstatus;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Beendigungsentscheidung;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendestatus;
+import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
+import java.io.ByteArrayInputStream;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class LieferantenwechselTest {
+
+  private static final Instant JETZT = Instant.parse("2026-11-23T09:00:00Z");
+  private static final LocalDate BEGINN = LocalDate.of(2026, 12, 1);
+
+  private final Prozessfakes fakes = new Prozessfakes(JETZT);
+  private final MaloId malo = neueMalo();
+
+  @Test
+  void anmeldungLegtVorgangMitVersandauftragUndFristAn() {
+    var vorgang = anlegen();
+
+    var prozess = (Prozess.Beginn) fakes.vorgaenge.laden(vorgang).orElseThrow();
+    assertThat(prozess.automat().status()).isEqualTo(Lieferbeginnstatus.ANGELEGT);
+    assertThat(prozess.kopf().mandant()).isEqualTo(MANDANT);
+    assertThat(prozess.kopf().vorgangsnummer()).matches("V[0-9A-F]{20}");
+    assertThat(fakes.versand.anmeldungen).singleElement().isSameAs(prozess);
+    assertThat(fakes.vorgaenge.referenzen).containsValue(vorgang).hasSize(2);
+    assertThat(fakes.alle(VorgangGestartet.class))
+        .singleElement()
+        .satisfies(gestartet -> {
+          assertThat(gestartet.art()).isEqualTo(Vorgangsart.LIEFERBEGINN);
+          assertThat(gestartet.malo()).isEqualTo(malo.id());
+          assertThat(gestartet.zuordnungsbeginn()).isEqualTo(BEGINN);
+        });
+  }
+
+  @Test
+  void zweiteAnmeldungFuerDieselbeMarktlokationUndDenselbenBeginnIstAbgewiesen() {
+    var vorgang = anlegen();
+
+    assertThatThrownBy(this::anlegen)
+        .isInstanceOfSatisfying(
+            LieferbeginnAnlegen.OffeneAnmeldung.class,
+            offen -> assertThat(offen.vorgang()).isEqualTo(vorgang));
+  }
+
+  @Test
+  void bestaetigungOrdnetZuUndLegtBelieferungAn() {
+    var vorgang = anlegen();
+
+    verarbeiten(bestaetigung(vorgang, BEGINN));
+
+    var prozess = (Prozess.Beginn) fakes.vorgaenge.laden(vorgang).orElseThrow();
+    assertThat(prozess.automat().status()).isEqualTo(Lieferbeginnstatus.ZUGEORDNET);
+    assertThat(fakes.belieferungen.belieferungen)
+        .singleElement()
+        .satisfies(belieferung -> assertThat(belieferung.beginn()).isEqualTo(BEGINN));
+    assertThat(fakes.alle(VorgangAbgeschlossen.class))
+        .singleElement()
+        .satisfies(abgeschlossen ->
+            assertThat(abgeschlossen.ergebnis()).isEqualTo(Vorgangsergebnis.ZUGEORDNET));
+  }
+
+  @Test
+  void ablehnungEndetMitCodeUndKlaerung() {
+    var vorgang = anlegen();
+    var ablehnung =
+        new Partnernachrichten(JETZT)
+            .anmeldeablehnung(
+                new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-2"),
+                vorgangsnummer(vorgang),
+                Partnernachrichten.Anlass.WECHSEL,
+                new Partnernachrichten.Ablehnung.Einfach("A07"));
+
+    verarbeiten(geprueft(MANDANT, ablehnung, NETZ, "NB-2", "55003", JETZT));
+
+    assertThat(fakes.alle(VorgangAbgeschlossen.class))
+        .singleElement()
+        .satisfies(abgeschlossen -> {
+          assertThat(abgeschlossen.ergebnis()).isEqualTo(Vorgangsergebnis.ABGELEHNT);
+          assertThat(abgeschlossen.grundcode()).contains("A07");
+        });
+    assertThat(fakes.alle(VorgangInKlaerung.class))
+        .extracting(VorgangInKlaerung::grund)
+        .contains(Klaerungsgrund.ANMELDUNG_ABGELEHNT);
+  }
+
+  @Test
+  void dieselbeNachrichtZweimalWirktEinmal() {
+    var vorgang = anlegen();
+    var bestaetigung = bestaetigung(vorgang, BEGINN);
+
+    verarbeiten(bestaetigung);
+    verarbeiten(bestaetigung);
+
+    assertThat(fakes.vorgaenge.schritte).hasSize(1);
+  }
+
+  @Test
+  void antwortZuFremdemVorgangBleibtOhneWirkung() {
+    anlegen();
+
+    verarbeiten(
+        geprueft(
+            MANDANT,
+            new Partnernachrichten(JETZT)
+                .anmeldebestaetigung(
+                    new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-9"),
+                    "VUNBEKANNT",
+                    malo,
+                    mitternacht(BEGINN),
+                    Partnernachrichten.Anlass.WECHSEL),
+            NETZ,
+            "NB-9",
+            "55002",
+            JETZT));
+
+    assertThat(fakes.vorgaenge.schritte).isEmpty();
+    assertThat(fakes.eingaenge.gelesen).isEmpty();
+  }
+
+  @Test
+  void aperakAnerkenntUndWeistAb() {
+    var anerkannt = anlegen();
+    verarbeiten(aperak(anerkannt, "312"));
+
+    assertThat(((Prozess.Beginn) fakes.vorgaenge.laden(anerkannt).orElseThrow()).automat().status())
+        .isEqualTo(Lieferbeginnstatus.ANERKANNT);
+
+    var zweite = neueMalo();
+    var abgewiesen =
+        Mandantenkontext.mit(
+            MANDANT, () -> fakes.lieferbeginnAnlegen().anlegen(anmeldung(zweite, BEGINN)));
+    verarbeiten(aperak(abgewiesen, "313"));
+
+    assertThat(
+            ((Prozess.Beginn) fakes.vorgaenge.laden(abgewiesen).orElseThrow()).automat().status())
+        .isEqualTo(Lieferbeginnstatus.ABGEWIESEN);
+    assertThat(fakes.alle(VorgangAbgeschlossen.class))
+        .singleElement()
+        .satisfies(abgeschlossen -> assertThat(abgeschlossen.grundcode()).contains("Z14"));
+  }
+
+  @Test
+  void beendigungsanfrageEroeffnetLieferendeUndAntwortetSofort() {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), NETZ.id());
+    fakes.belieferungen.anlegen(
+        marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+
+    verarbeiten(anfrage("NB-10", LocalDate.of(2026, 11, 23)));
+
+    var prozess = (Prozess.Ende) fakes.vorgaenge.einziger();
+    assertThat(prozess.automat().status()).isEqualTo(Lieferendestatus.ANTWORT_OFFEN);
+    assertThat(prozess.automat().entscheidung())
+        .isInstanceOf(Beendigungsentscheidung.Zustimmung.class);
+    assertThat(prozess.kopf().gegenpartei()).isEqualTo(NETZ.id());
+    assertThat(prozess.kopf().kundennummer()).contains("K1");
+    assertThat(fakes.versand.beendigungsantworten).containsExactly("NB-10");
+    assertThat(fakes.alle(VorgangGestartet.class))
+        .singleElement()
+        .satisfies(gestartet -> {
+          assertThat(gestartet.art()).isEqualTo(Vorgangsart.LIEFERENDE);
+          assertThat(gestartet.zuordnungsbeginn()).isEqualTo(BEGINN);
+        });
+  }
+
+  @Test
+  void wiederholteBeendigungsanfrageEroeffnetKeinenZweitenVorgang() {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), NETZ.id());
+    fakes.belieferungen.anlegen(
+        marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+
+    verarbeiten(anfrage("NB-11", LocalDate.of(2026, 11, 23)));
+    verarbeiten(anfrage("NB-11", LocalDate.of(2026, 11, 23)));
+
+    assertThat(fakes.vorgaenge.prozesse).hasSize(1);
+  }
+
+  @Test
+  void beendigungKuendigtDasEndeAnUndBeendetDieBelieferung() {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), NETZ.id());
+    fakes.belieferungen.anlegen(
+        marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+    verarbeiten(anfrage("NB-12", LocalDate.of(2026, 11, 23)));
+    var beendigung =
+        new Partnernachrichten(JETZT)
+            .beendigung(
+                new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-13"), malo, mitternacht(BEGINN));
+
+    verarbeiten(geprueft(MANDANT, beendigung, NETZ, "NB-13", "55037", JETZT));
+
+    var prozess = (Prozess.Ende) fakes.vorgaenge.einziger();
+    assertThat(prozess.automat().status()).isEqualTo(Lieferendestatus.ENDE_ANGEKUENDIGT);
+    assertThat(prozess.automat().zuordnungsende()).contains(BEGINN);
+    assertThat(fakes.belieferungen.belieferungen)
+        .singleElement()
+        .satisfies(belieferung -> assertThat(belieferung.ende()).contains(BEGINN));
+  }
+
+  @Test
+  void andereTypenBleibenUnbeachtet() {
+    var geprueft =
+        new NachrichtGeprueft(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            MANDANT,
+            "MSCONS",
+            LocalDate.of(2026, 10, 1),
+            JETZT,
+            List.of());
+
+    verarbeiten(geprueft);
+
+    assertThat(fakes.ereignisse).isEmpty();
+  }
+
+  private UUID anlegen() {
+    return Mandantenkontext.mit(
+        MANDANT, () -> fakes.lieferbeginnAnlegen().anlegen(anmeldung(malo, BEGINN)));
+  }
+
+  private void verarbeiten(NachrichtGeprueft geprueft) {
+    Mandantenkontext.mit(MANDANT, () -> fakes.nachrichtVerarbeiten().verarbeiten(geprueft));
+  }
+
+  private String vorgangsnummer(UUID vorgang) {
+    return fakes.vorgaenge.laden(vorgang).orElseThrow().kopf().vorgangsnummer();
+  }
+
+  private NachrichtGeprueft bestaetigung(UUID vorgang, LocalDate beginn) {
+    return geprueft(
+        MANDANT,
+        new Partnernachrichten(JETZT)
+            .anmeldebestaetigung(
+                new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-1"),
+                vorgangsnummer(vorgang),
+                malo,
+                mitternacht(beginn),
+                Partnernachrichten.Anlass.WECHSEL),
+        NETZ,
+        "NB-1",
+        "55002",
+        JETZT);
+  }
+
+  private NachrichtGeprueft anfrage(String vorgangsnummer, LocalDate uebertragungstag) {
+    return geprueft(
+        MANDANT,
+        new Partnernachrichten(JETZT)
+            .beendigungsanfrage(
+                new Partnernachrichten.Vorgangskopf(NETZ, WIR, vorgangsnummer),
+                malo,
+                mitternacht(BEGINN),
+                uebertragungstag,
+                Partnernachrichten.Anlass.WECHSEL,
+                Testnachrichten.KUNDE,
+                new Testkennungen(3).codenummer()),
+        NETZ,
+        vorgangsnummer,
+        "55010",
+        JETZT);
+  }
+
+  private NachrichtGeprueft aperak(UUID vorgang, String dokumentenname) {
+    var nummer = vorgangsnummer(vorgang);
+    var fehler =
+        dokumentenname.equals("312")
+            ? List.<Aperak.Anwendungsfehler>of()
+            : List.of(
+                new Aperak.Anwendungsfehler("Z14", "1", "D1", Optional.of(nummer), List.of()));
+    var aperak =
+        new Aperak(
+            new Nachrichtenkopf("1", Nachrichtenkennung.APERAK),
+            dokumentenname,
+            "AP" + nummer.substring(1, 10),
+            JETZT,
+            "MK1",
+            JETZT,
+            Optional.empty(),
+            dokumentenname.equals("312") ? Optional.of(nummer) : Optional.empty(),
+            NETZ,
+            WIR,
+            fehler);
+    var bytes = new Testinterchange(new Testkennungen(9), JETZT).bytes(NETZ, WIR, aperak);
+    try (var leser = new InterchangeLeser(new ByteArrayInputStream(bytes))) {
+      var rohling = new Nachrichtensammler(leser).next();
+      var id = UUID.randomUUID();
+      Prozessumgebung.ROHLINGE.put(id, rohling);
+      return new NachrichtGeprueft(
+          UUID.randomUUID(),
+          id,
+          UUID.randomUUID(),
+          MANDANT,
+          "APERAK",
+          LocalDate.of(2026, 10, 1),
+          JETZT,
+          List.of());
+    }
+  }
+}

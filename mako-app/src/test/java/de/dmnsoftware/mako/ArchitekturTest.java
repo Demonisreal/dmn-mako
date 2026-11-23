@@ -24,6 +24,7 @@ import archfixtures.beispiel.internal.adapter.AdapterMitSchreibend;
 import archfixtures.beispiel.internal.adapter.AdapterMitTransaktion;
 import archfixtures.beispiel.internal.adapter.JakartaTransaktionalerAdapter;
 import archfixtures.beispiel.internal.adapter.TransaktionalerAdapter;
+import archfixtures.beispiel.internal.adapter.persistenz.EntityOhneMandant;
 import archfixtures.beispiel.internal.application.ApplicationMitAdapter;
 import archfixtures.beispiel.internal.application.KontextImUnitTest;
 import archfixtures.beispiel.internal.application.RollenTests;
@@ -33,18 +34,26 @@ import archfixtures.beispiel.internal.domain.DomainMitJpa;
 import archfixtures.beispiel.internal.domain.DomainMitSystemuhr;
 import archfixtures.beispiel.internal.domain.DomainMitSystemzeit;
 import archfixtures.beispiel.internal.domain.DomainMitZeitzone;
+import archfixtures.prozesse.internal.adapter.JdbcAusserhalbDerAusnahmen;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.GeneralCodingRules;
+import jakarta.persistence.Entity;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.stream.Stream;
+import org.hibernate.annotations.TenantId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 class ArchitekturTest {
@@ -168,6 +177,46 @@ class ArchitekturTest {
             basis + ".*.internal.adapter..");
   }
 
+  private static final ArchRule ENTITIES_NUR_IN_PERSISTENZ =
+      classes()
+          .that()
+          .areAnnotatedWith(Entity.class)
+          .should()
+          .resideInAPackage("..internal.adapter.persistenz..");
+
+  private static final ArchRule ENTITIES_MIT_MANDANT =
+      classes()
+          .that()
+          .areAnnotatedWith(Entity.class)
+          .should(
+              new ArchCondition<>("genau ein Feld mit @TenantId haben") {
+                @Override
+                public void check(JavaClass klasse, ConditionEvents ereignisse) {
+                  long felder =
+                      klasse.getAllFields().stream()
+                          .filter(feld -> feld.isAnnotatedWith(TenantId.class))
+                          .count();
+                  if (felder != 1) {
+                    ereignisse.add(
+                        SimpleConditionEvent.violated(
+                            klasse, klasse.getName() + " hat " + felder + " Felder mit @TenantId"));
+                  }
+                }
+              });
+
+  static ArchRule jdbcInProzesseNurFuerAusnahmen(String basis) {
+    return noClasses()
+        .that()
+        .resideInAPackage(basis + ".prozesse..")
+        .and()
+        .doNotHaveSimpleName("JdbcFristensuche")
+        .and()
+        .doNotHaveSimpleName("JdbcZuordnungsauskunft")
+        .should()
+        .dependOnClassesThat()
+        .areAssignableTo(JdbcClient.class);
+  }
+
   static ArchRule eventInternaNurInPlattform(String basis) {
     return noClasses()
         .that()
@@ -199,6 +248,9 @@ class ArchitekturTest {
     return Stream.of(
         modulStruktur("de.dmnsoftware.mako"),
         eventInternaNurInPlattform("de.dmnsoftware.mako"),
+        jdbcInProzesseNurFuerAusnahmen("de.dmnsoftware.mako"),
+        ENTITIES_NUR_IN_PERSISTENZ,
+        ENTITIES_MIT_MANDANT,
         DOMAIN_OHNE_FRAMEWORK,
         HEXAGON,
         API_NUR_WERTTYPEN,
@@ -228,7 +280,11 @@ class ArchitekturTest {
         Arguments.of(DOMAIN_OHNE_SYSTEMUHR, DomainMitZeitzone.class),
         Arguments.of(DOMAIN_OHNE_SYSTEMUHR, DomainMitSystemzeit.class),
         Arguments.of(unitTestsOhneSpring("archfixtures"), KontextImUnitTest.class),
-        Arguments.of(eventInternaNurInPlattform("archfixtures"), AdapterMitEventInterna.class));
+        Arguments.of(eventInternaNurInPlattform("archfixtures"), AdapterMitEventInterna.class),
+        Arguments.of(
+            jdbcInProzesseNurFuerAusnahmen("archfixtures"), JdbcAusserhalbDerAusnahmen.class),
+        Arguments.of(ENTITIES_NUR_IN_PERSISTENZ, DomainMitJpa.class),
+        Arguments.of(ENTITIES_MIT_MANDANT, EntityOhneMandant.class));
   }
 
   @ParameterizedTest

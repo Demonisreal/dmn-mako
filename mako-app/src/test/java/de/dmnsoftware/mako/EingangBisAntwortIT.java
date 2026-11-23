@@ -18,6 +18,9 @@ import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
+import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
+import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
@@ -30,6 +33,7 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +55,7 @@ import org.springframework.test.context.TestPropertySource;
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=9900000000011",
       "mako.mandanten[0].marktpartner-ids[0]=9900000000011"
     })
 class EingangBisAntwortIT {
@@ -64,12 +68,18 @@ class EingangBisAntwortIT {
 
   private final DateiAnnehmen annehmen;
   private final Formatversionswahl wahl;
+  private final LieferbeginnAnlegen lieferbeginn;
   private final JdbcClient jdbc;
 
   @Autowired
-  EingangBisAntwortIT(DateiAnnehmen annehmen, Formatversionswahl wahl, JdbcClient jdbc) {
+  EingangBisAntwortIT(
+      DateiAnnehmen annehmen,
+      Formatversionswahl wahl,
+      LieferbeginnAnlegen lieferbeginn,
+      JdbcClient jdbc) {
     this.annehmen = annehmen;
     this.wahl = wahl;
+    this.lieferbeginn = lieferbeginn;
     this.jdbc = jdbc;
   }
 
@@ -216,7 +226,7 @@ class EingangBisAntwortIT {
   void gleicheDateiZweimalErgibtNichts() {
     var text = text(55078);
     eingang(text);
-    assertThat(annehmen.annehmen("demo", text.getBytes(ISO_8859_1), "test"))
+    assertThat(annehmen.annehmen(WIR.id(), text.getBytes(ISO_8859_1), "test"))
         .isInstanceOf(Annahme.Doppelt.class);
     ruhe();
 
@@ -439,6 +449,54 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void bestaetigungOhneEigenenVorgangErgibtZ33() {
+    eingang(text(55002));
+
+    assertThat(einzige(antworten()).aperaks().getFirst().anwendungsfehler())
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z33");
+          assertThat(fehler.vorgangsnummer()).contains("V55002");
+        });
+  }
+
+  @Test
+  void bestaetigungZurEigenenAnmeldungOrdnetDieMarktlokationZu() {
+    var vorgang =
+        Mandantenkontext.mit(
+            WIR.id(),
+            () ->
+                lieferbeginn.anlegen(
+                    new Anmeldung(
+                        "51238696781",
+                        PARTNER.id(),
+                        LocalDate.of(2026, 11, 1),
+                        "K1",
+                        "Beispiel, Erika",
+                        Optional.empty(),
+                        "11YMUSTER-BK-0001")));
+    var nummer =
+        jdbc.sql("select vorgangsnummer from prozesse.vorgang where id = :id")
+            .param("id", vorgang)
+            .query(String.class)
+            .single();
+
+    eingang(text(55002).replace("RFF+TN:A55001", "RFF+TN:" + nummer));
+
+    assertThat(antworten())
+        .filteredOn(datei -> datei.nachrichten().getFirst() instanceof Aperak)
+        .singleElement()
+        .satisfies(
+            datei -> assertThat(datei.aperaks().getFirst().dokumentenname()).isEqualTo("312"));
+    assertThat(
+            jdbc.sql("select status from prozesse.vorgang where id = :id")
+                .param("id", vorgang)
+                .query(String.class)
+                .single())
+        .isEqualTo("ZUGEORDNET");
+  }
+
+  @Test
   void lieferantenPidOhneSchabloneErgibtKeineAntwort() {
     var ohneSchablone =
         wahl.gueltig(JETZT).orElseThrow().pruefidentifikatoren().angaben().stream()
@@ -532,7 +590,7 @@ class EingangBisAntwortIT {
   }
 
   private void roh(byte[] inhalt) {
-    assertThat(annehmen.annehmen("demo", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
+    assertThat(annehmen.annehmen(WIR.id(), inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
     ruhe();
   }
 
