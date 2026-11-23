@@ -20,6 +20,15 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>de.dmnsoftware.mako</groupId>
+      <artifactId>mako-edifact</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
@@ -49,6 +58,17 @@
       <scope>runtime</scope>
     </dependency>
 
+    <dependency>
+      <groupId>de.dmnsoftware.mako</groupId>
+      <artifactId>mako-testdaten</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>net.jqwik</groupId>
+      <artifactId>jqwik</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -87,6 +107,15 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>${project.basedir}/src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../regeln</directory>
+        <targetPath>regeln</targetPath>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>
@@ -94,4 +123,47 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>pit</id>
+      <dependencies>
+        <dependency>
+          <groupId>org.junit.platform</groupId>
+          <artifactId>junit-platform-launcher</artifactId>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <executions>
+              <execution>
+                <id>pruefung</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.pruefung.*</param>
+                  </targetClasses>
+                  <excludedClasses>
+                    <param>de.dmnsoftware.mako.pruefung.internal.adapter.persistenz.*</param>
+                    <param>de.dmnsoftware.mako.pruefung.*Config</param>
+                  </excludedClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.pruefung.*Test</param>
+                  </targetTests>
+                  <reportsDirectory>${project.build.directory}/pit-reports/pruefung</reportsDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

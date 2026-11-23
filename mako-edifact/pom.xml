@@ -110,4 +110,46 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>pit</id>
+      <dependencies>
+        <dependency>
+          <groupId>org.junit.platform</groupId>
+          <artifactId>junit-platform-launcher</artifactId>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <executions>
+              <execution>
+                <id>edifact</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <targetClasses>
+                    <param>de.dmnsoftware.edifact.*</param>
+                  </targetClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.edifact.*Test</param>
+                  </targetTests>
+                  <excludedTestClasses>
+                    <param>de.dmnsoftware.edifact.interchange.SpeicherTest</param>
+                    <param>de.dmnsoftware.edifact.ArchitekturTest</param>
+                  </excludedTestClasses>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

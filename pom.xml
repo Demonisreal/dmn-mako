@@ -45,6 +45,9 @@
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
     <google-java-format.version>2.0.0</google-java-format.version>
+    <pitest-maven.version>1.30.2</pitest-maven.version>
+    <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+    <pit.schwelle>80</pit.schwelle>
   </properties>
 
   <dependencyManagement>
@@ -121,6 +124,34 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-site-plugin</artifactId>
           <version>${maven-site-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.pitest</groupId>
+          <artifactId>pitest-maven</artifactId>
+          <version>${pitest-maven.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>org.pitest</groupId>
+              <artifactId>pitest-junit5-plugin</artifactId>
+              <version>${pitest-junit5-plugin.version}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <threads>3</threads>
+            <mutationThreshold>${pit.schwelle}</mutationThreshold>
+            <outputFormats>
+              <format>HTML</format>
+              <format>XML</format>
+            </outputFormats>
+            <timestampedReports>false</timestampedReports>
+            <parseSurefireArgLine>false</parseSurefireArgLine>
+            <jvmArgs>
+              <jvmArg>-Xmx512m</jvmArg>
+              <jvmArg>-Djqwik.database=</jvmArg>
+              <jvmArg>-Djqwik.tries.default=50</jvmArg>
+              <jvmArg>-Dmako.jqwik.seed=20261001</jvmArg>
+            </jvmArgs>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.springframework.boot</groupId>
