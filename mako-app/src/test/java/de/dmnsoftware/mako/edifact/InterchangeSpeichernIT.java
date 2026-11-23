@@ -28,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=" + InterchangeSpeichernIT.LIEFERANT_ID,
       "mako.mandanten[0].marktpartner-ids[0]=" + InterchangeSpeichernIT.LIEFERANT_ID
     })
 class InterchangeSpeichernIT {
@@ -72,7 +72,7 @@ class InterchangeSpeichernIT {
         .when(interchanges)
         .nachrichtAnlegen(any(), any(), any(), any());
 
-    var eingangId = ((Annahme.Angenommen) annehmen.annehmen("demo", datei, "test")).eingang();
+    var eingangId = ((Annahme.Angenommen) annehmen.annehmen(LIEFERANT_ID, datei, "test")).eingang();
 
     await()
         .atMost(Duration.ofSeconds(10))

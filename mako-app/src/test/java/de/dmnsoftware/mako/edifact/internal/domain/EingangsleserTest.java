@@ -9,6 +9,7 @@ import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
+import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.syntax.Datenelement;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
@@ -26,6 +27,7 @@ import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
 import de.dmnsoftware.mako.edifact.api.Unb;
 import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -143,11 +145,36 @@ class EingangsleserTest {
             gelesen.kopfdaten(), gelesen.kopf().referenz(), ausschnitt.rohdaten());
 
     var original = rohlinge(bytes)[1];
+    assertThat(rohling.trennzeichen()).isEqualTo(trennzeichen);
     assertThat(rohling.kopf()).isEqualTo(original.kopf());
     assertThat(rohling.unb()).isEqualTo(original.unb());
     assertThat(rohling.segmente().stream().map(GelesenesSegment::segment))
         .containsExactlyElementsOf(
             original.segmente().stream().map(GelesenesSegment::segment).toList());
+  }
+
+  @Test
+  void lastgangMitDezimalkommaKommtAusDenGespeichertenTeilenRichtigZurueck() {
+    var komma = Trennzeichen.ausUna(":+,? '");
+    var lastgang =
+        new Testnachrichten(JETZT)
+            .lastgang(
+                netzbetreiber,
+                lieferant,
+                kennungen.malo(),
+                JETZT,
+                List.of(new BigDecimal("1.250"), new BigDecimal("0.875")));
+    var bytes = interchange.mitTrennzeichen(komma).bytes(netzbetreiber, lieferant, lastgang);
+    assertThat(new String(bytes, ISO_8859_1)).startsWith("UNA:+,? '").contains("QTY+220:1,250");
+    var gelesen = gelesen(bytes);
+    var ausschnitt = gelesen.nachrichten().getFirst();
+
+    var rohling =
+        Eingangsleser.rohling(
+            gelesen.kopfdaten(), gelesen.kopf().referenz(), ausschnitt.rohdaten());
+
+    assertThat(rohling.trennzeichen()).isEqualTo(komma);
+    assertThat(new Nachrichtenleser().lesen(rohling)).isEqualTo(lastgang);
   }
 
   @Test

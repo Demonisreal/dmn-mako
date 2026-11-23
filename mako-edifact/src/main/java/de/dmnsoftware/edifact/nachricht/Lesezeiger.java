@@ -43,9 +43,9 @@ final class Lesezeiger {
   private MarktpartnerId absender;
   private MarktpartnerId empfaenger;
 
-  Lesezeiger(Nachrichtenrohling rohling, Trennzeichen trennzeichen) {
+  Lesezeiger(Nachrichtenrohling rohling) {
     this.rohling = rohling;
-    this.trennzeichen = trennzeichen;
+    this.trennzeichen = rohling.trennzeichen();
     this.segmente = rohling.segmente();
   }
 

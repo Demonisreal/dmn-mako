@@ -19,6 +19,20 @@ class UrsacheTest {
   }
 
   @ParameterizedTest
+  @EnumSource(de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.class)
+  void jederKlaerungsgrundDerProzesseIstEineUrsache(
+      de.dmnsoftware.mako.prozesse.api.Klaerungsgrund grund) {
+    assertThat(Arrays.stream(Ursache.values()).map(Enum::name)).contains(grund.name());
+  }
+
+  @ParameterizedTest
+  @EnumSource(de.dmnsoftware.mako.prozesse.api.Prioritaet.class)
+  void jedePrioritaetDerProzesseGibtEsAuchHier(
+      de.dmnsoftware.mako.prozesse.api.Prioritaet prioritaet) {
+    assertThat(Prioritaet.valueOf(prioritaet.name())).isNotNull();
+  }
+
+  @ParameterizedTest
   @ValueSource(
       strings = {
         "Z10", "Z14", "Z15", "Z16", "Z17", "Z18", "Z24", "Z25", "Z26", "Z33", "Z42", "Z43", "Z44"

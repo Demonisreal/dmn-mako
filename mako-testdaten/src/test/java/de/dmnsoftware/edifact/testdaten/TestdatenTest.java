@@ -169,7 +169,7 @@ class TestdatenTest {
 
   private static List<Nachricht> lies(byte[] bytes) {
     var leser = new InterchangeLeser(new ByteArrayInputStream(bytes));
-    var nachrichtenleser = new Nachrichtenleser(leser.trennzeichen());
+    var nachrichtenleser = new Nachrichtenleser();
     List<Nachricht> gelesen = new ArrayList<>();
     new Nachrichtensammler(leser)
         .forEachRemaining(rohling -> gelesen.add(nachrichtenleser.lesen(rohling)));

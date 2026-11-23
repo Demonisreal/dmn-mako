@@ -47,16 +47,16 @@ class DateisystemAustauschIT {
 
   @DynamicPropertySource
   static void austausch(DynamicPropertyRegistry eigenschaften) {
-    eigenschaften.add("mako.mandanten[0].id", () -> "demo");
+    eigenschaften.add("mako.mandanten[0].id", WIR::id);
     eigenschaften.add("mako.mandanten[0].marktpartner-ids[0]", WIR::id);
     eigenschaften.add("mako.eingang.hoechstgroesse", () -> "64KB");
     eigenschaften.add("mako.transport.verzeichnis", AUSTAUSCH::toString);
     eigenschaften.add("mako.transport.takt", () -> "1h");
     eigenschaften.add("mako.transport.kanaele[0].name", () -> "netzbetreiber");
-    eigenschaften.add("mako.transport.kanaele[0].mandant", () -> "demo");
+    eigenschaften.add("mako.transport.kanaele[0].mandant", WIR::id);
     eigenschaften.add("mako.transport.kanaele[0].absender[0]", NETZBETREIBER::id);
     eigenschaften.add("mako.transport.kanaele[1].name", () -> "fremd");
-    eigenschaften.add("mako.transport.kanaele[1].mandant", () -> "demo");
+    eigenschaften.add("mako.transport.kanaele[1].mandant", WIR::id);
     eigenschaften.add("mako.transport.kanaele[1].absender[0]", () -> "9900000000045");
   }
 

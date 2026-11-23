@@ -217,7 +217,7 @@ class RobustheitTest {
 
   private static void verarbeite(byte[] bytes) {
     var leser = new InterchangeLeser(new ByteArrayInputStream(bytes));
-    var nachrichtenleser = new Nachrichtenleser(leser.trennzeichen());
+    var nachrichtenleser = new Nachrichtenleser();
     new Nachrichtensammler(leser).forEachRemaining(nachrichtenleser::lesen);
   }
 

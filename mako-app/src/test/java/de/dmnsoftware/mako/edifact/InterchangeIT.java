@@ -14,7 +14,6 @@ import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Eingangsnachrichten;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
@@ -291,9 +290,7 @@ class InterchangeIT {
                       .formatted(LIEFERANT_ID, netzbetreiber.id(), ausgang.get("referenz")));
           try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
             assertThat(leser.kopf().referenz()).isEqualTo(ausgang.get("referenz"));
-            assertThat(
-                    new Nachrichtenleser(Trennzeichen.STANDARD)
-                        .lesen(new Nachrichtensammler(leser).next()))
+            assertThat(new Nachrichtenleser().lesen(new Nachrichtensammler(leser).next()))
                 .isEqualTo(auftrag.contrl());
           }
         });

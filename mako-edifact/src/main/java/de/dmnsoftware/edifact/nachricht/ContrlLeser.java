@@ -2,21 +2,14 @@ package de.dmnsoftware.edifact.nachricht;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.OptionalInt;
 
 final class ContrlLeser {
 
-  private final Trennzeichen trennzeichen;
-
-  ContrlLeser(Trennzeichen trennzeichen) {
-    this.trennzeichen = trennzeichen;
-  }
-
   Contrl lesen(Nachrichtenrohling rohling) {
-    var zeiger = new Lesezeiger(rohling, trennzeichen);
+    var zeiger = new Lesezeiger(rohling);
     zeiger.erwarte("UCI");
     var antwort =
         new Contrl.Uebertragungsdateiantwort(

@@ -6,7 +6,6 @@ import de.dmnsoftware.edifact.kennung.MeloId;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.edifact.kennung.Vergabestelle;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,14 +14,8 @@ import java.util.Optional;
 
 final class UtilmdLeser {
 
-  private final Trennzeichen trennzeichen;
-
-  UtilmdLeser(Trennzeichen trennzeichen) {
-    this.trennzeichen = trennzeichen;
-  }
-
   Utilmd lesen(Nachrichtenrohling rohling) {
-    var zeiger = new Lesezeiger(rohling, trennzeichen);
+    var zeiger = new Lesezeiger(rohling);
     var beleg = zeiger.belegkopf(false);
     for (; !zeiger.amEnde() && !zeiger.steht("IDE"); zeiger.weiter()) {
       zeiger.merkePartner();

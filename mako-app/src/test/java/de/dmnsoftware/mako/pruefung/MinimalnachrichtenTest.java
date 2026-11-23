@@ -33,7 +33,7 @@ class MinimalnachrichtenTest {
 
       assertThat(leser.kopf().empfaenger().id()).isEqualTo("9900000000011");
       assertThat(rohlinge).singleElement();
-      var nachricht = new Nachrichtenleser(leser.trennzeichen()).lesen(rohlinge.getFirst());
+      var nachricht = new Nachrichtenleser().lesen(rohlinge.getFirst());
       var erwartet = new Pruefidentifikator(pid);
       switch (nachricht) {
         case Utilmd utilmd ->

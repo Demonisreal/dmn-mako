@@ -3,7 +3,6 @@ package de.dmnsoftware.mako.prozesse.internal.application;
 import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.edifact.api.Nachrichten;
 import de.dmnsoftware.mako.prozesse.api.VorgangGestartet;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
@@ -75,7 +74,7 @@ public class NachrichtVerarbeiten {
 
   private void utilmd(NachrichtGeprueft geprueft) {
     var rohling = nachrichten.rohling(geprueft.mandant(), geprueft.nachricht());
-    var utilmd = (Utilmd) new Nachrichtenleser(Trennzeichen.STANDARD).lesen(rohling);
+    var utilmd = (Utilmd) new Nachrichtenleser().lesen(rohling);
     var jetzt = Instant.now(uhr);
     for (var vorfall : geprueft.verarbeitbar()) {
       var vorgang =
@@ -200,7 +199,7 @@ public class NachrichtVerarbeiten {
 
   private void aperak(NachrichtGeprueft geprueft) {
     var rohling = nachrichten.rohling(geprueft.mandant(), geprueft.nachricht());
-    var aperak = (Aperak) new Nachrichtenleser(Trennzeichen.STANDARD).lesen(rohling);
+    var aperak = (Aperak) new Nachrichtenleser().lesen(rohling);
     var jetzt = Instant.now(uhr);
     if (aperak.dokumentenname().equals("312")) {
       bezug(aperak.bezugVorgang(), aperak.bezugDokument())
