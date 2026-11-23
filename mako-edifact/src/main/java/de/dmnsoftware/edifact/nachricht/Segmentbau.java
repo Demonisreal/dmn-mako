@@ -4,6 +4,7 @@ import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.syntax.Datenelement;
 import de.dmnsoftware.edifact.syntax.Segment;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -14,6 +15,7 @@ final class Segmentbau {
 
   private static final DateTimeFormatter DTM_303 =
       DateTimeFormatter.ofPattern("uuuuMMddHHmm").withZone(ZoneOffset.UTC);
+  private static final DateTimeFormatter DTM_102 = DateTimeFormatter.ofPattern("uuuuMMdd");
 
   private final List<Segment> segmente = new ArrayList<>();
 
@@ -28,6 +30,14 @@ final class Segmentbau {
       throw new IllegalArgumentException("Zeitpunkt passt nicht in DTM 303");
     }
     return segment("DTM", Datenelement.of(qualifier, text + "+00", "303"));
+  }
+
+  Segmentbau dtm(String qualifier, LocalDate datum) {
+    var text = DTM_102.format(datum);
+    if (text.length() != 8) {
+      throw new IllegalArgumentException("Datum passt nicht in DTM 102");
+    }
+    return segment("DTM", Datenelement.of(qualifier, text, "102"));
   }
 
   Segmentbau nad(String qualifier, MarktpartnerId partner) {

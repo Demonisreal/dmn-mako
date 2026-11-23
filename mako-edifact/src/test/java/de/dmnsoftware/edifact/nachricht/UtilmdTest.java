@@ -59,11 +59,17 @@ class UtilmdTest {
                         new Pruefidentifikator(55001),
                         Optional.of(Instant.parse("2026-12-31T23:00:00Z")),
                         Optional.empty(),
-                        Optional.of("E03"),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(new Utilmd.Transaktionsgrund("E03", Optional.empty())),
                         List.of(),
+                        Optional.empty(),
                         List.of(MALO),
                         List.of(MELO),
-                        Optional.empty()))));
+                        Optional.empty(),
+                        List.of(),
+                        List.of()))));
   }
 
   @Test
@@ -224,15 +230,21 @@ class UtilmdTest {
     assertThatIllegalArgumentException()
         .isThrownBy(() ->
             new Utilmd.Vorgang(
-                "V1",
+                "",
                 new Pruefidentifikator(55001),
                 Optional.empty(),
                 Optional.empty(),
-                Optional.of(""),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                List.of(),
+                Optional.empty(),
                 List.of(),
                 List.of(),
+                Optional.empty(),
                 List.of(),
-                Optional.empty()));
+                List.of()));
     assertThatIllegalArgumentException().isThrownBy(() -> new Utilmd.Antwortstatus("A01", ""));
   }
 
