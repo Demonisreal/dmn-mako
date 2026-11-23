@@ -20,7 +20,10 @@ import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.jqwik.api.Arbitraries;
@@ -216,22 +219,45 @@ public final class EdifactArbitraries {
 
   public static Arbitrary<Utilmd> utilmd() {
     var antwort = Combinators.combine(text(3), text(17)).as(Utilmd.Antwortstatus::new);
+    var grund = Combinators.combine(text(3), text(3).optional()).as(Utilmd.Transaktionsgrund::new);
+    var termine =
+        Combinators.combine(
+            zeitpunkt().optional(),
+            zeitpunkt().optional(),
+            datum().optional(),
+            zeitpunkt().optional(),
+            zeitpunkt().optional());
     var vorgang =
         Combinators.combine(
                 text(35),
                 pruefidentifikator(),
-                zeitpunkt().optional(),
-                zeitpunkt().optional(),
-                text(3).optional(),
+                grund.optional(),
                 antwort.list().ofMaxSize(3),
+                antwort.optional(),
                 malo().list().ofMaxSize(2),
-                melo().list().ofMaxSize(2))
-            .flatAs((nummer, pid, beginn, ende, grund, antworten, malos, melos) ->
-                text(35)
-                    .optional()
-                    .map(bezug ->
-                        new Utilmd.Vorgang(
-                            nummer, pid, beginn, ende, grund, antworten, malos, melos, bezug)));
+                melo().list().ofMaxSize(2),
+                text(35).optional())
+            .flatAs((nummer, pid, transaktionsgrund, antworten, dritter, malos, melos, bezug) ->
+                Combinators.combine(
+                        sequenz().list().ofMaxSize(3), beteiligter().list().ofMaxSize(3))
+                    .flatAs((sequenzen, beteiligte) ->
+                        termine.as((beginn, ende, uebertragungstag, inBearbeitung, naechste) ->
+                            new Utilmd.Vorgang(
+                                nummer,
+                                pid,
+                                beginn,
+                                ende,
+                                uebertragungstag,
+                                inBearbeitung,
+                                naechste,
+                                transaktionsgrund,
+                                antworten,
+                                dritter,
+                                malos,
+                                melos,
+                                bezug,
+                                sequenzen,
+                                beteiligte))));
     return Combinators.combine(
             nachrichtenkopf(Arbitraries.just(Nachrichtenkennung.UTILMD)),
             text(3),
@@ -241,6 +267,66 @@ public final class EdifactArbitraries {
             marktpartner(),
             vorgang.list().ofMaxSize(3))
         .as(Utilmd::new);
+  }
+
+  public static Arbitrary<LocalDate> datum() {
+    return Arbitraries.longs()
+        .between(LocalDate.of(2000, 1, 1).toEpochDay(), LocalDate.of(2099, 12, 31).toEpochDay())
+        .map(LocalDate::ofEpochDay);
+  }
+
+  static Arbitrary<Utilmd.Sequenz> sequenz() {
+    var wert =
+        Combinators.combine(text(3), text(13).optional(), text(35).optional())
+            .as(Utilmd.Merkmalswert::new);
+    Arbitrary<Utilmd.Merkmal> merkmal =
+        Combinators.combine(
+                text(3).optional(),
+                text(3).optional(),
+                text(3).optional(),
+                wert.list().ofMaxSize(2))
+            .as((klasse, merkmalscode, auspraegung, werte) ->
+                new Utilmd.Merkmal(
+                    klasse.or(() -> merkmalscode.isEmpty() ? Optional.of("Z66") : Optional.empty()),
+                    merkmalscode,
+                    auspraegung,
+                    werte));
+    return Combinators.combine(
+            text(3),
+            Arbitraries.integers().between(1, 99).map(zahl -> Integer.toString(zahl)).optional(),
+            Combinators.combine(text(35), text(3)).as(Utilmd.Produkt::new).optional(),
+            merkmal.list().ofMaxSize(3))
+        .as(Utilmd.Sequenz::new);
+  }
+
+  static Arbitrary<Utilmd.Beteiligter> beteiligter() {
+    var name =
+        Combinators.combine(
+                text(70), text(70).optional().list().ofMaxSize(4), Arbitraries.of("Z01", "Z02"))
+            .as((erster, weitere, struktur) -> {
+              var teile = new ArrayList<String>();
+              teile.add(erster);
+              weitere.forEach(teil -> teile.add(teil.orElse("")));
+              return new Utilmd.Name(teile, struktur);
+            });
+    var anschrift =
+        Combinators.combine(
+                text(35),
+                text(35).optional().list().ofMaxSize(3),
+                text(35),
+                text(17).optional(),
+                Arbitraries.of("DE", "AT", "NL"))
+            .as((erste, weitere, ort, postleitzahl, land) -> {
+              var strasse = new ArrayList<String>();
+              strasse.add(erste);
+              weitere.forEach(teil -> strasse.add(teil.orElse("")));
+              return new Utilmd.Anschrift(strasse, ort, postleitzahl, land);
+            });
+    return Arbitraries.oneOf(
+        Combinators.combine(Arbitraries.of("VY", "Z09"), marktpartner())
+            .as(Utilmd.Beteiligter.Marktpartner::new),
+        Combinators.combine(Arbitraries.of("Z09", "Z04"), name, anschrift.optional())
+            .as(Utilmd.Beteiligter.Kunde::new));
   }
 
   public static Arbitrary<Mscons> mscons() {

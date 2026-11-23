@@ -24,6 +24,13 @@ public final class Testnachrichten {
   public static final String OBIS_LASTGANG = "1-1:1.29.0";
   public static final String OBIS_ZAEHLERSTAND = "1-1:1.8.0";
 
+  public static final String PRODUKT_BILANZKREIS = "9991000002082";
+  public static final String BILANZKREIS = "11YMUSTER-BK-0001";
+  public static final Utilmd.Name KUNDE = new Utilmd.Name(List.of("Beispiel", "Erika"), "Z01");
+  public static final Utilmd.Anschrift ANSCHRIFT =
+      new Utilmd.Anschrift(
+          List.of("Musterweg", "", "12"), "Musterstadt", Optional.of("01234"), "DE");
+
   private static final Duration VIERTELSTUNDE = Duration.ofMinutes(15);
 
   private final Instant jetzt;
@@ -44,11 +51,52 @@ public final class Testnachrichten {
             new Pruefidentifikator(55001),
             Optional.of(lieferbeginn),
             Optional.empty(),
-            Optional.of("E03"),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.of(new Utilmd.Transaktionsgrund("E03", Optional.of("ZW4"))),
             List.of(),
+            Optional.empty(),
             List.of(malo),
             List.of(),
-            Optional.empty()));
+            Optional.empty(),
+            List.of(
+                new Utilmd.Sequenz(
+                    "Z79",
+                    Optional.of("1"),
+                    Optional.of(new Utilmd.Produkt(PRODUKT_BILANZKREIS, "Z11")),
+                    List.of(
+                        new Utilmd.Merkmal(
+                            Optional.of("Z66"),
+                            Optional.empty(),
+                            Optional.empty(),
+                            List.of(
+                                new Utilmd.Merkmalswert(
+                                    "ZV4", Optional.empty(), Optional.of(BILANZKREIS)))))),
+                new Utilmd.Sequenz(
+                    "ZH0",
+                    Optional.of("1"),
+                    Optional.empty(),
+                    List.of(
+                        new Utilmd.Merkmal(
+                            Optional.of("Z65"), Optional.empty(), Optional.of("Z01"), List.of()))),
+                new Utilmd.Sequenz(
+                    "Z01",
+                    Optional.empty(),
+                    Optional.empty(),
+                    List.of(
+                        new Utilmd.Merkmal(
+                            Optional.empty(), Optional.of("Z15"), Optional.empty(), List.of()))),
+                new Utilmd.Sequenz(
+                    "Z75",
+                    Optional.empty(),
+                    Optional.empty(),
+                    List.of(
+                        new Utilmd.Merkmal(
+                            Optional.of("Z61"), Optional.of("ZG0"), Optional.empty(), List.of())))),
+            List.of(
+                new Utilmd.Beteiligter.Kunde("Z09", KUNDE, Optional.empty()),
+                new Utilmd.Beteiligter.Kunde("Z04", KUNDE, Optional.of(ANSCHRIFT)))));
   }
 
   public Utilmd abmeldung(
@@ -66,11 +114,17 @@ public final class Testnachrichten {
             new Pruefidentifikator(55004),
             Optional.empty(),
             Optional.of(lieferende),
-            Optional.of(transaktionsgrund),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.of(new Utilmd.Transaktionsgrund(transaktionsgrund, Optional.empty())),
             List.of(),
+            Optional.empty(),
             List.of(malo),
             List.of(),
-            Optional.empty()));
+            Optional.empty(),
+            List.of(),
+            List.of()));
   }
 
   public Utilmd antwort(
@@ -84,10 +138,16 @@ public final class Testnachrichten {
                     vorgang.beginn(),
                     vorgang.ende(),
                     Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
                     List.of(status),
+                    Optional.empty(),
                     vorgang.marktlokationen(),
                     vorgang.messlokationen(),
-                    Optional.of(vorgang.vorgangsnummer())))
+                    Optional.of(vorgang.vorgangsnummer()),
+                    List.of(),
+                    List.of()))
             .toList();
     return new Utilmd(
         kopf(Nachrichtenkennung.UTILMD),
