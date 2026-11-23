@@ -17,7 +17,22 @@ Beteiligte: Sachbearbeitung und Teamleitung (Cockpit), Vertrieb (API), Betrieb (
 
 ## 2 Randbedingungen
 
-Offen. Kommt mit dem EDIFACT-Parser (Formatversionen, BDEW-Dokumente als Quelle).
+**Formate.** Die Bundesnetzagentur legt fest, welche Formatversion ab wann gilt, der BDEW pflegt die Dokumente unter dem Namen EDI@Energy. dmn-mako setzt den Stand um, der seit 01.10.2026 gilt ([Mitteilung Nr. 56](https://www.bundesnetzagentur.de/DE/Beschlusskammern/BK06/BK6_83_Zug_Mess/835_mitteilungen_datenformate/Mitteilung_56/Mitteilung_Nr_56.html)):
+
+| Nachricht | Kennung im UNH | Dokumente |
+| --- | --- | --- |
+| UTILMD Strom | `UTILMD:D:11A:UN:S2.2` | MIG S2.2, AHB 2.2 |
+| MSCONS | `MSCONS:D:04B:UN:2.5` | MIG 2.5, AHB 3.2 |
+| APERAK | `APERAK:D:07B:UN:2.2` | MIG 2.2, AHB 1.1 |
+| CONTRL | `CONTRL:D:3:UN:2.0b` | MIG 2.0b, AHB 1.0 |
+
+Übergreifend gelten die Allgemeinen Festlegungen 6.1d. Zum 01.04.2027 ändern sich die EDIFACT-Formate nicht ([Mitteilung Nr. 58](https://www.bundesnetzagentur.de/DE/Beschlusskammern/BK06/BK6_83_Zug_Mess/835_mitteilungen_datenformate/Mitteilung_58/Mitteilung_Nr_58.html)). Formatwechsel kommen sonst in der Regel zum 1. April oder 1. Oktober, deshalb hängen Parser-Sichten und Prüfregeln immer an einer Formatversion.
+
+**Prozesse.** Seit der Festlegung BK6-22-024 muss ein Lieferantenwechsel werktags innerhalb von 24 Stunden abgewickelt sein. Für die Datenformate gilt das seit 06.06.2025 ([Mitteilung Nr. 47](https://www.bundesnetzagentur.de/DE/Beschlusskammern/BK06/BK6_83_Zug_Mess/835_mitteilungen_datenformate/Mitteilung_47/Mitteilung_Nr_47.html)).
+
+**Übertragung.** Im Markt werden Nachrichten per AS4 übertragen. In dmn-mako liegt der Transport hinter einer Schnittstelle. Vorgesehen sind Adapter für Dateisystem und SFTP, ein AS4-Adapter gehört nicht zum Umfang.
+
+**Testdaten.** Alle Kennungen und Nachrichten in Tests sind erzeugt, mit gültiger Prüfziffer. Aus den BDEW-Dokumenten stammt nur die Beispiel-ID der Anwendungshilfe Identifikatoren, um das Prüfziffernverfahren gegen die Quelle zu testen.
 
 ## 3 Kontextabgrenzung
 
@@ -43,7 +58,8 @@ Offen. Kurzfassung bis dahin: modularer Monolith mit Spring Modulith ([ADR 0002]
 | Baustein | Art | Aufgabe |
 | --- | --- | --- |
 | `mako-kalender` | Java-Bibliothek ohne Framework (`de.dmnsoftware.kalender`) | Werktage der Marktkommunikation aus Daten je Jahr, siehe [ADR 0013](../adr/0013-werktagskalender-als-daten.md) |
-| `mako-edifact` | Java-Bibliothek ohne Framework | EDIFACT lesen und schreiben, typisierte Modelle |
+| `mako-edifact` | Java-Bibliothek ohne Framework (`de.dmnsoftware.edifact`) | EDIFACT lesen und schreiben, typisierte Sichten, Kennungen mit Prüfziffer, siehe [ADR 0003](../adr/0003-eigener-edifact-parser.md) |
+| `mako-testdaten` | Java-Bibliothek, nur in Tests | gültige Nachrichten für Tests der anderen Bausteine |
 | `mako-app` | Spring-Boot-Anwendung | die sechs fachlichen Module |
 | `mako-simulator` | Spring-Boot-Anwendung | simulierter Netzbetreiber und Messstellenbetreiber |
 | `mako-cockpit` | Angular-Anwendung (geplant) | Klärfall-Cockpit |
