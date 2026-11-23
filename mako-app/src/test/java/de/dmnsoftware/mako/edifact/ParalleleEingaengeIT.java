@@ -26,7 +26,7 @@ import org.springframework.test.context.TestPropertySource;
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=" + ParalleleEingaengeIT.LIEFERANT_ID,
       "mako.mandanten[0].marktpartner-ids[0]=" + ParalleleEingaengeIT.LIEFERANT_ID,
       "mako.edifact.parallele-lesungen=4",
       "spring.datasource.hikari.maximum-pool-size=4"
@@ -51,7 +51,8 @@ class ParalleleEingaengeIT {
   @Test
   void dreissigDateienNacheinanderWerdenAlleBeantwortet() {
     for (var datei : dateien(9000)) {
-      assertThat(annehmen.annehmen("demo", datei, "test")).isInstanceOf(Annahme.Angenommen.class);
+      assertThat(annehmen.annehmen(LIEFERANT_ID, datei, "test"))
+          .isInstanceOf(Annahme.Angenommen.class);
     }
 
     alleBeantwortet();
@@ -61,7 +62,7 @@ class ParalleleEingaengeIT {
   void dreissigDateienGleichzeitigWerdenAlleBeantwortet() throws Exception {
     List<Callable<Annahme>> eingaenge =
         dateien(9100).stream()
-            .map(datei -> (Callable<Annahme>) () -> annehmen.annehmen("demo", datei, "test"))
+            .map(datei -> (Callable<Annahme>) () -> annehmen.annehmen(LIEFERANT_ID, datei, "test"))
             .toList();
 
     try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {

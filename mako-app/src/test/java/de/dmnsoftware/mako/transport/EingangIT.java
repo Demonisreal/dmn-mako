@@ -37,10 +37,10 @@ import org.springframework.test.context.TestPropertySource;
 @ContextConfiguration(initializers = TestUmgebung.class)
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
-      "mako.mandanten[0].marktpartner-ids[0]=9900000000003",
-      "mako.mandanten[1].id=zweiter",
-      "mako.mandanten[1].marktpartner-ids[0]=9900000000011",
+      "mako.mandanten[0].id=9900000000011",
+      "mako.mandanten[0].marktpartner-ids[0]=9900000000011",
+      "mako.mandanten[1].id=9900000000003",
+      "mako.mandanten[1].marktpartner-ids[0]=9900000000003",
       "mako.eingang.hoechstgroesse=4KB"
     })
 class EingangIT {
@@ -70,16 +70,17 @@ class EingangIT {
     var inhalt = datei();
 
     scenario
-        .stimulate(() -> ((Annahme.Angenommen) annehmen.annehmen("demo", inhalt, "test")).eingang())
+        .stimulate(() ->
+            ((Annahme.Angenommen) annehmen.annehmen("9900000000011", inhalt, "test")).eingang())
         .andWaitForEventOfType(DateiEmpfangen.class)
         .toArriveAndVerify((ereignis, eingang) -> {
           assertThat(ereignis.eingang()).isEqualTo(eingang);
-          assertThat(ereignis.mandant()).isEqualTo("demo");
+          assertThat(ereignis.mandant()).isEqualTo("9900000000011");
           assertThat(ereignis.empfangenUm()).isEqualTo(JETZT);
           assertThat(ereignis.groesse()).isEqualTo(inhalt.length);
           assertThat(ereignis.sha256()).hasSize(64).isLowerCase();
-          assertThat(gelesen("demo", eingang)).isEqualTo(inhalt);
-          assertThatThrownBy(() -> gelesen("zweiter", eingang))
+          assertThat(gelesen("9900000000011", eingang)).isEqualTo(inhalt);
+          assertThatThrownBy(() -> gelesen("9900000000003", eingang))
               .isInstanceOf(EmptyResultDataAccessException.class);
           assertThat(
                   jdbc.sql("select status from transport.eingang where id = :id")
@@ -94,8 +95,8 @@ class EingangIT {
   void gleicheDateiZweimalErgibtNurEinenEingang() {
     var inhalt = datei();
 
-    var erster = annehmen.annehmen("demo", inhalt, "test");
-    var zweiter = annehmen.annehmen("demo", inhalt, "nochmal");
+    var erster = annehmen.annehmen("9900000000011", inhalt, "test");
+    var zweiter = annehmen.annehmen("9900000000011", inhalt, "nochmal");
 
     assertThat(erster).isInstanceOf(Annahme.Angenommen.class);
     assertThat(zweiter).isEqualTo(new Annahme.Doppelt());
@@ -106,8 +107,10 @@ class EingangIT {
   void gleicheDateiFuerEinenAnderenMandantenIstEinEigenerEingang() {
     var inhalt = datei();
 
-    assertThat(annehmen.annehmen("demo", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
-    assertThat(annehmen.annehmen("zweiter", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
+    assertThat(annehmen.annehmen("9900000000011", inhalt, "test"))
+        .isInstanceOf(Annahme.Angenommen.class);
+    assertThat(annehmen.annehmen("9900000000003", inhalt, "test"))
+        .isInstanceOf(Annahme.Angenommen.class);
     assertThat(anzahlEingaenge(inhalt)).isEqualTo(2);
   }
 
@@ -125,7 +128,7 @@ class EingangIT {
     var inhalt = new byte[HOECHSTGROESSE + 1];
 
     scenario
-        .stimulate(() -> annehmen.annehmen("demo", inhalt, "test"))
+        .stimulate(() -> annehmen.annehmen("9900000000011", inhalt, "test"))
         .andWaitForEventOfType(DateiEmpfangen.class)
         .notToArriveAndVerify(annahme -> {
           assertThat(annahme).isEqualTo(new Annahme.ZuGross(HOECHSTGROESSE + 1, HOECHSTGROESSE));
@@ -135,7 +138,7 @@ class EingangIT {
 
   @Test
   void dateiGenauAnDerGrenzeWirdAngenommen() {
-    assertThat(annehmen.annehmen("demo", datei(HOECHSTGROESSE), "test"))
+    assertThat(annehmen.annehmen("9900000000011", datei(HOECHSTGROESSE), "test"))
         .isInstanceOf(Annahme.Angenommen.class);
   }
 
@@ -145,7 +148,9 @@ class EingangIT {
     var inhalt = datei();
 
     scenario
-        .publish(new DateiZumVersand(auftrag, "demo", "b", "CONTRL__a_b_20261123_1.txt", inhalt))
+        .publish(
+            new DateiZumVersand(
+                auftrag, "9900000000011", "b", "CONTRL__a_b_20261123_1.txt", inhalt))
         .andWaitForStateChange(() -> ausgang(auftrag, "dateiname"), name -> name != null)
         .andVerify(name -> {
           assertThat(name).isEqualTo("CONTRL__a_b_20261123_1.txt");
@@ -155,7 +160,7 @@ class EingangIT {
 
   @Test
   void auftragWirdNurEinmalAbgelegt() {
-    var datei = new DateiZumVersand(UUID.randomUUID(), "demo", "b", "x.txt", datei());
+    var datei = new DateiZumVersand(UUID.randomUUID(), "9900000000011", "b", "x.txt", datei());
 
     assertThat(ausgaenge.anlegen(datei, JETZT)).isTrue();
     assertThat(ausgaenge.anlegen(datei, JETZT)).isFalse();
