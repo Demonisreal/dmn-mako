@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: mako-simulator
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+logging:
+  structured:
+    format:
+      console: ecs
