@@ -12,6 +12,7 @@
   <name>dmn-mako</name>
 
   <modules>
+    <module>mako-kalender</module>
     <module>mako-edifact</module>
     <module>mako-app</module>
     <module>mako-simulator</module>
@@ -26,6 +27,8 @@
 
     <spring-boot.version>4.2.0</spring-boot.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
+    <jqwik.version>1.10.2</jqwik.version>
+    <archunit.version>1.5.1</archunit.version>
 
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
@@ -58,6 +61,16 @@
         <version>${spring-modulith.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>net.jqwik</groupId>
+        <artifactId>jqwik</artifactId>
+        <version>${jqwik.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit</artifactId>
+        <version>${archunit.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

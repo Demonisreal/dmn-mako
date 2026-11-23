@@ -7,6 +7,7 @@ RUN apt-get update \
 COPY mvnw ./
 COPY .mvn .mvn
 COPY pom.xml ./
+COPY mako-kalender/pom.xml mako-kalender/
 COPY mako-edifact/pom.xml mako-edifact/
 COPY mako-app/pom.xml mako-app/
 COPY mako-simulator/pom.xml mako-simulator/

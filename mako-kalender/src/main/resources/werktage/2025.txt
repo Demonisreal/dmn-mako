@@ -1,0 +1,23 @@
+2025-01-01;Neujahr
+2025-01-06;Heilige Drei Könige
+2025-03-08;Internationaler Frauentag
+2025-04-18;Karfreitag
+2025-04-20;Ostersonntag
+2025-04-21;Ostermontag
+2025-05-01;Tag der Arbeit
+2025-05-08;Tag der Befreiung
+2025-05-29;Christi Himmelfahrt
+2025-06-06;Sonderfeiertag LFW24
+2025-06-08;Pfingstsonntag
+2025-06-09;Pfingstmontag
+2025-06-19;Fronleichnam
+2025-08-15;Mariä Himmelfahrt
+2025-09-20;Weltkindertag
+2025-10-03;Tag der Deutschen Einheit
+2025-10-31;Reformationstag
+2025-11-01;Allerheiligen
+2025-11-19;Buß- und Bettag
+2025-12-24;Heiligabend
+2025-12-25;1. Weihnachtstag
+2025-12-26;2. Weihnachtstag
+2025-12-31;Silvester
