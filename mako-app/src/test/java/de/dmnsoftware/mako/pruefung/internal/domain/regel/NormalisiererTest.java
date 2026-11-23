@@ -88,6 +88,32 @@ class NormalisiererTest {
   }
 
   @Test
+  void bedingteAnforderungenUnterOderLassenDieGemeinsamenStehen() {
+    var abstand =
+        new Anforderung.Auswahl(
+            Verknuepfung.MINDESTENS_EINER,
+            List.of(new Zweig(b(130), List.of(a(130))), new Zweig(b(133), List.of(a(133)))));
+
+    assertThat(form(Ausdruecke.ZEITPUNKT_MSCONS))
+        .isEqualTo(
+            new Normalform(
+                Verknuepfung.GENAU_EINER,
+                List.of(
+                    new Zweig(b(490), List.of(a(931), a(932), a(495), abstand)),
+                    new Zweig(b(491), List.of(a(931), a(933), a(495), abstand)))));
+  }
+
+  @Test
+  void bedingteAnforderungAlleinIstKeinWaechterDerZeile() {
+    assertThat(form("[130]"))
+        .isEqualTo(
+            einzig(
+                Bedingungsausdruck.IMMER,
+                new Anforderung.Auswahl(
+                    Verknuepfung.EINZIG, List.of(new Zweig(b(130), List.of(a(130)))))));
+  }
+
+  @Test
   void formatVorVoraussetzungIstImplikation() {
     assertThat(form("[931] [490]")).isEqualTo(einzig(b(490), a(931)));
   }

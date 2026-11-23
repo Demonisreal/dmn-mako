@@ -48,6 +48,13 @@ public final class Normalisierer {
             case VORAUSSETZUNG -> einzig(id, List.of());
             case ANFORDERUNG ->
                 einzig(Bedingungsausdruck.IMMER, List.of(new Anforderung.Bedingung(id)));
+            case BEDINGTE_ANFORDERUNG ->
+                einzig(
+                    Bedingungsausdruck.IMMER,
+                    List.of(
+                        new Anforderung.Auswahl(
+                            Verknuepfung.EINZIG,
+                            List.of(new Zweig(id, List.of(new Anforderung.Bedingung(id)))))));
             case HINWEIS -> throw new IllegalStateException("Hinweis " + id.alsText());
           };
       case Zeitbaustein baustein -> normalisiere(katalog.zeitbaustein(baustein));
@@ -101,6 +108,18 @@ public final class Normalisierer {
           art == Verknuepfung.GENAU_EINER ? new GenauEines(waechter) : new Oder(waechter),
           List.of());
     }
+    if (formen.stream().allMatch(Normalisierer::bedingteAuswahl)) {
+      return einzig(
+          Bedingungsausdruck.IMMER,
+          List.of(
+              new Anforderung.Auswahl(
+                  art,
+                  formen.stream()
+                      .flatMap(form ->
+                          ((Anforderung.Auswahl) form.einziger().anforderungen().getFirst())
+                              .zweige().stream())
+                      .toList())));
+    }
     if (formen.stream().allMatch(Normalisierer::ohneWaechter)) {
       if (art == Verknuepfung.MINDESTENS_EINER) {
         throw new Ausdrucksfehler("∨ zwischen Formatbedingungen ohne Voraussetzung");
@@ -121,6 +140,12 @@ public final class Normalisierer {
 
   private static boolean reinBoolesch(Normalform form) {
     return form.art() == Verknuepfung.EINZIG && form.einziger().anforderungen().isEmpty();
+  }
+
+  private static boolean bedingteAuswahl(Normalform form) {
+    return ohneWaechter(form)
+        && form.einziger().anforderungen().size() == 1
+        && form.einziger().anforderungen().getFirst() instanceof Anforderung.Auswahl;
   }
 
   private static boolean ohneWaechter(Normalform form) {

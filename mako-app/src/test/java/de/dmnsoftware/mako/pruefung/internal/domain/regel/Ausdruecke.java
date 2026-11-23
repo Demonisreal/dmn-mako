@@ -33,6 +33,8 @@ final class Ausdruecke {
         .forEach(nummer -> wirkungen.put(b(nummer), Wirkung.HINWEIS));
     IntStream.of(41, 495, 914, 931, 932, 933, 937, 950, 951, 960, 2061)
         .forEach(nummer -> wirkungen.put(b(nummer), Wirkung.ANFORDERUNG));
+    wirkungen.put(b(130), Wirkung.BEDINGTE_ANFORDERUNG);
+    wirkungen.put(b(133), Wirkung.BEDINGTE_ANFORDERUNG);
     return new Bedingungskatalog(
         wirkungen,
         Map.of(1, AusdruckParser.lies(UB1)),
@@ -58,6 +60,8 @@ final class Ausdruecke {
   static Folge folge(Bedingungsausdruck... teile) {
     return new Folge(List.of(teile));
   }
+
+  static final String ZEITPUNKT_MSCONS = "[UB1] ∧ [495] ∧ ([130] ∨ [133])";
 
   static Anforderung.Bedingung a(int nummer) {
     return new Anforderung.Bedingung(b(nummer));

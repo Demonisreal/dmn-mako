@@ -8,6 +8,16 @@ public sealed interface Anforderung {
 
   record Paketzaehlung(Paketmerkmal merkmal) implements Anforderung {}
 
+  record Auswahl(Verknuepfung art, List<Zweig> zweige) implements Anforderung {
+
+    public Auswahl {
+      zweige = List.copyOf(zweige);
+      if (zweige.isEmpty() || art == Verknuepfung.EINZIG && zweige.size() != 1) {
+        throw new IllegalArgumentException("Auswahl passt nicht zur Verknüpfung");
+      }
+    }
+  }
+
   record GenauEine(List<List<Anforderung>> alternativen) implements Anforderung {
 
     public GenauEine {

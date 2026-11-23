@@ -7,8 +7,10 @@ import static de.dmnsoftware.mako.pruefung.internal.domain.regel.Wahrheit.UNBEKA
 import static de.dmnsoftware.mako.pruefung.internal.domain.regel.Wahrheit.WAHR;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 class ZweigauswahlTest {
@@ -80,5 +82,55 @@ class ZweigauswahlTest {
         zweiZweige,
         id -> waechter.get(id.nummer()),
         anforderung -> anforderungen.get(((Anforderung.Bedingung) anforderung).id().nummer()));
+  }
+
+  @Test
+  void gemeinsameAnforderungZaehltAuchWennKeinWaechterDesOderGreift() {
+    var form =
+        new Normalisierer(Ausdruecke.katalog())
+            .normalisiere(AusdruckParser.lies(Ausdruecke.ZEITPUNKT_MSCONS));
+    var sommer = Map.of(490, WAHR, 491, FALSCH, 130, FALSCH, 133, FALSCH);
+
+    assertThat(Auswerter.waehle(form, id -> sommer.get(id.nummer()), alleWahrAusser(495)))
+        .isEqualTo(new Zweigwahl.Verletzt(form.zweige().getFirst(), a(495)));
+    assertThat(Auswerter.waehle(form, id -> sommer.get(id.nummer()), alleWahrAusser()))
+        .isEqualTo(new Zweigwahl.Erfuellt(form.zweige().getFirst()));
+  }
+
+  @Test
+  void bedingteAnforderungGreiftNurMitIhremWaechter() {
+    var form =
+        new Normalisierer(Ausdruecke.katalog())
+            .normalisiere(AusdruckParser.lies(Ausdruecke.ZEITPUNKT_MSCONS));
+    var mitAenderung = Map.of(490, WAHR, 491, FALSCH, 130, WAHR, 133, FALSCH);
+    var unklar = Map.of(490, WAHR, 491, FALSCH, 130, UNBEKANNT, 133, FALSCH);
+
+    assertThat(Auswerter.waehle(form, id -> mitAenderung.get(id.nummer()), alleWahrAusser(130)))
+        .isEqualTo(new Zweigwahl.Verletzt(form.zweige().getFirst(), a(130)));
+    assertThat(Auswerter.waehle(form, id -> mitAenderung.get(id.nummer()), alleWahrAusser(133)))
+        .isEqualTo(new Zweigwahl.Erfuellt(form.zweige().getFirst()));
+    assertThat(Auswerter.waehle(form, id -> unklar.get(id.nummer()), alleWahrAusser(130)))
+        .isEqualTo(new Zweigwahl.Offen());
+  }
+
+  @Test
+  void genauEinFormatPrueftDerAuswerterSelbst() {
+    var form =
+        new Normalisierer(Ausdruecke.katalog())
+            .normalisiere(AusdruckParser.lies("[131] ∧ ([951] ⊻ [950])"));
+    var anforderung = form.einziger().anforderungen().getFirst();
+
+    assertThat(Auswerter.waehle(form, id -> WAHR, alleWahrAusser(950)))
+        .isEqualTo(new Zweigwahl.Erfuellt(form.einziger()));
+    assertThat(Auswerter.waehle(form, id -> WAHR, alleWahrAusser()))
+        .isEqualTo(new Zweigwahl.Verletzt(form.einziger(), anforderung));
+    assertThat(Auswerter.waehle(form, id -> WAHR, alleWahrAusser(950, 951)))
+        .isEqualTo(new Zweigwahl.Verletzt(form.einziger(), anforderung));
+  }
+
+  private static Function<Anforderung, Wahrheit> alleWahrAusser(int... verletzt) {
+    var nummern = Arrays.stream(verletzt).boxed().toList();
+    return anforderung ->
+        Wahrheit.von(!nummern.contains(((Anforderung.Bedingung) anforderung).id().nummer()));
   }
 }

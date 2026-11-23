@@ -43,9 +43,16 @@ public final class Auswerter {
       Normalform form,
       Function<BedingungsId, Wahrheit> belegung,
       Function<Anforderung, Wahrheit> pruefung) {
+    return waehle(form.zweige(), belegung, pruefung);
+  }
+
+  private static Zweigwahl waehle(
+      List<Zweig> zweige,
+      Function<BedingungsId, Wahrheit> belegung,
+      Function<Anforderung, Wahrheit> pruefung) {
     boolean offen = false;
     Zweigwahl verletzung = new Zweigwahl.GreiftNicht();
-    for (var zweig : form.zweige()) {
+    for (var zweig : zweige) {
       switch (werte(zweig.waechter(), belegung)) {
         case FALSCH -> {}
         case UNBEKANNT -> offen = true;
@@ -53,11 +60,11 @@ public final class Auswerter {
           var gesamt = Wahrheit.WAHR;
           Anforderung erste = null;
           for (var anforderung : zweig.anforderungen()) {
-            var einzeln = pruefung.apply(anforderung);
-            if (einzeln == Wahrheit.FALSCH && erste == null) {
-              erste = anforderung;
+            var teil = pruefe(anforderung, belegung, pruefung);
+            if (teil.wahrheit() == Wahrheit.FALSCH && erste == null) {
+              erste = teil.verletzt();
             }
-            gesamt = gesamt.und(einzeln);
+            gesamt = gesamt.und(teil.wahrheit());
           }
           switch (gesamt) {
             case WAHR -> {
@@ -74,6 +81,36 @@ public final class Auswerter {
       }
     }
     return offen ? new Zweigwahl.Offen() : verletzung;
+  }
+
+  private record Teilergebnis(Wahrheit wahrheit, Anforderung verletzt) {}
+
+  private static Teilergebnis pruefe(
+      Anforderung anforderung,
+      Function<BedingungsId, Wahrheit> belegung,
+      Function<Anforderung, Wahrheit> pruefung) {
+    return switch (anforderung) {
+      case Anforderung.Bedingung _, Anforderung.Paketzaehlung _ ->
+          new Teilergebnis(pruefung.apply(anforderung), anforderung);
+      case Anforderung.GenauEine(var alternativen) ->
+          new Teilergebnis(
+              Wahrheit.genauEines(
+                  alternativen.stream()
+                      .map(alternative ->
+                          alternative.stream()
+                              .map(teil -> pruefe(teil, belegung, pruefung).wahrheit())
+                              .reduce(Wahrheit.WAHR, Wahrheit::und))
+                      .toList()),
+              anforderung);
+      case Anforderung.Auswahl(var _, var zweige) ->
+          switch (waehle(zweige, belegung, pruefung)) {
+            case Zweigwahl.GreiftNicht _, Zweigwahl.Erfuellt _ ->
+                new Teilergebnis(Wahrheit.WAHR, anforderung);
+            case Zweigwahl.Offen _ -> new Teilergebnis(Wahrheit.UNBEKANNT, anforderung);
+            case Zweigwahl.Verletzt(var _, var verletzt) ->
+                new Teilergebnis(Wahrheit.FALSCH, verletzt);
+          };
+    };
   }
 
   public static Wahrheit werte(Praedikat praedikat, Pruefstelle stelle) {
