@@ -7,10 +7,12 @@ RUN apt-get update \
 COPY mvnw ./
 COPY .mvn .mvn
 COPY pom.xml ./
+COPY mako-kalender/pom.xml mako-kalender/
 COPY mako-edifact/pom.xml mako-edifact/
 COPY mako-app/pom.xml mako-app/
 COPY mako-simulator/pom.xml mako-simulator/
 RUN ./mvnw -B -pl mako-app -am dependency:go-offline
+COPY mako-kalender/src mako-kalender/src
 COPY mako-app/src mako-app/src
 RUN ./mvnw -B -pl mako-app -am package -DskipTests
 RUN java -Djarmode=tools -jar mako-app/target/mako-app-*.jar extract --layers --launcher --destination extracted
