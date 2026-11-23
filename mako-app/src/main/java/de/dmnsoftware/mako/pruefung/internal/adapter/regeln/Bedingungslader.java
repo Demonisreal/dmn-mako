@@ -132,6 +132,10 @@ final class Bedingungslader {
         knoten.hat("waechter")
             ? Optional.of(praedikat(knoten.kind("waechter")))
             : Optional.<Praedikat>empty();
+    if ((wirkung == Wirkung.ANFORDERUNG || wirkung == Wirkung.BEDINGTE_ANFORDERUNG)
+        && !knoten.hat("verstoss")) {
+      throw knoten.fehler("Anforderung ohne verstoss");
+    }
     if (wirkung == Wirkung.BEDINGTE_ANFORDERUNG && (praedikat.isEmpty() || waechter.isEmpty())) {
       throw knoten.fehler("bedingte_anforderung braucht praedikat und waechter");
     }

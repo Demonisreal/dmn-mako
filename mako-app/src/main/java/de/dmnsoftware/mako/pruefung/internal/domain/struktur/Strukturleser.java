@@ -7,17 +7,24 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Set;
 
 public final class Strukturleser {
 
   private final Migstruktur struktur;
+  private final Set<String> bevorzugt;
 
   public Strukturleser(Migstruktur struktur) {
+    this(struktur, Set.of());
+  }
+
+  public Strukturleser(Migstruktur struktur, Set<String> bevorzugt) {
     this.struktur = struktur;
+    this.bevorzugt = Set.copyOf(bevorzugt);
   }
 
   public Segmentbaum lies(Nachrichtenrohling rohling) {
-    var lauf = new Lauf(new Gruppeninstanz(struktur.wurzel(), null));
+    var lauf = new Lauf(new Gruppeninstanz(struktur.wurzel(), null), bevorzugt);
     lauf.lies(rohling.unh(), 1);
     int position = 2;
     for (var gelesen : rohling.segmente()) {
@@ -37,7 +44,10 @@ public final class Strukturleser {
     private int block;
     private int letzte;
 
-    Rahmen(Gruppeninstanz instanz, int erstes) {
+    private final Set<String> bevorzugt;
+
+    Rahmen(Gruppeninstanz instanz, int erstes, Set<String> bevorzugt) {
+      this.bevorzugt = bevorzugt;
       this.instanz = instanz;
       this.inhalt = instanz.definition().inhalt();
       this.blockbeginn = new int[inhalt.size()];
@@ -52,12 +62,20 @@ public final class Strukturleser {
     }
 
     int suche(Segment segment) {
+      int treffer = -1;
       for (int i = Math.max(erstes, block); i < inhalt.size(); i++) {
         if (inhalt.get(i).ausloeser().passt(segment)) {
-          return i;
+          if (bevorzugt.contains(inhalt.get(i).ausloeser().nr())) {
+            return i;
+          }
+          if (treffer < 0) {
+            treffer = i;
+          } else if (blockbeginn[i] != blockbeginn[treffer]) {
+            return treffer;
+          }
         }
       }
-      return -1;
+      return treffer;
     }
 
     private static String blockkennung(Strukturelement element) {
@@ -74,9 +92,12 @@ public final class Strukturleser {
     private final Deque<Rahmen> rahmen = new ArrayDeque<>();
     private final List<Strukturbefund> befunde = new ArrayList<>();
 
-    Lauf(Gruppeninstanz wurzel) {
+    private final Set<String> bevorzugt;
+
+    Lauf(Gruppeninstanz wurzel, Set<String> bevorzugt) {
       this.wurzel = wurzel;
-      rahmen.push(new Rahmen(wurzel, 0));
+      this.bevorzugt = bevorzugt;
+      rahmen.push(new Rahmen(wurzel, 0, bevorzugt));
     }
 
     void lies(GelesenesSegment gelesen, int position) {
@@ -118,7 +139,7 @@ public final class Strukturleser {
           if (aktuell.anzahl[treffer] > gruppe.maxWdh()) {
             befunde.add(Strukturbefund.imSegment(Strukturfehler.GRUPPE_ZU_OFT, vorkommen));
           }
-          var neu = new Rahmen(instanz, 1);
+          var neu = new Rahmen(instanz, 1, bevorzugt);
           neu.anzahl[0] = 1;
           neu.letzte = position;
           aktuell.letzte = position;
@@ -167,7 +188,9 @@ public final class Strukturleser {
             .format()
             .flatMap(format -> format.pruefe(wert))
             .ifPresent(fehler -> befunde.add(Strukturbefund.imElement(fehler, vorkommen, element)));
-        if (!element.wertevorrat().isEmpty() && !element.wertevorrat().contains(wert)) {
+        if (element.status().pflicht()
+            && !element.wertevorrat().isEmpty()
+            && !element.wertevorrat().contains(wert)) {
           befunde.add(
               Strukturbefund.imElement(Strukturfehler.WERT_NICHT_ERLAUBT, vorkommen, element));
         }

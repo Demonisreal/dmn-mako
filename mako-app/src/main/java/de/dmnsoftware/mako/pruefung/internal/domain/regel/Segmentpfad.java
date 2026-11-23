@@ -13,7 +13,7 @@ public record Segmentpfad(Optional<String> gruppe, List<Segmentmuster> muster) {
 
   private static final Pattern GRUPPE = Pattern.compile("SG[0-9]{1,2}");
   private static final Pattern SCHRITT =
-      Pattern.compile("SG[0-9]{1,2}/|[A-Z]{3}(\\+|/|$)|[0-9]{4}(#[1-9])?$");
+      Pattern.compile("SG[0-9]{1,2}/|[A-Z]{3}\\+|[0-9]{4}(#[1-9])?$");
 
   public Segmentpfad {
     muster = List.copyOf(muster);

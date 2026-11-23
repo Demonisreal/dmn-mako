@@ -66,6 +66,8 @@ class AuswerterTest {
   void alternativenUndKomponentenImMuster() {
     assertThat(werte(vorhanden("STS+7++E01/E03+ZW2/ZW0"), ersterVorgang)).isEqualTo(WAHR);
     assertThat(werte(vorhanden("PIA+5+Y:Z11"), ersterVorgang)).isEqualTo(WAHR);
+    assertThat(werte(vorhanden("STS+7++xxx+ZW1/ZW0"), ersterVorgang)).isEqualTo(WAHR);
+    assertThat(Segmentpfad.aus("STS+7++xxx+ZW4/ZAP").muster()).hasSize(1);
     assertThat(werte(vorhanden("PIA+5+Z:Z11"), ersterVorgang)).isEqualTo(FALSCH);
   }
 

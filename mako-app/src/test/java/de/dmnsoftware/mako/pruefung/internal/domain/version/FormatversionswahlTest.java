@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Antwortregeln;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.ErcZuordnung;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -62,6 +64,7 @@ class FormatversionswahlTest {
         new Regelstand(gueltigAb, "0".repeat(64)),
         Map.of(kennung.typ(), kennung),
         Map.of(),
-        new Pruefidentifikatoren(List.of()));
+        new Pruefidentifikatoren(List.of()),
+        new Antwortregeln(new ErcZuordnung(Map.of()), List.of()));
   }
 }

@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
-final class Regelkopie {
+public final class Regelkopie {
 
   private final Path wurzel;
   private final Path verzeichnis;
@@ -23,7 +23,7 @@ final class Regelkopie {
     this.verzeichnis = verzeichnis;
   }
 
-  static Regelkopie von(Path wurzel, String name) {
+  public static Regelkopie von(Path wurzel, String name) {
     var ziel = wurzel.resolve(name);
     try (var dateien = Files.walk(quelle())) {
       for (var datei : dateien.toList()) {
@@ -40,7 +40,7 @@ final class Regelkopie {
     return new Regelkopie(wurzel, ziel);
   }
 
-  Regelkopie ersetze(String relativ, String alt, String neu) {
+  public Regelkopie ersetze(String relativ, String alt, String neu) {
     var datei = verzeichnis.resolve(relativ);
     var inhalt = lies(datei);
     assertThat(inhalt).as(relativ).contains(alt);
@@ -82,7 +82,7 @@ final class Regelkopie {
     return this;
   }
 
-  String wurzelmuster() {
+  public String wurzelmuster() {
     return wurzel.toUri().toString();
   }
 
@@ -90,7 +90,7 @@ final class Regelkopie {
     return lade(List.of(wurzelmuster()));
   }
 
-  static Regelwerk lade(List<String> wurzeln) {
+  public static Regelwerk lade(List<String> wurzeln) {
     return new YamlRegelwerkLader(new PathMatchingResourcePatternResolver())
         .lade(new ArrayList<>(wurzeln));
   }

@@ -2,11 +2,15 @@ package de.dmnsoftware.mako.pruefung.internal.adapter.regeln;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Antwortregeln;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.ErcZuordnung;
+import de.dmnsoftware.mako.pruefung.internal.domain.antwort.Toleranzfenster;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingung;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.BedingungsId;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungsausdruck;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Bedingungskatalog;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Normalisierer;
+import de.dmnsoftware.mako.pruefung.internal.domain.regel.Verstossart;
 import de.dmnsoftware.mako.pruefung.internal.domain.regel.Wirkung;
 import de.dmnsoftware.mako.pruefung.internal.domain.schablone.Pruefschablone;
 import de.dmnsoftware.mako.pruefung.internal.domain.version.Formatversion;
@@ -24,6 +28,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.MonthDay;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,6 +56,8 @@ public final class YamlRegelwerkLader {
 
   private static final List<String> MIT_SCHABLONEN = List.of("UTILMD", "MSCONS");
   private static final List<String> NUR_STRUKTUR = List.of("APERAK");
+  private static final Pattern TAG_UND_ZEIT =
+      Pattern.compile("([0-9]{2})\\.([0-9]{2})\\. ([0-9]{2}):([0-9]{2})");
   private static final Pattern PID_DATEI = Pattern.compile("(UTILMD|MSCONS)/[0-9]{5}\\.yaml");
 
   private final ResourcePatternResolver resolver;
@@ -187,7 +195,14 @@ public final class YamlRegelwerkLader {
               Map.of()));
     }
     return new Formatversion(
-        gueltigAb, new Regelstand(name, hash(dateien)), kennungen, regeln, pids);
+        gueltigAb,
+        new Regelstand(name, hash(dateien)),
+        kennungen,
+        regeln,
+        pids,
+        new Antwortregeln(
+            erc(pflichtdatei(baeume, anzeige, "fehler/aperak.yaml")),
+            fristtoleranz(kopf.pflicht("fristtoleranz_umstellung"))));
   }
 
   private Instant tabelleBis(Yamlknoten zeit) {
@@ -206,6 +221,49 @@ public final class YamlRegelwerkLader {
       }
     }
     return bis.orElseThrow(() -> zeit.fehler("keine Zeitzonen-Bedingung mit tabelle_bis"));
+  }
+
+  private static ErcZuordnung erc(Yamlknoten datei) {
+    Map<Verstossart, ErcZuordnung.Fehlercode> codes = new HashMap<>();
+    for (var verstoss : datei.liste("verstoesse")) {
+      if (!verstoss.hat("art")) {
+        continue;
+      }
+      Verstossart art;
+      try {
+        art = Verstossart.valueOf(verstoss.text("art"));
+      } catch (IllegalArgumentException e) {
+        throw verstoss.kind("art").fehler("unbekannte Verstoßart " + verstoss.text("art"), e);
+      }
+      codes.put(art, new ErcZuordnung.Fehlercode(verstoss.text("erc"), verstoss.wahr("ort")));
+    }
+    for (var art : Verstossart.values()) {
+      if (!codes.containsKey(art)) {
+        throw datei.fehler("kein ERC für " + art);
+      }
+    }
+    return new ErcZuordnung(codes);
+  }
+
+  private static List<Toleranzfenster> fristtoleranz(Yamlknoten toleranz) {
+    List<Toleranzfenster> fenster = new ArrayList<>();
+    for (var eintrag : toleranz.liste("fenster")) {
+      if (!TAG_UND_ZEIT.matcher(eintrag.text("umstellung")).matches()) {
+        continue;
+      }
+      var von = TAG_UND_ZEIT.matcher(eintrag.text("von"));
+      var bis = TAG_UND_ZEIT.matcher(eintrag.text("bis"));
+      if (!von.matches() || !bis.matches()) {
+        throw eintrag.fehler("von und bis brauchen TT.MM. HH:MM");
+      }
+      fenster.add(
+          new Toleranzfenster(
+              MonthDay.of(Integer.parseInt(von.group(2)), Integer.parseInt(von.group(1))),
+              LocalTime.of(Integer.parseInt(von.group(3)), Integer.parseInt(von.group(4))),
+              MonthDay.of(Integer.parseInt(bis.group(2)), Integer.parseInt(bis.group(1))),
+              LocalTime.of(Integer.parseInt(bis.group(3)), Integer.parseInt(bis.group(4)))));
+    }
+    return fenster;
   }
 
   private static Pruefidentifikatoren pruefidentifikatoren(Yamlknoten datei) {
