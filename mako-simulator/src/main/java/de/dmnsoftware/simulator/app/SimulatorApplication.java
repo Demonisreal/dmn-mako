@@ -1,4 +1,4 @@
-package de.dmnsoftware.mako.simulator;
+package de.dmnsoftware.simulator.app;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
