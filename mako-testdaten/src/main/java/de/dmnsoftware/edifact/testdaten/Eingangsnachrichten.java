@@ -83,11 +83,11 @@ public final class Eingangsnachrichten {
     var msb = kennungen.codenummer();
     if (mitNetzlokation) {
       bau.segment("SEQ+ZD7").segment("RFF+Z32:" + nelo);
-      messstellenbetreiber(bau, msb);
+      messstellenbetreiber(bau, msb, "Z39");
     }
     if (gemessen) {
       bau.segment("SEQ+Z98");
-      messstellenbetreiber(bau, msb);
+      messstellenbetreiber(bau, msb, "Z39:Z20");
       messlokationsdaten(bau, melo, msb);
     }
     return utilmd(bau);
@@ -237,7 +237,7 @@ public final class Eingangsnachrichten {
             .segment("RFF+TN:" + naechste("A"))
             .segment("RFF+Z60:" + kennungen.zahl(1, 9))
             .segment("SEQ+Z98");
-    messstellenbetreiber(bau, msb);
+    messstellenbetreiber(bau, msb, "Z39:Z20");
     messlokationsdaten(bau, melo, msb);
     return utilmd(bau);
   }
@@ -327,13 +327,14 @@ public final class Eingangsnachrichten {
         .segment("NAD+DP");
   }
 
-  private static void messstellenbetreiber(Segmentbau bau, MarktpartnerId msb) {
-    bau.segment("CCI+++ZB3").segment("CAV+Z91:" + msb.id() + "::Z39");
+  private static void messstellenbetreiber(
+      Segmentbau bau, MarktpartnerId msb, String merkmalswerte) {
+    bau.segment("CCI+++ZB3").segment("CAV+Z91:" + msb.id() + "::" + merkmalswerte);
   }
 
   private static void messlokationsdaten(Segmentbau bau, String melo, MarktpartnerId msb) {
     bau.segment("SEQ+ZF3").segment("RFF+Z19:" + melo);
-    messstellenbetreiber(bau, msb);
+    messstellenbetreiber(bau, msb, "Z39:Z20");
     bau.segment("CAV+ZF0:" + msb.id());
   }
 
