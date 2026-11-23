@@ -71,9 +71,12 @@ Spring Modulith prüft die Modulgrenzen in einem Test, ArchUnit die Schichten in
 
 | Ebene | Tests |
 | --- | --- |
-| Unit und Property (davon Werktagskalender 118) | 126 |
-| Architektur (Spring Modulith, ArchUnit) | 35 |
+| Unit und Property (EDIFACT 368, Werktagskalender 118, Testdaten 8, App 8) | 502 |
+| Speicher (EDIFACT mit 32 MiB Heap) | 2 |
+| Architektur (Spring Modulith, ArchUnit) | 42 |
 | Integration (Testcontainers, Spring-Kontext) | 27 |
+
+Zusammen 573 Tests.
 
 ## Grenzen
 
