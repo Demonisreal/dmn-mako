@@ -3,7 +3,9 @@ package de.dmnsoftware.edifact.testdaten;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.MeloId;
+import de.dmnsoftware.edifact.kennung.NeloId;
 import de.dmnsoftware.edifact.kennung.Vergabestelle;
+import java.util.List;
 import java.util.Random;
 
 public final class Testkennungen {
@@ -21,11 +23,11 @@ public final class Testkennungen {
   }
 
   public MeloId melo() {
-    var rest = new StringBuilder();
-    for (int i = 0; i < 31; i++) {
-      rest.append(ALPHANUMERISCH.charAt(zufall.nextInt(ALPHANUMERISCH.length())));
-    }
-    return new MeloId("DE" + rest);
+    return new MeloId("DE" + alphanumerisch(31));
+  }
+
+  public NeloId nelo() {
+    return NeloId.mitPruefziffer("E" + alphanumerisch(9));
   }
 
   public MarktpartnerId codenummer() {
@@ -34,6 +36,22 @@ public final class Testkennungen {
 
   public String referenz() {
     return "T" + ziffern(13);
+  }
+
+  public int zahl(int von, int bis) {
+    return von + zufall.nextInt(bis - von + 1);
+  }
+
+  public <T> T eines(List<T> auswahl) {
+    return auswahl.get(zufall.nextInt(auswahl.size()));
+  }
+
+  private String alphanumerisch(int anzahl) {
+    var zeichen = new StringBuilder();
+    for (int i = 0; i < anzahl; i++) {
+      zeichen.append(ALPHANUMERISCH.charAt(zufall.nextInt(ALPHANUMERISCH.length())));
+    }
+    return zeichen.toString();
   }
 
   private String ziffern(int anzahl) {

@@ -202,7 +202,11 @@ public final class Testnachrichten {
         empfaenger,
         List.of(
             new Aperak.Anwendungsfehler(
-                fehlercode, bezug.kopf().referenz(), dokumentennummer(bezug), Optional.empty())));
+                fehlercode,
+                bezug.kopf().referenz(),
+                dokumentennummer(bezug),
+                Optional.empty(),
+                List.of())));
   }
 
   public Contrl bestaetigung(
