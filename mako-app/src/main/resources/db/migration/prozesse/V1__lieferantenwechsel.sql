@@ -97,6 +97,7 @@ create table vorgang_schritt (
 );
 create trigger vorgang_schritt_nur_anfuegen before update or delete on vorgang_schritt
   for each row execute function nur_anfuegen();
+revoke update, delete, truncate on vorgang_schritt from mako_app;
 
 create table vorgang_referenz (
   mandant_id  text not null check (mandant_id ~ '^[0-9]{13}$'),

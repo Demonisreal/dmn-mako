@@ -68,7 +68,8 @@ class FristenlaufTest {
     var frist = fakes.fristen.zeile(vorgang, Fristart.VERSAND);
 
     assertThat(bearbeite(frist.id(), frist.faelligUm().orElseThrow())).isFalse();
-    assertThat(fakes.ereignisse).hasSize(1);
+    assertThat(fakes.alle(FristAbgelaufen.class)).isEmpty();
+    assertThat(fakes.alle(FristLaeuftAb.class)).isEmpty();
   }
 
   @Test

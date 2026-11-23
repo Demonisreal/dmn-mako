@@ -168,8 +168,7 @@ public class NachrichtVerarbeiten {
     vorgaenge.anlegen(prozess, eroeffnung.aktionen(), jetzt);
     vorgaenge.verweisen(id, Referenzart.VORGANGSNUMMER_EIGEN, "", kopf.vorgangsnummer());
     vorgaenge.verweisen(id, Referenzart.VORGANGSNUMMER_PARTNER, partner, vorgang.vorgangsnummer());
-    var auftrag = versand.beendigungsantwort(prozess, vorgang.vorgangsnummer());
-    vorgaenge.verweisen(id, Referenzart.VERSANDAUFTRAG, "", auftrag.toString());
+    versand.beendigungsantwort(prozess, vorgang, jetzt);
     fuehrung.ausfuehren(prozess, eroeffnung.aktionen(), Optional.empty(), jetzt);
     ereignisse.publishEvent(
         new VorgangGestartet(

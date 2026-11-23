@@ -21,6 +21,8 @@ import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Kundenart;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Wechselgrund;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
@@ -471,10 +473,13 @@ class EingangBisAntwortIT {
                         "51238696781",
                         PARTNER.id(),
                         LocalDate.of(2026, 11, 1),
+                        Wechselgrund.WECHSEL,
+                        Kundenart.HAUSHALT,
                         "K1",
-                        "Beispiel, Erika",
+                        Testnachrichten.KUNDE,
+                        Testnachrichten.ANSCHRIFT,
                         Optional.empty(),
-                        "11YMUSTER-BK-0001")));
+                        Testnachrichten.BILANZKREIS)));
     var nummer =
         jdbc.sql("select vorgangsnummer from prozesse.vorgang where id = :id")
             .param("id", vorgang)

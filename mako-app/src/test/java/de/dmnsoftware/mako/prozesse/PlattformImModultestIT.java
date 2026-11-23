@@ -8,6 +8,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.security.web.SecurityFilterChain;
@@ -17,6 +18,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ApplicationModuleTest
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = TestUmgebung.class)
+@Import(Prozessattrappen.class)
 class PlattformImModultestIT {
 
   private static final List<String> SCHEMAS =

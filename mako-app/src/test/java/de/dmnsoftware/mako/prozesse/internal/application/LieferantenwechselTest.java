@@ -16,10 +16,14 @@ import de.dmnsoftware.edifact.interchange.Nachrichtenkopf;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.nachricht.Aperak;
+import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
+import de.dmnsoftware.mako.edifact.api.NachrichtVersendet;
+import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.Prozessumgebung;
 import de.dmnsoftware.mako.prozesse.api.Klaerungsgrund;
@@ -56,8 +60,15 @@ class LieferantenwechselTest {
     assertThat(prozess.automat().status()).isEqualTo(Lieferbeginnstatus.ANGELEGT);
     assertThat(prozess.kopf().mandant()).isEqualTo(MANDANT);
     assertThat(prozess.kopf().vorgangsnummer()).matches("V[0-9A-F]{20}");
-    assertThat(fakes.versand.anmeldungen).singleElement().isSameAs(prozess);
-    assertThat(fakes.vorgaenge.referenzen).containsValue(vorgang).hasSize(2);
+    assertThat(fakes.alle(UtilmdZumVersand.class))
+        .singleElement()
+        .satisfies(auftrag -> {
+          assertThat(auftrag.mandant()).isEqualTo(MANDANT);
+          assertThat(auftrag.umschlag().empfaenger().id()).isEqualTo(NETZ.id());
+          assertThat(auftrag.utilmd().vorgaenge().getFirst().vorgangsnummer())
+              .isEqualTo(prozess.kopf().vorgangsnummer());
+        });
+    assertThat(fakes.vorgaenge.referenzen).containsValue(vorgang).hasSize(3);
     assertThat(fakes.alle(VorgangGestartet.class))
         .singleElement()
         .satisfies(gestartet -> {
@@ -188,7 +199,13 @@ class LieferantenwechselTest {
         .isInstanceOf(Beendigungsentscheidung.Zustimmung.class);
     assertThat(prozess.kopf().gegenpartei()).isEqualTo(NETZ.id());
     assertThat(prozess.kopf().kundennummer()).contains("K1");
-    assertThat(fakes.versand.beendigungsantworten).containsExactly("NB-10");
+    assertThat(fakes.alle(UtilmdZumVersand.class))
+        .singleElement()
+        .satisfies(auftrag -> {
+          var antwort = auftrag.utilmd().vorgaenge().getFirst();
+          assertThat(antwort.pruefidentifikator().alsText()).isEqualTo("55011");
+          assertThat(antwort.bezugsvorgang()).contains("NB-10");
+        });
     assertThat(fakes.alle(VorgangGestartet.class))
         .singleElement()
         .satisfies(gestartet -> {
@@ -246,6 +263,74 @@ class LieferantenwechselTest {
     verarbeiten(geprueft);
 
     assertThat(fakes.ereignisse).isEmpty();
+  }
+
+  @Test
+  void versandStartetDieAperakfristUndWiederholungAendertNichts() {
+    var vorgang = anlegen();
+    var versendet =
+        new NachrichtVersendet(
+            auftrag(), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", JETZT.plusSeconds(60));
+
+    Mandantenkontext.mit(MANDANT, () -> fakes.versandVerbuchen().versendet(versendet));
+    Mandantenkontext.mit(MANDANT, () -> fakes.versandVerbuchen().versendet(versendet));
+
+    var prozess = (Prozess.Beginn) fakes.vorgaenge.laden(vorgang).orElseThrow();
+    assertThat(prozess.automat().status()).isEqualTo(Lieferbeginnstatus.GESENDET);
+    assertThat(fakes.vorgaenge.schritte)
+        .extracting(schritt -> schritt.schritt().uebergang().getClass().getSimpleName())
+        .containsExactly("Weiter", "Selbst");
+  }
+
+  @Test
+  void zurueckgewieseneContrlWeistDieAnmeldungAb() {
+    var vorgang = anlegen();
+
+    Mandantenkontext.mit(
+        MANDANT, () -> fakes.versandVerbuchen().contrl(contrl(Contrl.Aktion.ZURUECKGEWIESEN)));
+
+    assertThat(((Prozess.Beginn) fakes.vorgaenge.laden(vorgang).orElseThrow()).automat().status())
+        .isEqualTo(Lieferbeginnstatus.ABGEWIESEN);
+    assertThat(fakes.alle(VorgangAbgeschlossen.class))
+        .singleElement()
+        .satisfies(abgeschlossen -> {
+          assertThat(abgeschlossen.ergebnis()).isEqualTo(Vorgangsergebnis.ABGEWIESEN);
+          assertThat(abgeschlossen.grundcode()).contains("CONTRL");
+        });
+  }
+
+  @Test
+  void bestaetigendeContrlAendertNichts() {
+    anlegen();
+
+    Mandantenkontext.mit(
+        MANDANT, () -> fakes.versandVerbuchen().contrl(contrl(Contrl.Aktion.BESTAETIGT)));
+
+    assertThat(fakes.vorgaenge.schritte).isEmpty();
+  }
+
+  @Test
+  void versandOhneBekanntenAuftragWirdIgnoriert() {
+    anlegen();
+
+    Mandantenkontext.mit(
+        MANDANT,
+        () ->
+            fakes
+                .versandVerbuchen()
+                .versendet(
+                    new NachrichtVersendet(
+                        UUID.randomUUID(), MANDANT, UUID.randomUUID(), "MK9", "x.txt", JETZT)));
+
+    assertThat(fakes.vorgaenge.schritte).isEmpty();
+  }
+
+  private UUID auftrag() {
+    return fakes.alle(UtilmdZumVersand.class).getFirst().auftrag();
+  }
+
+  private ContrlEmpfangen contrl(Contrl.Aktion aktion) {
+    return new ContrlEmpfangen(UUID.randomUUID(), MANDANT, auftrag(), "MK1", aktion, JETZT);
   }
 
   private UUID anlegen() {

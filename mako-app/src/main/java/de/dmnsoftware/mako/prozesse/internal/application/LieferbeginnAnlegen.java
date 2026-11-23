@@ -84,8 +84,7 @@ public class LieferbeginnAnlegen {
     var prozess = new Prozess.Beginn(kopf, eroeffnung.vorgang());
     vorgaenge.anlegen(prozess, eroeffnung.aktionen(), jetzt);
     vorgaenge.verweisen(id, Referenzart.VORGANGSNUMMER_EIGEN, "", kopf.vorgangsnummer());
-    var auftrag = versand.anmeldung(prozess, anmeldung);
-    vorgaenge.verweisen(id, Referenzart.VERSANDAUFTRAG, "", auftrag.toString());
+    versand.anmeldung(prozess, anmeldung, jetzt);
     fuehrung.ausfuehren(prozess, eroeffnung.aktionen(), Optional.empty(), jetzt);
     ereignisse.publishEvent(
         new VorgangGestartet(

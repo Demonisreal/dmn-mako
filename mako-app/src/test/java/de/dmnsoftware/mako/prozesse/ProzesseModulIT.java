@@ -10,14 +10,17 @@ import static de.dmnsoftware.mako.prozesse.Prozessumgebung.neueMalo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.edifact.kennung.MaloId;
+import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.TestUmgebung;
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
+import de.dmnsoftware.mako.edifact.api.NachrichtVersendet;
+import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.api.VorgangAbgeschlossen;
 import de.dmnsoftware.mako.prozesse.api.VorgangGestartet;
-import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsergebnis;
 import de.dmnsoftware.mako.prozesse.internal.application.Belieferungen;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
@@ -95,22 +98,64 @@ class ProzesseModulIT {
   @Test
   void beendigungsanfrageStartetLieferendeUndBeauftragtDieAntwort(Scenario scenario) {
     var malo = belieferteMalo();
-    var auftraege = Prozessattrappen.AUFTRAEGE.size();
 
     scenario
         .publish(anfrage(malo, "NB-A1"))
-        .andWaitForEventOfType(VorgangGestartet.class)
-        .matching(gestartet -> gestartet.malo().equals(malo.id()))
-        .toArriveAndVerify(gestartet -> {
-          assertThat(gestartet.art()).isEqualTo(Vorgangsart.LIEFERENDE);
-          assertThat(Prozessattrappen.AUFTRAEGE).hasSize(auftraege + 1);
+        .andWaitForEventOfType(UtilmdZumVersand.class)
+        .matching(
+            auftrag -> auftrag.utilmd().vorgaenge().getFirst().marktlokationen().contains(malo))
+        .toArriveAndVerify(auftrag -> {
+          var antwort = auftrag.utilmd().vorgaenge().getFirst();
+          assertThat(auftrag.mandant()).isEqualTo(MANDANT);
+          assertThat(antwort.pruefidentifikator().alsText()).isEqualTo("55011");
+          assertThat(antwort.bezugsvorgang()).contains("NB-A1");
           assertThat(
                   jdbc.sql(
-                          "select count(*) from prozesse.vorgang_referenz where vorgang_id = :vorgang")
-                      .param("vorgang", gestartet.vorgang())
-                      .query(Long.class)
-                      .single())
-              .isEqualTo(3);
+                          "select r.art from prozesse.vorgang_referenz r join prozesse.vorgang v"
+                              + " on v.id = r.vorgang_id where v.vorgangsnummer = :nummer")
+                      .param("nummer", antwort.vorgangsnummer())
+                      .query(String.class)
+                      .list())
+              .containsExactlyInAnyOrder(
+                  "VORGANGSNUMMER_EIGEN",
+                  "VORGANGSNUMMER_PARTNER",
+                  "DOKUMENTNUMMER",
+                  "VERSANDAUFTRAG");
+        });
+  }
+
+  @Test
+  void versendeteAnmeldungIstGesendet(Scenario scenario) {
+    var vorgang =
+        Mandantenkontext.mit(MANDANT, () -> anlegen.anlegen(anmeldung(neueMalo(), BEGINN)));
+
+    scenario
+        .publish(
+            new NachrichtVersendet(
+                auftrag(vorgang), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", Instant.now()))
+        .andWaitForStateChange(() -> status(vorgang), "GESENDET"::equals)
+        .andVerify(stand -> assertThat(stand).isEqualTo("GESENDET"));
+  }
+
+  @Test
+  void zurueckgewieseneContrlSchliesstDieAnmeldungAb(Scenario scenario) {
+    var vorgang =
+        Mandantenkontext.mit(MANDANT, () -> anlegen.anlegen(anmeldung(neueMalo(), BEGINN)));
+
+    scenario
+        .publish(
+            new ContrlEmpfangen(
+                UUID.randomUUID(),
+                MANDANT,
+                auftrag(vorgang),
+                "MK1",
+                Contrl.Aktion.ZURUECKGEWIESEN,
+                Instant.now()))
+        .andWaitForEventOfType(VorgangAbgeschlossen.class)
+        .matching(abgeschlossen -> abgeschlossen.vorgang().equals(vorgang))
+        .toArriveAndVerify(abgeschlossen -> {
+          assertThat(abgeschlossen.ergebnis()).isEqualTo(Vorgangsergebnis.ABGEWIESEN);
+          assertThat(status(vorgang)).isEqualTo("ABGEWIESEN");
         });
   }
 
@@ -127,7 +172,19 @@ class ProzesseModulIT {
     scenario
         .publish(anfrage)
         .andWaitForStateChange(() -> offen(anfrage.nachricht()) ? null : Boolean.TRUE)
-        .andVerify(_ -> assertThat(vorgaengeFuer(malo)).isEqualTo(1));
+        .andVerify(_ -> {
+          assertThat(vorgaengeFuer(malo)).isEqualTo(1);
+          assertThat(
+                  jdbc.sql(
+                          "select count(*) from prozesse.vorgang_referenz r"
+                              + " join prozesse.vorgang v on v.id = r.vorgang_id"
+                              + " join prozesse.marktlokation m on m.id = v.marktlokation_id"
+                              + " where m.malo_id = :malo and r.art = 'VERSANDAUFTRAG'")
+                      .param("malo", malo.id())
+                      .query(Long.class)
+                      .single())
+              .isEqualTo(1);
+        });
   }
 
   @Test
@@ -199,6 +256,16 @@ class ProzesseModulIT {
         vorgangsnummer,
         "55010",
         Instant.now());
+  }
+
+  private UUID auftrag(UUID vorgang) {
+    return UUID.fromString(
+        jdbc.sql(
+                "select wert from prozesse.vorgang_referenz where vorgang_id = :vorgang"
+                    + " and art = 'VERSANDAUFTRAG'")
+            .param("vorgang", vorgang)
+            .query(String.class)
+            .single());
   }
 
   private String status(UUID vorgang) {

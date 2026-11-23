@@ -9,6 +9,7 @@ import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristenrechner;
 import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristergebnis;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Vorgangsschritt;
+import de.dmnsoftware.mako.pruefung.api.Ausgangsbefund;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,12 +31,16 @@ final class Prozessfakes {
   final Lokationen marktlokationen = new Lokationen();
   final Lieferungen belieferungen = new Lieferungen();
   final Gelesen eingaenge = new Gelesen();
-  final Versand versand = new Versand();
   final Fristspeicher fristen = new Fristspeicher();
   Clock uhr;
 
   Prozessfakes(Instant jetzt) {
     this.uhr = Clock.fixed(jetzt, ZoneOffset.UTC);
+  }
+
+  Nachrichtenversand versand() {
+    return new Nachrichtenversand(
+        (mandant, utilmd) -> new Ausgangsbefund.Fehlerfrei("test"), vorgaenge, ereignisse::add);
   }
 
   Vorgangsfuehrung fuehrung() {
@@ -44,7 +49,7 @@ final class Prozessfakes {
 
   LieferbeginnAnlegen lieferbeginnAnlegen() {
     return new LieferbeginnAnlegen(
-        vorgaenge, marktlokationen, versand, fuehrung(), rechner, ereignisse::add, uhr);
+        vorgaenge, marktlokationen, versand(), fuehrung(), rechner, ereignisse::add, uhr);
   }
 
   NachrichtVerarbeiten nachrichtVerarbeiten() {
@@ -54,11 +59,15 @@ final class Prozessfakes {
         marktlokationen,
         belieferungen,
         eingaenge,
-        versand,
+        versand(),
         fuehrung(),
         rechner,
         ereignisse::add,
         uhr);
+  }
+
+  VersandVerbuchen versandVerbuchen() {
+    return new VersandVerbuchen(vorgaenge, fuehrung(), uhr);
   }
 
   FristBearbeiten fristBearbeiten() {
@@ -229,24 +238,6 @@ final class Prozessfakes {
     @Override
     public boolean erstmals(UUID nachricht, String vorgangsnummer, Instant jetzt) {
       return gelesen.add(nachricht + "|" + vorgangsnummer);
-    }
-  }
-
-  static final class Versand implements Nachrichtenversand {
-
-    final List<Prozess> anmeldungen = new ArrayList<>();
-    final List<String> beendigungsantworten = new ArrayList<>();
-
-    @Override
-    public UUID anmeldung(Prozess.Beginn prozess, Anmeldung anmeldung) {
-      anmeldungen.add(prozess);
-      return UUID.randomUUID();
-    }
-
-    @Override
-    public UUID beendigungsantwort(Prozess.Ende prozess, String partnervorgang) {
-      beendigungsantworten.add(partnervorgang);
-      return UUID.randomUUID();
     }
   }
 

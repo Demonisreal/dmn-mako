@@ -9,7 +9,10 @@ import de.dmnsoftware.edifact.kennung.Vergabestelle;
 import de.dmnsoftware.edifact.testdaten.Rohnachricht;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
+import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Kundenart;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Wechselgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.VerarbeitbarerGeschaeftsvorfall;
 import java.io.ByteArrayInputStream;
@@ -45,10 +48,13 @@ public final class Prozessumgebung {
         malo.id(),
         NETZ.id(),
         beginn,
+        Wechselgrund.WECHSEL,
+        Kundenart.HAUSHALT,
         "K" + ThreadLocalRandom.current().nextInt(1_000_000),
-        "Beispiel, Erika",
+        Testnachrichten.KUNDE,
+        Testnachrichten.ANSCHRIFT,
         Optional.empty(),
-        "11YMUSTER-BK-0001");
+        Testnachrichten.BILANZKREIS);
   }
 
   public static Instant mitternacht(LocalDate tag) {
