@@ -3,7 +3,6 @@ package de.dmnsoftware.edifact.testdaten;
 import de.dmnsoftware.edifact.interchange.InterchangeSchreiber;
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
-import de.dmnsoftware.edifact.nachricht.Mscons;
 import de.dmnsoftware.edifact.nachricht.Nachricht;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenschreiber;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
@@ -43,6 +42,11 @@ public final class Testinterchange {
 
   public byte[] bytes(
       MarktpartnerId absender, MarktpartnerId empfaenger, Nachricht... nachrichten) {
+    return bytes(absender, empfaenger, roh(nachrichten));
+  }
+
+  public byte[] bytes(
+      MarktpartnerId absender, MarktpartnerId empfaenger, Rohnachricht... nachrichten) {
     var ausgabe = new ByteArrayOutputStream();
     try {
       schreibe(ausgabe, absender, empfaenger, nachrichten);
@@ -58,25 +62,41 @@ public final class Testinterchange {
       MarktpartnerId empfaenger,
       Nachricht... nachrichten)
       throws IOException {
+    schreibe(ausgabe, absender, empfaenger, roh(nachrichten));
+  }
+
+  public void schreibe(
+      OutputStream ausgabe,
+      MarktpartnerId absender,
+      MarktpartnerId empfaenger,
+      Rohnachricht... nachrichten)
+      throws IOException {
     var anwendungsreferenz =
         Stream.of(nachrichten)
-            .filter(Mscons.class::isInstance)
-            .map(Mscons.class::cast)
+            .filter(nachricht -> nachricht.kopf().kennung().typ().equals("MSCONS"))
+            .flatMap(nachricht -> nachricht.segmente().stream())
+            .filter(segment -> segment.tag().equals("RFF") && segment.qualifier().equals("Z13"))
             .findFirst()
-            .map(mscons ->
-                switch (mscons.pruefidentifikator().nummer()) {
-                  case 13017 -> "VL";
-                  case 13018, 13025 -> "TL";
+            .map(segment ->
+                switch (segment.komponente(0, 1)) {
+                  case "13017" -> "VL";
+                  case "13018", "13025" -> "TL";
                   default -> "EM";
                 });
     var kopf =
         new Interchangekopf(
             absender, empfaenger, erstellt, kennungen.referenz(), anwendungsreferenz, test);
     var schreiber = new InterchangeSchreiber(ausgabe, trennzeichen, kopf);
-    var nachrichtenschreiber = new Nachrichtenschreiber(trennzeichen);
     for (var nachricht : nachrichten) {
-      schreiber.nachricht(nachricht.kopf(), nachrichtenschreiber.schreiben(nachricht));
+      schreiber.nachricht(nachricht.kopf(), nachricht.segmente());
     }
     schreiber.abschliessen();
+  }
+
+  private Rohnachricht[] roh(Nachricht... nachrichten) {
+    var schreiber = new Nachrichtenschreiber(trennzeichen);
+    return Stream.of(nachrichten)
+        .map(nachricht -> new Rohnachricht(nachricht.kopf(), schreiber.schreiben(nachricht)))
+        .toArray(Rohnachricht[]::new);
   }
 }

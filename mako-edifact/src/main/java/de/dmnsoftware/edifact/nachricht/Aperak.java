@@ -37,13 +37,19 @@ public record Aperak(
       String fehlercode,
       String nachrichtenreferenz,
       String dokumentennummer,
-      Optional<String> vorgangsnummer) {
+      Optional<String> vorgangsnummer,
+      List<String> fehlerort) {
 
     public Anwendungsfehler {
       if (Stream.of(fehlercode, nachrichtenreferenz, dokumentennummer).anyMatch(String::isEmpty)
-          || vorgangsnummer.filter(String::isEmpty).isPresent()) {
+          || vorgangsnummer.filter(String::isEmpty).isPresent()
+          || fehlerort.stream().anyMatch(String::isEmpty)) {
         throw new IllegalArgumentException("Leere Angabe im Anwendungsfehler");
       }
+      if (fehlerort.size() > 5) {
+        throw new IllegalArgumentException("FTX+Z02 hat höchstens fünf Textteile");
+      }
+      fehlerort = List.copyOf(fehlerort);
     }
   }
 }
