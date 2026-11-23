@@ -16,6 +16,7 @@ import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,14 @@ class MsconsTest {
                                         Optional.empty(),
                                         new Mscons.Messperiode(
                                             Instant.parse("2026-11-22T23:15:00Z"),
-                                            Instant.parse("2026-11-22T23:30:00Z"))))))))));
+                                            Instant.parse("2026-11-22T23:30:00Z")),
+                                        Optional.empty(),
+                                        Optional.empty(),
+                                        List.of(
+                                            new Mscons.Statusangabe(
+                                                "Z32",
+                                                Optional.empty(),
+                                                Optional.of("Z88")))))))))));
   }
 
   @Test
@@ -94,13 +102,154 @@ class MsconsTest {
                     + "LIN+2'PIA+5+1-1?:1.8.2:SRW'QTY+220:815'DTM+7:202611222300?+00:303'"));
 
     var reihe = mscons.messreihen().getFirst();
-    assertThat(reihe.meldepunkt()).isEqualTo(new MeloId("DE0099200000271234500000000000042"));
+    assertThat(reihe.meldepunkt()).contains(new MeloId("DE0099200000271234500000000000042"));
     assertThat(reihe.uebertragungszeitraum()).isEmpty();
     assertThat(reihe.positionen())
         .extracting(Mscons.Position::positionsnummer)
         .containsExactly(1, 2);
     assertThat(reihe.positionen().getFirst().werte().getFirst().zeit())
         .isEqualTo(new Mscons.Nutzungszeitpunkt(Instant.parse("2026-11-22T23:00:00Z")));
+  }
+
+  @Test
+  void liestStornoMitReferenzAufDasOriginal() {
+    var mscons =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF.replace("+9'", "+1'").replace("RFF+Z13:13025'", "RFF+ACW:M0'RFF+Z13:13006'")
+                    + "NAD+DP'LOC+172+51234567895'"));
+
+    assertThat(mscons.nachrichtenfunktion()).isEqualTo("1");
+    assertThat(mscons.stornoreferenz()).contains("M0");
+    assertThat(mscons.anforderungsreferenz()).isEmpty();
+    assertThat(mscons.pruefidentifikator()).isEqualTo(new Pruefidentifikator(13006));
+  }
+
+  @Test
+  void liestAnforderungsreferenz() {
+    var mscons =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF.replace("RFF+Z13", "RFF+AGI:AFN9523'RFF+Z13")
+                    + "NAD+DP'LOC+172+51234567895'"));
+
+    assertThat(mscons.anforderungsreferenz()).contains("AFN9523");
+    assertThat(mscons.stornoreferenz()).isEmpty();
+  }
+
+  @Test
+  void liestGeraetenummerUndKonfigurationsId() {
+    var mscons =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF
+                    + "NAD+DP'LOC+172+DE0099200000271234500000000000042'"
+                    + "RFF+MG:1ESY1160123456'RFF+AGK:K-4711'"
+                    + "LIN+1'PIA+5+1-1?:1.8.1:SRW'QTY+220:4711'DTM+7:202611222300?+00:303'"));
+
+    var reihe = mscons.messreihen().getFirst();
+    assertThat(reihe.geraetenummer()).contains("1ESY1160123456");
+    assertThat(reihe.konfigurationsId()).contains("K-4711");
+    assertThat(reihe.positionen()).hasSize(1);
+  }
+
+  @Test
+  void meldepunktOhneIdBleibtLeer() {
+    var mscons =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF
+                    + "NAD+DP'LOC+172'RFF+AGK:K-4711'"
+                    + "LIN+1'PIA+5+1-1?:1.29.0:SRW'QTY+Z18:1'"
+                    + "DTM+163:202611222300?+00:303'DTM+164:202611222315?+00:303'"));
+
+    var reihe = mscons.messreihen().getFirst();
+    assertThat(reihe.meldepunkt()).isEmpty();
+    assertThat(reihe.konfigurationsId()).contains("K-4711");
+  }
+
+  @Test
+  void liestAblesungAenderungUndStatusangaben() {
+    var mscons =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF.replace("13025", "13017")
+                    + "NAD+DP'LOC+172+DE0099200000271234500000000000042'"
+                    + "LIN+1'PIA+5+1-1?:1.8.1:SRW'"
+                    + "QTY+220:4711'DTM+9:20261122:102'DTM+7:202611222300?+00:303'"
+                    + "DTM+60:202611230600?+00:303'STS+Z33++Z84'STS+10+Z36'"
+                    + "QTY+67:4712'DTM+7:202611232300?+00:303'DTM+9:202611231655?+00:303'"
+                    + "STS+Z32++Z88'STS+Z40++Z74'"));
+
+    var werte = mscons.messreihen().getFirst().positionen().getFirst().werte();
+    assertThat(werte.getFirst().ablesung())
+        .contains(new Mscons.Ablesedatum(LocalDate.of(2026, 11, 22)));
+    assertThat(werte.getFirst().aenderungszeitpunkt())
+        .contains(Instant.parse("2026-11-23T06:00:00Z"));
+    assertThat(werte.getFirst().statusangaben())
+        .containsExactly(
+            new Mscons.Statusangabe("Z33", Optional.empty(), Optional.of("Z84")),
+            new Mscons.Statusangabe("10", Optional.of("Z36"), Optional.empty()));
+    assertThat(werte.getLast().ablesung())
+        .contains(new Mscons.Ablesezeitpunkt(Instant.parse("2026-11-23T16:55:00Z")));
+    assertThat(werte.getLast().aenderungszeitpunkt()).isEmpty();
+    assertThat(werte.getLast().statusangaben())
+        .extracting(Mscons.Statusangabe::kategorie)
+        .containsExactly("Z32", "Z40");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "DTM+9:2026112:102'    | WERT_UNGUELTIG      | 14 | 2 | 2",
+        "DTM+9:20260230:102'   | WERT_UNGUELTIG      | 14 | 2 | 2",
+        "DTM+9:20261122:101'   | WERT_UNGUELTIG      | 14 | 2 | 3",
+        "DTM+60:20261122:102'  | WERT_UNGUELTIG      | 14 | 2 | 3",
+        "STS++Z36'             | PFLICHTANGABE_FEHLT | 14 | 2 | 1"
+      })
+  void ungueltigeZusatzangaben(
+      String segment, Grund grund, int position, int element, int komponente) {
+    var segmente =
+        KOPF
+            + "NAD+DP'LOC+172+51234567895'LIN+1'PIA+5+1-1?:1.8.1:SRW'"
+            + "QTY+220:1'DTM+7:202611222300?+00:303'"
+            + segment.strip();
+
+    assertThat(fehler(segmente))
+        .extracting(
+            EdifactSyntaxFehler::grund,
+            EdifactSyntaxFehler::segmentposition,
+            EdifactSyntaxFehler::elementposition,
+            EdifactSyntaxFehler::komponentenposition)
+        .containsExactly(grund, position, element, komponente);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {"RFF+ACW'RFF+Z13:13006' | 4 | 2 | 2", "RFF+AGI'RFF+Z13:13025' | 4 | 2 | 2"})
+  void referenzenImKopfBrauchenEinenWert(
+      String segmente, int position, int element, int komponente) {
+    var fehler =
+        fehler(
+            "BGM+Z48+M1+9'DTM+137:202611230815?+00:303'"
+                + segmente.strip()
+                + "NAD+MS+9930000000034::293'NAD+MR+9910000000010::293'UNS+D'"
+                + "NAD+DP'LOC+172+51234567895'");
+
+    assertThat(fehler)
+        .extracting(
+            EdifactSyntaxFehler::grund,
+            EdifactSyntaxFehler::segmentposition,
+            EdifactSyntaxFehler::elementposition,
+            EdifactSyntaxFehler::komponentenposition)
+        .containsExactly(Grund.PFLICHTANGABE_FEHLT, position, element, komponente);
   }
 
   @Test
@@ -261,6 +410,41 @@ class MsconsTest {
   }
 
   @Test
+  void schreibtDieZusatzangabenInDerReihenfolgeDerMig() {
+    var lastgang =
+        leser.lesen(
+            Rohlinge.aus(
+                Rohlinge.MSCONS,
+                KOPF.replace("RFF+Z13", "RFF+AGI:AFN9523'RFF+Z13")
+                    + "NAD+DP'LOC+172'DTM+163:202611222300?+00:303'DTM+164:202611222315?+00:303'"
+                    + "RFF+MG:1ESY1160123456'RFF+AGK:K-4711'LIN+1'PIA+5+1-1?:1.8.1:SRW'"
+                    + "QTY+220:4711'DTM+7:202611222300?+00:303'DTM+9:20261122:102'"
+                    + "DTM+60:202611230600?+00:303'STS+Z33++Z84'STS+10+Z36'"));
+
+    var segmente =
+        new MsconsSchreiber('.')
+            .schreiben(lastgang).stream()
+                .map(segment -> segment.alsText(Trennzeichen.STANDARD))
+                .toList();
+
+    assertThat(segmente)
+        .containsSubsequence("DTM+137:202611230815?+00:303'", "RFF+AGI:AFN9523'", "RFF+Z13:13025'")
+        .containsSubsequence(
+            "LOC+172'",
+            "DTM+164:202611222315?+00:303'",
+            "RFF+MG:1ESY1160123456'",
+            "RFF+AGK:K-4711'",
+            "LIN+1'")
+        .containsSubsequence(
+            "QTY+220:4711'",
+            "DTM+7:202611222300?+00:303'",
+            "DTM+9:20261122:102'",
+            "DTM+60:202611230600?+00:303'",
+            "STS+Z33++Z84'",
+            "STS+10+Z36'");
+  }
+
+  @Test
   void modellregeln() {
     assertThatIllegalArgumentException()
         .isThrownBy(() -> new Mscons.Position(-1, "1-1:1.8.1", "SRW", List.of()));
@@ -283,9 +467,42 @@ class MsconsTest {
         .isThrownBy(() -> messwert(new BigDecimal("-" + "1".repeat(35))))
         .withMessageContaining("n..35");
     assertThat(messwert(new BigDecimal("-" + "1".repeat(34))).menge()).isNegative();
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> new Mscons.Statusangabe("", Optional.empty(), Optional.of("Z84")));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> new Mscons.Statusangabe("Z33", Optional.of(""), Optional.empty()));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> new Mscons.Statusangabe("Z33", Optional.empty(), Optional.of("")));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            new Mscons.Messreihe(
+                Optional.empty(), Optional.empty(), Optional.of(""), Optional.empty(), List.of()));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() ->
+            new Mscons.Messreihe(
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(""), List.of()));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> mscons(Optional.of(""), Optional.empty()));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> mscons(Optional.empty(), Optional.of("")));
     assertThatIllegalArgumentException().isThrownBy(() -> Mscons.Messwertstatus.ausCode("99"));
     assertThat(Mscons.Messwertstatus.ausCode("Z18"))
         .isEqualTo(Mscons.Messwertstatus.VORLAEUFIGER_WERT);
+  }
+
+  private static Mscons mscons(Optional<String> storno, Optional<String> anforderung) {
+    return new Mscons(
+        new Nachrichtenkopf("1", Nachrichtenkennung.MSCONS),
+        "Z48",
+        "M1",
+        "9",
+        Instant.EPOCH,
+        new Pruefidentifikator(13025),
+        storno,
+        anforderung,
+        MSB,
+        UtilmdTest.LIEFERANT,
+        List.of());
   }
 
   private static Mscons.Messwert messwert(BigDecimal menge) {

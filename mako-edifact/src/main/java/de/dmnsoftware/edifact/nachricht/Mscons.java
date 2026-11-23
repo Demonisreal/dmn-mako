@@ -6,6 +6,7 @@ import de.dmnsoftware.edifact.kennung.Meldepunkt;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,8 @@ public record Mscons(
     String nachrichtenfunktion,
     Instant nachrichtendatum,
     Pruefidentifikator pruefidentifikator,
+    Optional<String> stornoreferenz,
+    Optional<String> anforderungsreferenz,
     MarktpartnerId absender,
     MarktpartnerId empfaenger,
     List<Messreihe> messreihen)
@@ -31,16 +34,58 @@ public record Mscons(
     if (dokumentenname.isEmpty() || dokumentennummer.isEmpty() || nachrichtenfunktion.isEmpty()) {
       throw new IllegalArgumentException("BGM ist unvollständig");
     }
+    nichtLeer(stornoreferenz, "Leere Referenz RFF+ACW");
+    nichtLeer(anforderungsreferenz, "Leere Referenz RFF+AGI");
     messreihen = List.copyOf(messreihen);
   }
 
+  public Mscons(
+      Nachrichtenkopf kopf,
+      String dokumentenname,
+      String dokumentennummer,
+      String nachrichtenfunktion,
+      Instant nachrichtendatum,
+      Pruefidentifikator pruefidentifikator,
+      MarktpartnerId absender,
+      MarktpartnerId empfaenger,
+      List<Messreihe> messreihen) {
+    this(
+        kopf,
+        dokumentenname,
+        dokumentennummer,
+        nachrichtenfunktion,
+        nachrichtendatum,
+        pruefidentifikator,
+        Optional.empty(),
+        Optional.empty(),
+        absender,
+        empfaenger,
+        messreihen);
+  }
+
   public record Messreihe(
-      Meldepunkt meldepunkt,
+      Optional<Meldepunkt> meldepunkt,
       Optional<Messperiode> uebertragungszeitraum,
+      Optional<String> geraetenummer,
+      Optional<String> konfigurationsId,
       List<Position> positionen) {
 
     public Messreihe {
+      nichtLeer(geraetenummer, "Leere Gerätenummer");
+      nichtLeer(konfigurationsId, "Leere Konfigurations-ID");
       positionen = List.copyOf(positionen);
+    }
+
+    public Messreihe(
+        Meldepunkt meldepunkt,
+        Optional<Messperiode> uebertragungszeitraum,
+        List<Position> positionen) {
+      this(
+          Optional.of(meldepunkt),
+          uebertragungszeitraum,
+          Optional.empty(),
+          Optional.empty(),
+          positionen);
     }
   }
 
@@ -59,18 +104,28 @@ public record Mscons(
   }
 
   public record Messwert(
-      Messwertstatus status, BigDecimal menge, Optional<String> einheit, Messzeit zeit) {
+      Messwertstatus status,
+      BigDecimal menge,
+      Optional<String> einheit,
+      Messzeit zeit,
+      Optional<Ablesung> ablesung,
+      Optional<Instant> aenderungszeitpunkt,
+      List<Statusangabe> statusangaben) {
 
     public Messwert {
-      if (einheit.filter(String::isEmpty).isPresent()) {
-        throw new IllegalArgumentException("Leere Maßeinheit");
-      }
+      nichtLeer(einheit, "Leere Maßeinheit");
       if (menge.scale() < 0
           || menge.scale() > MENGE_LAENGE
           || menge.precision() > MENGE_LAENGE
           || menge.toPlainString().length() > MENGE_LAENGE) {
         throw new IllegalArgumentException("Menge passt nicht in n..35");
       }
+      statusangaben = List.copyOf(statusangaben);
+    }
+
+    public Messwert(
+        Messwertstatus status, BigDecimal menge, Optional<String> einheit, Messzeit zeit) {
+      this(status, menge, einheit, zeit, Optional.empty(), Optional.empty(), List.of());
     }
   }
 
@@ -79,6 +134,23 @@ public record Mscons(
   public record Messperiode(Instant beginn, Instant ende) implements Messzeit {}
 
   public record Nutzungszeitpunkt(Instant zeitpunkt) implements Messzeit {}
+
+  public sealed interface Ablesung permits Ablesedatum, Ablesezeitpunkt {}
+
+  public record Ablesedatum(LocalDate datum) implements Ablesung {}
+
+  public record Ablesezeitpunkt(Instant zeitpunkt) implements Ablesung {}
+
+  public record Statusangabe(String kategorie, Optional<String> status, Optional<String> anlass) {
+
+    public Statusangabe {
+      if (kategorie.isEmpty()) {
+        throw new IllegalArgumentException("STS ohne Statuskategorie");
+      }
+      nichtLeer(status, "Leerer Status in STS");
+      nichtLeer(anlass, "Leerer Statusanlass in STS");
+    }
+  }
 
   public enum Messwertstatus {
     WAHRER_WERT("220"),
@@ -107,6 +179,12 @@ public record Mscons(
           .filter(status -> status.code.equals(code))
           .findFirst()
           .orElseThrow(() -> new IllegalArgumentException("Unbekannter Mengenqualifier"));
+    }
+  }
+
+  private static void nichtLeer(Optional<String> angabe, String meldung) {
+    if (angabe.filter(String::isEmpty).isPresent()) {
+      throw new IllegalArgumentException(meldung);
     }
   }
 }

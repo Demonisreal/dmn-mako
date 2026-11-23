@@ -20,11 +20,14 @@ final class MsconsLeser {
     var zeiger = new Lesezeiger(rohling, trennzeichen);
     var beleg = zeiger.belegkopf(true);
     Pruefidentifikator pruefidentifikator = null;
+    Optional<String> stornoreferenz = Optional.empty();
+    Optional<String> anforderungsreferenz = Optional.empty();
     for (; !zeiger.amEnde() && !zeiger.steht("UNS"); zeiger.weiter()) {
-      if (zeiger.steht("RFF", "Z13")) {
-        pruefidentifikator = zeiger.umwandeln(0, 1, Pruefidentifikator::aus);
-      } else {
-        zeiger.merkePartner();
+      switch (zeiger.kennzeichen()) {
+        case "RFF+Z13" -> pruefidentifikator = zeiger.umwandeln(0, 1, Pruefidentifikator::aus);
+        case "RFF+ACW" -> stornoreferenz = Optional.of(zeiger.text(0, 1));
+        case "RFF+AGI" -> anforderungsreferenz = Optional.of(zeiger.text(0, 1));
+        default -> zeiger.merkePartner();
       }
     }
     if (pruefidentifikator == null) {
@@ -45,6 +48,8 @@ final class MsconsLeser {
         beleg.funktion(),
         beleg.datum(),
         pruefidentifikator,
+        stornoreferenz,
+        anforderungsreferenz,
         absender,
         empfaenger,
         messreihen);
@@ -54,14 +59,21 @@ final class MsconsLeser {
     zeiger.erwarte("NAD", "DP");
     zeiger.weiter();
     zeiger.erwarte("LOC", "172");
-    var meldepunkt = zeiger.umwandeln(1, 0, Meldepunkt::aus);
+    Optional<Meldepunkt> meldepunkt =
+        zeiger.optional(1, 0).isPresent()
+            ? Optional.of(zeiger.umwandeln(1, 0, Meldepunkt::aus))
+            : Optional.empty();
     zeiger.weiter();
     Optional<Instant> beginn = Optional.empty();
     Optional<Instant> ende = Optional.empty();
+    Optional<String> geraetenummer = Optional.empty();
+    Optional<String> konfigurationsId = Optional.empty();
     for (; !zeiger.amEnde() && !zeiger.steht("LIN") && !zeiger.steht("NAD"); zeiger.weiter()) {
       switch (zeiger.kennzeichen()) {
         case "DTM+163" -> beginn = Optional.of(zeiger.zeitpunkt());
         case "DTM+164" -> ende = Optional.of(zeiger.zeitpunkt());
+        case "RFF+MG" -> geraetenummer = Optional.of(zeiger.text(0, 1));
+        case "RFF+AGK" -> konfigurationsId = Optional.of(zeiger.text(0, 1));
         default -> {}
       }
     }
@@ -70,7 +82,7 @@ final class MsconsLeser {
     while (zeiger.steht("LIN")) {
       positionen.add(position(zeiger));
     }
-    return new Mscons.Messreihe(meldepunkt, zeitraum, positionen);
+    return new Mscons.Messreihe(meldepunkt, zeitraum, geraetenummer, konfigurationsId, positionen);
   }
 
   private Mscons.Position position(Lesezeiger zeiger) {
@@ -99,6 +111,9 @@ final class MsconsLeser {
     Optional<Instant> beginn = Optional.empty();
     Optional<Instant> ende = Optional.empty();
     Optional<Instant> nutzung = Optional.empty();
+    Optional<Mscons.Ablesung> ablesung = Optional.empty();
+    Optional<Instant> aenderung = Optional.empty();
+    var statusangaben = new ArrayList<Mscons.Statusangabe>();
     for (;
         !zeiger.amEnde() && !zeiger.steht("QTY") && !zeiger.steht("LIN") && !zeiger.steht("NAD");
         zeiger.weiter()) {
@@ -106,7 +121,15 @@ final class MsconsLeser {
         case "DTM+163" -> beginn = Optional.of(zeiger.zeitpunkt());
         case "DTM+164" -> ende = Optional.of(zeiger.zeitpunkt());
         case "DTM+7" -> nutzung = Optional.of(zeiger.zeitpunkt());
-        default -> {}
+        case "DTM+9" -> ablesung = Optional.of(ablesung(zeiger));
+        case "DTM+60" -> aenderung = Optional.of(zeiger.zeitpunkt());
+        default -> {
+          if (zeiger.steht("STS")) {
+            statusangaben.add(
+                new Mscons.Statusangabe(
+                    zeiger.text(0, 0), zeiger.optional(1, 0), zeiger.optional(2, 0)));
+          }
+        }
       }
     }
     var periode = periode(zeiger, beginn, ende);
@@ -115,7 +138,13 @@ final class MsconsLeser {
             ? periode.get()
             : new Mscons.Nutzungszeitpunkt(
                 nutzung.orElseThrow(() -> zeiger.fehlt("DTM+163/164 oder DTM+7")));
-    return new Mscons.Messwert(status, menge, einheit, zeit);
+    return new Mscons.Messwert(status, menge, einheit, zeit, ablesung, aenderung, statusangaben);
+  }
+
+  private static Mscons.Ablesung ablesung(Lesezeiger zeiger) {
+    return zeiger.optional(0, 2).filter("102"::equals).isPresent()
+        ? new Mscons.Ablesedatum(zeiger.datum())
+        : new Mscons.Ablesezeitpunkt(zeiger.zeitpunkt());
   }
 
   private static Optional<Mscons.Messperiode> periode(

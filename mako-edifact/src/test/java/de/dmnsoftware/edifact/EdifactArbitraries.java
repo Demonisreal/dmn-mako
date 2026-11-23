@@ -20,6 +20,7 @@ import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -37,6 +38,8 @@ public final class EdifactArbitraries {
       Instant.parse("2000-01-01T00:00:00Z").getEpochSecond() / 60;
   private static final long LETZTE_MINUTE =
       Instant.parse("2099-12-31T23:59:00Z").getEpochSecond() / 60;
+  private static final long ERSTER_TAG = LocalDate.of(2000, 1, 1).toEpochDay();
+  private static final long LETZTER_TAG = LocalDate.of(2099, 12, 31).toEpochDay();
 
   public record Segmentstrom(Trennzeichen trennzeichen, List<Segment> segmente) {}
 
@@ -254,9 +257,24 @@ public final class EdifactArbitraries {
                 Arbitraries.bigDecimals()
                     .between(new BigDecimal("-1000000000"), new BigDecimal("1000000000"))
                     .ofScale(stellen));
+    Arbitrary<Mscons.Ablesung> ablesung =
+        Arbitraries.oneOf(
+            Arbitraries.longs()
+                .between(ERSTER_TAG, LETZTER_TAG)
+                .map(tag -> new Mscons.Ablesedatum(LocalDate.ofEpochDay(tag))),
+            zeitpunkt().map(Mscons.Ablesezeitpunkt::new));
+    var statusangabe =
+        Combinators.combine(text(3), text(3).optional(), text(3).optional())
+            .as(Mscons.Statusangabe::new);
     var messwert =
         Combinators.combine(
-                Arbitraries.of(Mscons.Messwertstatus.class), menge, text(8).optional(), zeit)
+                Arbitraries.of(Mscons.Messwertstatus.class),
+                menge,
+                text(8).optional(),
+                zeit,
+                ablesung.optional(),
+                zeitpunkt().optional(),
+                statusangabe.list().ofMaxSize(3))
             .as(Mscons.Messwert::new);
     var position =
         Combinators.combine(
@@ -267,7 +285,12 @@ public final class EdifactArbitraries {
             .as(Mscons.Position::new);
     Arbitrary<Meldepunkt> meldepunkt = Arbitraries.oneOf(malo(), melo());
     var messreihe =
-        Combinators.combine(meldepunkt, periode.optional(), position.list().ofMaxSize(3))
+        Combinators.combine(
+                meldepunkt.optional(0.9),
+                periode.optional(),
+                text(35).optional(),
+                text(35).optional(),
+                position.list().ofMaxSize(3))
             .as(Mscons.Messreihe::new);
     return Combinators.combine(
             nachrichtenkopf(Arbitraries.just(Nachrichtenkennung.MSCONS)),
@@ -279,12 +302,21 @@ public final class EdifactArbitraries {
             marktpartner(),
             marktpartner())
         .flatAs((kopf, name, nummer, funktion, datum, pid, absender, empfaenger) ->
-            messreihe
-                .list()
-                .ofMaxSize(3)
-                .map(reihen ->
+            Combinators.combine(
+                    text(35).optional(), text(35).optional(), messreihe.list().ofMaxSize(3))
+                .as((storno, anforderung, reihen) ->
                     new Mscons(
-                        kopf, name, nummer, funktion, datum, pid, absender, empfaenger, reihen)));
+                        kopf,
+                        name,
+                        nummer,
+                        funktion,
+                        datum,
+                        pid,
+                        storno,
+                        anforderung,
+                        absender,
+                        empfaenger,
+                        reihen)));
   }
 
   public static Arbitrary<Aperak> aperak() {
