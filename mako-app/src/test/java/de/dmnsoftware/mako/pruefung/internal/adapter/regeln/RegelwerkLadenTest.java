@@ -35,7 +35,7 @@ class RegelwerkLadenTest {
   @Test
   void alleFuenfundzwanzigSchablonen() {
     assertThat(VERSION.regeln("UTILMD").orElseThrow().schablonen()).hasSize(21);
-    assertThat(VERSION.regeln("MSCONS").orElseThrow().schablonen()).hasSize(4);
+    assertThat(VERSION.regeln("MSCONS").orElseThrow().schablonen()).hasSize(5);
     assertThat(VERSION.regeln("APERAK").orElseThrow().schablonen()).isEmpty();
   }
 
@@ -47,7 +47,7 @@ class RegelwerkLadenTest {
     "UTILMD, 55006, 59", "UTILMD, 55007, 71", "UTILMD, 55008, 58", "UTILMD, 55009, 53",
     "UTILMD, 55010, 77", "UTILMD, 55011, 53", "UTILMD, 55012, 49", "UTILMD, 55037, 56",
     "UTILMD, 55036, 58", "UTILMD, 55038, 63", "UTILMD, 55016, 62", "UTILMD, 55017, 67",
-    "UTILMD, 55018, 69",
+    "UTILMD, 55018, 69", "MSCONS, 13006, 74",
   })
   void zeilenzahlJePidWieImAuszug(String typ, int pid, int zeilen) {
     var schablone =

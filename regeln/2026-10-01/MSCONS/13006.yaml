@@ -1,0 +1,88 @@
+formatversion: 1
+nachricht: MSCONS
+ahb: {version: "3.2", mig: "2.5", gueltig_ab: "2026-10-01", datei: "BDEW_MSCONS-AHB_3.2_gueltig-2026-10-01.pdf", kapitel: "12.4", seiten: [137, 139]}
+pid: 13006
+name: "Messwert Storno"
+lieferant: {rolle: "LF", richtung: eingang}
+antworten: []
+zeilenzahl: 74
+prozesse:
+  - {lfd_nr: 21460, prozess: "GPKE Teil 2", ablauf: "Übermittlung des Lieferscheins", schritt: 4, absender: "NB", empfaenger: "LF", zuordnung: {objekt: null, vorgang: "ZG-T32", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: null}
+  - {lfd_nr: 32260, prozess: "WiM Strom Teil 2", ablauf: "Stornierung Werte vom MSB", schritt: 2, absender: "MSB", empfaenger: "LF", zuordnung: {objekt: null, vorgang: "ZG-T32", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: null}
+  - {lfd_nr: 32360, prozess: "WiM Strom Teil 2", ablauf: "Stornierung von Zählerständen", schritt: 1, absender: "LF", empfaenger: "MSB", zuordnung: {objekt: null, vorgang: "ZG-T32", erweitert: null, objekteigenschaft: null}, stelle: "V", weg: "AS4", ebd: null}
+
+gruppen:
+  - {sg: "SG1", oeffnet: "00006", name: "Referenzangaben", status: [{s: "muss"}], q: "138:8492"}
+  - {sg: "SG1", oeffnet: "00009", name: "Prüfidentifikator", status: [{s: "muss"}], q: "138:8502"}
+  - {sg: "SG2", oeffnet: "00010", name: "MP-ID Absender", status: [{s: "muss"}], q: "138:8507"}
+  - {sg: "SG2", oeffnet: "00011", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "138:8520"}
+  - {sg: "SG5", oeffnet: "00013", name: "Name und Adresse", status: [{s: "muss", wenn: "[2001]"}], q: "138:8537"}
+  - {sg: "SG6", oeffnet: "00015", name: "Identifikationsangabe", status: [{s: "muss"}], q: "138:8542"}
+
+segmente:
+  - segment: {nr: "00002", tag: "UNB", kennung: "UNB+UNOC", name: "Nutzdaten-Kopfsegment", status: [{s: "muss"}], q: "137:8409"}
+    elemente:
+      - {de: "0001", codes: [{c: "UNOC", op: X}], q: "137:8410"}
+      - {de: "0002", codes: [{c: "3", op: X}], q: "137:8411"}
+      - {de: "0004", name: "MP-ID Absender", op: X, q: "137:8412"}
+      - {de: "0007", occ: 1, codes: [{c: "14", op: X}, {c: "500", op: X}, {c: "502", op: X}], q: "137:8413"}
+      - {de: "0010", name: "MP-ID Empfänger", op: X, q: "137:8419"}
+      - {de: "0007", occ: 2, codes: [{c: "14", op: X}, {c: "500", op: X}, {c: "502", op: X}], q: "137:8420"}
+      - {de: "0017", name: "Datum der Erstellung", op: X, q: "137:8426"}
+      - {de: "0019", name: "Uhrzeit der Erstellung", op: X, q: "137:8427"}
+      - {de: "0020", name: "Datenaustauschreferenz", op: X, wenn: "[918]", q: "137:8428"}
+      - {de: "0026", codes: [{c: "EM", op: X}, {c: "VL", op: X}], q: "137:8432"}
+      - {de: "0035", codes: [{c: "1", op: S, wenn: "[155]"}], q: "137:8435"}
+  - segment: {nr: "00003", tag: "UNH", kennung: "UNH", name: "Nachrichtenkopfsegment", status: [{s: "muss"}], q: "137:8440"}
+    elemente:
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "137:8441"}
+      - {de: "0065", codes: [{c: "MSCONS", op: X}], q: "137:8442"}
+      - {de: "0052", codes: [{c: "D", op: X}], q: "137:8444"}
+      - {de: "0054", codes: [{c: "04B", op: X}], q: "137:8445"}
+      - {de: "0051", codes: [{c: "UN", op: X}], q: "137:8446"}
+      - {de: "0057", codes: [{c: "2.5", op: X}], q: "137:8447"}
+  - segment: {nr: "00004", tag: "BGM", kennung: "BGM+7/270/Z27/Z28/Z41/Z42/Z85", name: "Beginn der Nachricht", status: [{s: "muss"}], q: "137:8453"}
+    elemente:
+      - {de: "1001", codes: [{c: "7", op: X}, {c: "270", op: X, wenn: "[547]"}, {c: "Z27", op: X}, {c: "Z28", op: X}, {c: "Z41", op: X}, {c: "Z42", op: X}, {c: "Z85", op: X}], q: "137:8454"}
+      - {de: "1004", name: "Dokumentennummer", op: X, q: "137:8466"}
+      - {de: "1225", codes: [{c: "1", op: X}], q: "137:8467"}
+  - segment: {nr: "00005", tag: "DTM", kennung: "DTM+137", name: "Nachrichtendatum", status: [{s: "muss"}], q: "138:8482"}
+    elemente:
+      - {de: "2005", codes: [{c: "137", op: X}], q: "138:8483"}
+      - {de: "2380", name: "Datum oder Uhrzeit oder Zeitspanne, Wert", op: X, wenn: "[931] [494]", q: "138:8485"}
+      - {de: "2379", codes: [{c: "303", op: X}], q: "138:8490"}
+  - segment: {nr: "00006", sg: "SG1", tag: "RFF", kennung: "RFF+ACW", name: "Referenzangaben", status: [{s: "muss"}], q: "138:8493"}
+    elemente:
+      - {de: "1153", codes: [{c: "ACW", op: X}], q: "138:8494"}
+      - {de: "1154", name: "Referenznummer", op: X, wenn: "[532]", q: "138:8497"}
+  - segment: {nr: "00009", sg: "SG1", tag: "RFF", kennung: "RFF+Z13", name: "Prüfidentifikator", status: [{s: "muss"}], q: "138:8503"}
+    elemente:
+      - {de: "1153", codes: [{c: "Z13", op: X}], q: "138:8504"}
+      - {de: "1154", codes: [{c: "13006", op: X}], q: "138:8505"}
+  - segment: {nr: "00010", sg: "SG2", tag: "NAD", kennung: "NAD+MS", name: "MP-ID Absender", status: [{s: "muss"}], q: "138:8508"}
+    elemente:
+      - {de: "3035", codes: [{c: "MS", op: X}], q: "138:8509"}
+      - {de: "3039", name: "MP-ID", op: X, q: "138:8512"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}, {c: "332", op: X}], q: "138:8513"}
+  - segment: {nr: "00011", sg: "SG2", tag: "NAD", kennung: "NAD+MR", name: "MP-ID Empfänger", status: [{s: "muss"}], q: "138:8521"}
+    elemente:
+      - {de: "3035", codes: [{c: "MR", op: X}], q: "138:8522"}
+      - {de: "3039", name: "MP-ID", op: X, q: "138:8523"}
+      - {de: "3055", codes: [{c: "9", op: X}, {c: "293", op: X}, {c: "332", op: X}], q: "138:8524"}
+  - segment: {nr: "00012", tag: "UNS", kennung: "UNS+D", name: "Abschnitts-Kontrollsegment", status: [{s: "muss"}], q: "138:8533"}
+    elemente:
+      - {de: "0081", codes: [{c: "D", op: X}], q: "138:8534"}
+  - segment: {nr: "00013", sg: "SG5", tag: "NAD", kennung: "NAD+DP", name: "Name und Adresse", status: [{s: "muss"}], q: "138:8539"}
+    elemente:
+      - {de: "3035", codes: [{c: "DP", op: X}], q: "138:8540"}
+  - segment: {nr: "00015", sg: "SG6", tag: "LOC", kennung: "LOC+172", name: "Identifikationsangabe", status: [{s: "muss"}], q: "138:8543"}
+    elemente:
+      - {de: "3227", codes: [{c: "172", op: X}], q: "139:8554"}
+  - segment: {nr: "00039", tag: "UNT", kennung: "UNT", name: "Nachrichten-Endesegment", status: [{s: "muss"}], q: "139:8558"}
+    elemente:
+      - {de: "0074", name: "Anzahl der Segmente in einer Nachricht", op: X, q: "139:8559"}
+      - {de: "0062", name: "Nachrichten-Referenznummer", op: X, q: "139:8561"}
+  - segment: {nr: "00040", tag: "UNZ", kennung: "UNZ", name: "Nutzdaten-Endesegment", status: [{s: "muss"}], q: "139:8565"}
+    elemente:
+      - {de: "0036", name: "Datenaustauschzähler", op: X, q: "139:8566"}
+      - {de: "0020", name: "Datenaustauschreferenz", op: X, q: "139:8567"}

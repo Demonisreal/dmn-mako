@@ -1,0 +1,7 @@
+formatversion: 1
+nachricht: gemeinsam
+inhalt: "Vollständigkeit von Zeitreihen, ERC Z30"
+fehler: {erc: "Z30", verstoss: ZEITREIHE_UNVOLLSTAENDIG}
+lesart: "Fehlerort: Das AHB-A nennt für Z30 weder FTX+Z02 (Pflicht nur bei Z21, Z29, Z35, Z38 bis Z41, AHB-A S. 12) noch einen eigenen Ort. Es bleibt das allgemeine freie Textsegment SG4 FTX+ABO (Soll bei Fehlerinhalt, AHB-A S. 29, Z. 1348). Der Ort ist also optional und eine Lesart. Zeitraum: Beginn und Ende der SG6 (DTM+163/164), die Werte stehen in SG10 je LIN. Nach MSCONS-AHB S. 8 gehören an einem Tag mit Zeitumstellung 100 Viertelstunden in den Zeitraum und beide Grenzen der SG10-Zeitangaben liegen im Zeitraum. Fehlende Werte sind laut MSCONS-AHB S. 65 durch Ersatz- oder vorläufige Werte zu füllen, der Lastgang soll also lückenlos sein."
+pruefungen:
+  - {nachricht: "MSCONS", pids: [13018, 13025], raster: "PT15M", zeitraum: {beginn: "SG6/DTM+163", ende: "SG6/DTM+164"}, werte: {beginn: "SG10/DTM+163", ende: "SG10/DTM+164", je: "SG9"}, regeln: [lueckenlos, ohne_ueberschneidung, im_raster, im_zeitraum], q: "APERAK-AHB 42:1932; MSCONS-AHB 8:323, 65:3851"}

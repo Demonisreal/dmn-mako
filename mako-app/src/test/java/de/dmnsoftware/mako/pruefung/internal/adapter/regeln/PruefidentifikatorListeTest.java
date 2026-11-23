@@ -50,6 +50,7 @@ class PruefidentifikatorListeTest {
         "MSCONS; 13018; MSB|NB; LF|MSB|NB|ÜNB; true; false",
         "MSCONS; 13019; MSB|NB; LF|NB|RB HKN-R; true; false",
         "MSCONS; 13025; MSB|NB; LF|NB|RB HKN-R|ÜNB; true; false",
+        "MSCONS; 13006; LF|MSB|NB; LF|MSB|NB|ÜNB; true; false",
       })
   void schablonenPidMitRollen(
       String typ,
@@ -69,11 +70,11 @@ class PruefidentifikatorListeTest {
   }
 
   @Test
-  void genauFuenfundzwanzigSchablonenDavonAchtzehnAnUns() {
+  void genauSechsundzwanzigSchablonenDavonNeunzehnAnUns() {
     var schablonen = LISTE.angaben().stream().filter(Pidangabe::schablone).toList();
 
-    assertThat(schablonen).hasSize(25);
-    assertThat(schablonen.stream().filter(Pidangabe::empfaengerLieferant)).hasSize(18);
+    assertThat(schablonen).hasSize(26);
+    assertThat(schablonen.stream().filter(Pidangabe::empfaengerLieferant)).hasSize(19);
   }
 
   @Test

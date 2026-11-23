@@ -331,6 +331,12 @@ bedingungen:
     pruefbarkeit: nein
     q: "33:1876"
     beschreibung: "Wert aus der MSCONS, mit der der Zählerstand geliefert wurde."
+  "532":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "138:8497"
+    beschreibung: "Hier steht die Dokumentennummer (BGM, DE1004) der stornierten MSCONS; deren BGM-Code ist 7, Z27, Z28, 270, Z41, Z42 oder Z85."
   "535":
     art: hinweis
     wirkung: hinweis
@@ -349,6 +355,12 @@ bedingungen:
     pruefbarkeit: nein
     q: "28:1594"
     beschreibung: "Ein Korrekturgrund ist nötig, wenn ein früher gesendeter Wert nach Storno ersetzt wird."
+  "547":
+    art: hinweis
+    wirkung: hinweis
+    pruefbarkeit: nein
+    q: "137:8454"
+    beschreibung: "Der BGM-Code 270 gilt nur für das Stornieren eines Lieferscheins, der vor dem 01.04.2021 erstellt wurde."
   "551":
     art: hinweis
     wirkung: hinweis
