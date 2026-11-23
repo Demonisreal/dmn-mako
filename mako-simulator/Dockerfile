@@ -9,6 +9,7 @@ COPY .mvn .mvn
 COPY pom.xml ./
 COPY mako-kalender/pom.xml mako-kalender/
 COPY mako-edifact/pom.xml mako-edifact/
+COPY mako-testdaten/pom.xml mako-testdaten/
 COPY mako-app/pom.xml mako-app/
 COPY mako-simulator/pom.xml mako-simulator/
 RUN ./mvnw -B -pl mako-simulator -am dependency:go-offline
