@@ -24,4 +24,9 @@ class NeuzustellungConfig {
     return new Neuzustellung(
         gescheiterte, new JdbcAufgegebeneEreignisse(jdbc, uhr), einstellungen, messwerte);
   }
+
+  @Bean
+  OffeneEreignisse offeneEreignisse(JdbcClient jdbc, Clock uhr) {
+    return new OffeneEreignisse(jdbc, uhr);
+  }
 }
