@@ -17,7 +17,10 @@ import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Contrl;
+import de.dmnsoftware.edifact.syntax.Datenelement;
+import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
+import de.dmnsoftware.edifact.testdaten.Rohnachricht;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
@@ -39,8 +42,10 @@ import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -346,20 +351,43 @@ class LieferantenwechselTest {
     return fakes.vorgaenge.laden(vorgang).orElseThrow().kopf().vorgangsnummer();
   }
 
+  @Test
+  void bestaetigungMerktDieMessstelleZurMarktlokation() {
+    var vorgang = anlegen();
+    var melo = new Testkennungen(7).melo();
+    var bestaetigung =
+        new Partnernachrichten(JETZT)
+            .anmeldebestaetigung(
+                new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-1"),
+                vorgangsnummer(vorgang),
+                malo,
+                mitternacht(BEGINN),
+                Partnernachrichten.Anlass.WECHSEL);
+    var segmente = new ArrayList<>(bestaetigung.segmente());
+    var lokation =
+        segmente.indexOf(new Segment("LOC", Datenelement.of("Z16"), Datenelement.of(malo.id())));
+    segmente.add(
+        lokation + 1, new Segment("LOC", Datenelement.of("Z17"), Datenelement.of(melo.id())));
+
+    verarbeiten(bestaetigung(new Rohnachricht(bestaetigung.kopf(), segmente)));
+
+    var marktlokation = fakes.vorgaenge.laden(vorgang).orElseThrow().kopf().marktlokation();
+    assertThat(fakes.marktlokationen.melos).containsEntry(marktlokation.id(), Set.of(melo.id()));
+  }
+
   private NachrichtGeprueft bestaetigung(UUID vorgang, LocalDate beginn) {
-    return geprueft(
-        MANDANT,
+    return bestaetigung(
         new Partnernachrichten(JETZT)
             .anmeldebestaetigung(
                 new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-1"),
                 vorgangsnummer(vorgang),
                 malo,
                 mitternacht(beginn),
-                Partnernachrichten.Anlass.WECHSEL),
-        NETZ,
-        "NB-1",
-        "55002",
-        JETZT);
+                Partnernachrichten.Anlass.WECHSEL));
+  }
+
+  private NachrichtGeprueft bestaetigung(Rohnachricht nachricht) {
+    return geprueft(MANDANT, nachricht, NETZ, "NB-1", "55002", JETZT);
   }
 
   private NachrichtGeprueft anfrage(String vorgangsnummer, LocalDate uebertragungstag) {

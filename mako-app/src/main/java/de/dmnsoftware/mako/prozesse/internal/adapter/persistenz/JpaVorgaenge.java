@@ -99,7 +99,7 @@ class JpaVorgaenge implements Vorgaenge {
         default -> {}
       }
     }
-    vorgaenge.save(vorgang);
+    vorgaenge.saveAndFlush(vorgang);
     schritte.save(
         new VorgangsschrittEntity(
             UUID.randomUUID(),

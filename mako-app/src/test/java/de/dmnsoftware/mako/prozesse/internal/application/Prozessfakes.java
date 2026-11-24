@@ -164,6 +164,7 @@ final class Prozessfakes {
   static final class Lokationen implements Marktlokationen {
 
     final Map<String, Marktlokation> lokationen = new HashMap<>();
+    final Map<UUID, Set<String>> melos = new HashMap<>();
 
     @Override
     public Optional<Marktlokation> zurMalo(String malo) {
@@ -176,6 +177,11 @@ final class Prozessfakes {
           new Marktlokation(UUID.randomUUID(), malo, netzbetreiber, Messtechnik.UNBEKANNT);
       lokationen.put(malo, marktlokation);
       return marktlokation;
+    }
+
+    @Override
+    public void meloMerken(UUID marktlokation, String melo) {
+      melos.computeIfAbsent(marktlokation, _ -> new HashSet<>()).add(melo);
     }
   }
 

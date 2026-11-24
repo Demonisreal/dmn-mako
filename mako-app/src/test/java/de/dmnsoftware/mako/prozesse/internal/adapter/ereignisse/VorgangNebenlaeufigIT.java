@@ -14,13 +14,17 @@ import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
 import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.Prozessattrappen;
-import de.dmnsoftware.mako.prozesse.internal.application.Belieferung;
-import de.dmnsoftware.mako.prozesse.internal.application.Belieferungen;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import de.dmnsoftware.mako.prozesse.internal.application.Prozess;
+import de.dmnsoftware.mako.prozesse.internal.application.Referenzart;
+import de.dmnsoftware.mako.prozesse.internal.application.Vorgaenge;
+import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion;
+import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Vorgangsschritt;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -49,23 +53,28 @@ class VorgangNebenlaeufigIT {
   private static final AtomicBoolean ANHALTEN = new AtomicBoolean();
   private static final CountDownLatch ANGEHALTEN = new CountDownLatch(1);
   private static final CountDownLatch WEITER = new CountDownLatch(1);
-  private static final AtomicInteger PRUEFUNGEN = new AtomicInteger();
+  private static final AtomicInteger FORTSCHREIBUNGEN = new AtomicInteger();
 
   @TestConfiguration(proxyBeanMethods = false)
   static class Halt {
 
     @Bean
     @Primary
-    Belieferungen anhaltendeBelieferungen(@Qualifier("jpaBelieferungen") Belieferungen echte) {
-      return new Belieferungen() {
+    Vorgaenge anhaltendeVorgaenge(@Qualifier("jpaVorgaenge") Vorgaenge echte) {
+      return new Vorgaenge() {
         @Override
-        public Optional<Belieferung> am(UUID marktlokation, LocalDate tag) {
-          return echte.am(marktlokation, tag);
+        public void anlegen(Prozess prozess, List<Aktion> aktionen, Instant jetzt) {
+          echte.anlegen(prozess, aktionen, jetzt);
         }
 
         @Override
-        public boolean ueberschneidet(UUID marktlokation, LocalDate beginn) {
-          PRUEFUNGEN.incrementAndGet();
+        public void fortschreiben(
+            Prozess prozess,
+            Vorgangsschritt<?, ?> schritt,
+            Optional<UUID> nachricht,
+            Map<String, String> details,
+            Instant jetzt) {
+          FORTSCHREIBUNGEN.incrementAndGet();
           if (ANHALTEN.compareAndSet(true, false)) {
             ANGEHALTEN.countDown();
             try {
@@ -74,21 +83,32 @@ class VorgangNebenlaeufigIT {
               Thread.currentThread().interrupt();
             }
           }
-          return echte.ueberschneidet(marktlokation, beginn);
+          echte.fortschreiben(prozess, schritt, nachricht, details, jetzt);
         }
 
         @Override
-        public void anlegen(
-            UUID marktlokation,
-            String kundennummer,
-            LocalDate beginn,
-            Optional<LocalDate> vertragsbindungBis) {
-          echte.anlegen(marktlokation, kundennummer, beginn, vertragsbindungBis);
+        public Optional<Prozess> laden(UUID vorgang) {
+          return echte.laden(vorgang);
         }
 
         @Override
-        public void beenden(UUID marktlokation, LocalDate ende) {
-          echte.beenden(marktlokation, ende);
+        public Optional<UUID> zurReferenz(Referenzart art, String partner, String wert) {
+          return echte.zurReferenz(art, partner, wert);
+        }
+
+        @Override
+        public void verweisen(UUID vorgang, Referenzart art, String partner, String wert) {
+          echte.verweisen(vorgang, art, partner, wert);
+        }
+
+        @Override
+        public Optional<UUID> offenerLieferbeginn(UUID marktlokation, LocalDate zuordnungsbeginn) {
+          return echte.offenerLieferbeginn(marktlokation, zuordnungsbeginn);
+        }
+
+        @Override
+        public Optional<UUID> offenesLieferende(UUID marktlokation) {
+          return echte.offenesLieferende(marktlokation);
         }
       };
     }
@@ -131,16 +151,14 @@ class VorgangNebenlaeufigIT {
             "55002",
             Instant.now()));
     assertThat(ANGEHALTEN.await(10, TimeUnit.SECONDS)).isTrue();
-    jdbc.sql("update prozesse.vorgang set version = version + 1 where id = :id")
-        .param("id", vorgang)
-        .update();
+    gleichzeitigVersendet(vorgang);
     WEITER.countDown();
 
     await()
         .atMost(Duration.ofSeconds(20))
         .untilAsserted(() -> assertThat(status(vorgang)).isEqualTo("ZUGEORDNET"));
-    assertThat(schritte(vorgang)).containsExactly("BESTAETIGT");
-    assertThat(PRUEFUNGEN).hasValue(2);
+    assertThat(schritte(vorgang)).containsExactly("VERSENDET", "BESTAETIGT");
+    assertThat(FORTSCHREIBUNGEN).hasValue(2);
     assertThat(
             jdbc.sql(
                     "select count(*) from prozesse.belieferung b join prozesse.marktlokation m"
@@ -149,6 +167,28 @@ class VorgangNebenlaeufigIT {
                 .query(Long.class)
                 .single())
         .isEqualTo(1);
+  }
+
+  private void gleichzeitigVersendet(UUID vorgang) {
+    jdbc.sql(
+            """
+            update prozesse.vorgang
+            set version = version + 1, schrittnummer = schrittnummer + 1, status = 'GESENDET'
+            where id = :id
+            """)
+        .param("id", vorgang)
+        .update();
+    jdbc.sql(
+            """
+            insert into prozesse.vorgang_schritt
+              (id, mandant_id, vorgang_id, nummer, ereignis, von_status, nach_status, ergebnis,
+               details, zeitpunkt)
+            select gen_random_uuid(), mandant_id, id, schrittnummer, 'VERSENDET', 'ANGELEGT',
+                   'GESENDET', 'WEITER', '{}', now()
+            from prozesse.vorgang where id = :id
+            """)
+        .param("id", vorgang)
+        .update();
   }
 
   private String status(UUID vorgang) {

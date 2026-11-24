@@ -16,4 +16,6 @@ interface VorgangRepository extends Repository<VorgangEntity, UUID> {
       String art, UUID marktlokation);
 
   VorgangEntity save(VorgangEntity vorgang);
+
+  VorgangEntity saveAndFlush(VorgangEntity vorgang);
 }

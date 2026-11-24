@@ -29,6 +29,13 @@ class JpaMarktlokationen implements Marktlokationen {
                 UUID.randomUUID(), malo, netzbetreiber, Messtechnik.UNBEKANNT.name())));
   }
 
+  @Override
+  public void meloMerken(UUID marktlokation, String melo) {
+    var eintrag = marktlokationen.findById(marktlokation).orElseThrow();
+    eintrag.meloMerken(melo);
+    marktlokationen.save(eintrag);
+  }
+
   private static Marktlokation marktlokation(MarktlokationEntity marktlokation) {
     return new Marktlokation(
         marktlokation.id(),

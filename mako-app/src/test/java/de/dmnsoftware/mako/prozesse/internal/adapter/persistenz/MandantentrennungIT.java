@@ -170,6 +170,24 @@ class MandantentrennungIT {
                     "vorgang",
                     daten.vorgang())),
         Map.entry(
+            "VorgangRepository#saveAndFlush",
+            daten ->
+                schreibenAendertNichts(
+                    () ->
+                        vorgaenge.saveAndFlush(
+                            new VorgangEntity(
+                                daten.vorgang(),
+                                "LIEFERBEGINN",
+                                daten.marktlokation(),
+                                "9900000000045",
+                                LocalDate.of(2026, 12, 1),
+                                "VX",
+                                "K",
+                                null,
+                                Instant.now())),
+                    "vorgang",
+                    daten.vorgang())),
+        Map.entry(
             "VorgangsschrittRepository#findByVorgangOrderByNummer",
             daten -> assertThat(schritte.findByVorgangOrderByNummer(daten.vorgang())).isEmpty()),
         Map.entry(

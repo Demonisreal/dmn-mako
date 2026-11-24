@@ -86,11 +86,15 @@ public class NachrichtVerarbeiten {
       switch (vorfall.pruefidentifikator()) {
         case "55002" ->
             antwort(
-                geprueft,
-                vorgang,
-                new Lieferbeginnereignis.Bestaetigt(datum(vorgang.beginn().orElseThrow())),
-                Optional.empty(),
-                jetzt);
+                    geprueft,
+                    vorgang,
+                    new Lieferbeginnereignis.Bestaetigt(datum(vorgang.beginn().orElseThrow())),
+                    Optional.empty(),
+                    jetzt)
+                .ifPresent(marktlokation ->
+                    vorgang
+                        .messlokationen()
+                        .forEach(melo -> marktlokationen.meloMerken(marktlokation, melo.id())));
         case "55003" ->
             antwort(
                 geprueft,
@@ -112,21 +116,21 @@ public class NachrichtVerarbeiten {
     }
   }
 
-  private void antwort(
+  private Optional<UUID> antwort(
       NachrichtGeprueft geprueft,
       Utilmd.Vorgang vorgang,
       Lieferbeginnereignis ereignis,
       Optional<String> code,
       Instant jetzt) {
-    vorgang
+    return vorgang
         .bezugsvorgang()
         .flatMap(eigener -> vorgaenge.zurReferenz(Referenzart.VORGANGSNUMMER_EIGEN, "", eigener))
         .filter(_ -> eingaenge.erstmals(geprueft.nachricht(), vorgang.vorgangsnummer(), jetzt))
         .flatMap(vorgaenge::laden)
-        .ifPresent(prozess -> {
-          if (prozess instanceof Prozess.Beginn) {
-            fuehrung.anwenden(prozess, ereignis, Optional.of(geprueft.nachricht()), code, jetzt);
-          }
+        .filter(Prozess.Beginn.class::isInstance)
+        .map(prozess -> {
+          fuehrung.anwenden(prozess, ereignis, Optional.of(geprueft.nachricht()), code, jetzt);
+          return prozess.kopf().marktlokation().id();
         });
   }
 
