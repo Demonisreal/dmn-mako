@@ -22,6 +22,12 @@ spring:
           enabled: false
       republish-outstanding-events-on-restart: true
       completion-mode: delete
+  kafka:
+    producer:
+      properties:
+        max.block.ms: 10000
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 30000
 
 springdoc:
   paths-to-match: /api/vertrieb/**
