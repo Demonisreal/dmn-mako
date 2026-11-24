@@ -87,6 +87,10 @@ class VorgangsschrittEntity {
     return nachStatus;
   }
 
+  Map<String, String> details() {
+    return details;
+  }
+
   String ergebnis() {
     return ergebnis;
   }

@@ -18,6 +18,7 @@ import de.dmnsoftware.mako.pruefung.api.Ausgangsbefund;
 import de.dmnsoftware.mako.pruefung.api.Ausgangspruefung;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -57,12 +58,24 @@ class AusgangsnachrichtenIT {
                             Testnachrichten.KUNDE,
                             Testnachrichten.ANSCHRIFT,
                             Testnachrichten.BILANZKREIS))),
-        Stream.of(
-                new Beendigungsentscheidung.Zustimmung("A36", LocalDate.of(2026, 11, 1)),
-                new Beendigungsentscheidung.Widerspruch("A35"),
-                new Beendigungsentscheidung.Widerspruch("A43"))
-            .map(entscheidung ->
-                Beendigungsantwortbau.bauen(KOPF, "V2", MALO, "NB-1", "E03", entscheidung)));
+        Stream.concat(
+            Stream.of(
+                Anmeldungsbau.bauen(
+                    KOPF,
+                    "V3",
+                    MALO,
+                    LocalDate.of(2026, 11, 1),
+                    Wechselgrund.WECHSEL,
+                    Kundenart.KEIN_HAUSHALT,
+                    new Utilmd.Name(List.of("Muster Metallbau GmbH"), "Z02"),
+                    Testnachrichten.ANSCHRIFT,
+                    Testnachrichten.BILANZKREIS)),
+            Stream.of(
+                    new Beendigungsentscheidung.Zustimmung("A36", LocalDate.of(2026, 11, 1)),
+                    new Beendigungsentscheidung.Widerspruch("A35"),
+                    new Beendigungsentscheidung.Widerspruch("A43"))
+                .map(entscheidung ->
+                    Beendigungsantwortbau.bauen(KOPF, "V2", MALO, "NB-1", "E03", entscheidung))));
   }
 
   @ParameterizedTest

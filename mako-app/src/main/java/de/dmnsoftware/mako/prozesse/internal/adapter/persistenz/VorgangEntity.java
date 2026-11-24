@@ -198,6 +198,10 @@ class VorgangEntity {
     return antwortQuittiert;
   }
 
+  Instant geaendertUm() {
+    return geaendertUm;
+  }
+
   Instant angelegtUm() {
     return angelegtUm;
   }

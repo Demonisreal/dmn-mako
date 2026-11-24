@@ -16,6 +16,7 @@ import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -65,6 +66,7 @@ class MandantentrennungIT {
   private final FristRepository fristen;
   private final VorgangsreferenzRepository referenzen;
   private final EingangVerarbeitetRepository eingaenge;
+  private final ApiAnfrageRepository anfragen;
   private final Zuordnungsauskunft auskunft;
   private Bestand fremd;
 
@@ -80,6 +82,7 @@ class MandantentrennungIT {
       FristRepository fristen,
       VorgangsreferenzRepository referenzen,
       EingangVerarbeitetRepository eingaenge,
+      ApiAnfrageRepository anfragen,
       Zuordnungsauskunft auskunft) {
     this.kontext = kontext;
     this.jdbc = jdbc;
@@ -91,6 +94,7 @@ class MandantentrennungIT {
     this.fristen = fristen;
     this.referenzen = referenzen;
     this.eingaenge = eingaenge;
+    this.anfragen = anfragen;
     this.auskunft = auskunft;
   }
 
@@ -269,6 +273,25 @@ class MandantentrennungIT {
                           .query(Long.class)
                           .single())
                   .isEqualTo(1);
+            }),
+        Map.entry(
+            "ApiAnfrageRepository#findById",
+            daten -> assertThat(anfragen.findById(daten.nachricht().toString())).isEmpty()),
+        Map.entry(
+            "ApiAnfrageRepository#save",
+            daten -> {
+              transaktion.executeWithoutResult(_ ->
+                  anfragen.save(
+                      new ApiAnfrageEntity(
+                          daten.nachricht().toString(), "anders", daten.vorgang(), Instant.now())));
+              assertThat(fingerabdruck(daten.nachricht().toString(), MANDANT)).isEqualTo("fremd");
+            }),
+        Map.entry(
+            "ApiAnfrageRepository#aufraeumen",
+            daten -> {
+              transaktion.executeWithoutResult(
+                  _ -> anfragen.aufraeumen(Instant.now().minus(Duration.ofHours(1))));
+              assertThat(fingerabdruck(daten.nachricht().toString(), MANDANT)).isEqualTo("fremd");
             }));
   }
 
@@ -402,6 +425,15 @@ class MandantentrennungIT {
         .param("mandant", MANDANT)
         .param("nachricht", nachricht)
         .update();
+    jdbc.sql(
+            """
+            insert into prozesse.api_anfrage (mandant_id, schluessel, inhalt_sha256, vorgang_id, angelegt_um)
+            values (:mandant, :schluessel, 'fremd', :vorgang, now())
+            """)
+        .param("mandant", MANDANT)
+        .param("schluessel", nachricht.toString())
+        .param("vorgang", vorgang)
+        .update();
     fremd = new Bestand(malo, marktlokation, belieferung, vorgang, nummer, frist, nachricht);
   }
 
@@ -446,6 +478,16 @@ class MandantentrennungIT {
   private String zeile(String tabelle, UUID id) {
     return jdbc.sql("select row_to_json(t)::text from prozesse." + tabelle + " t where id = :id")
         .param("id", id)
+        .query(String.class)
+        .single();
+  }
+
+  private String fingerabdruck(String schluessel, String mandant) {
+    return jdbc.sql(
+            "select inhalt_sha256 from prozesse.api_anfrage"
+                + " where schluessel = :schluessel and mandant_id = :mandant")
+        .param("schluessel", schluessel)
+        .param("mandant", mandant)
         .query(String.class)
         .single();
   }

@@ -66,6 +66,30 @@ final class Prozessfakes {
         uhr);
   }
 
+  final Map<String, ApiAnfragen.ApiAnfrage> anfragen = new HashMap<>();
+
+  Lieferanmeldungen lieferanmeldungen() {
+    ApiAnfragen speicher =
+        new ApiAnfragen() {
+          @Override
+          public Optional<ApiAnfrage> zumSchluessel(String schluessel) {
+            return Optional.ofNullable(anfragen.get(schluessel));
+          }
+
+          @Override
+          public void merken(String schluessel, String fingerabdruck, UUID vorgang, Instant jetzt) {
+            anfragen.put(schluessel, new ApiAnfrage(vorgang, fingerabdruck));
+          }
+
+          @Override
+          public int aufraeumen(Instant vor) {
+            return 0;
+          }
+        };
+    return new Lieferanmeldungen(
+        speicher, _ -> Optional.empty(), lieferbeginnAnlegen(), rechner, uhr);
+  }
+
   VersandVerbuchen versandVerbuchen() {
     return new VersandVerbuchen(vorgaenge, fuehrung(), uhr);
   }

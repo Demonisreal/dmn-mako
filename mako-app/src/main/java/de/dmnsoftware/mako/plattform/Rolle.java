@@ -8,7 +8,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 enum Rolle {
   SACHBEARBEITUNG("sachbearbeitung"),
   TEAMLEITUNG("teamleitung"),
-  ADMIN("admin");
+  ADMIN("admin"),
+  VERTRIEB("vertrieb");
 
   private final String keycloakName;
 

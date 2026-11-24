@@ -1,0 +1,254 @@
+openapi: 3.1.0
+info:
+  title: mako Vertrieb
+  version: "1"
+servers:
+- url: /
+paths:
+  /api/vertrieb/lieferanmeldungen:
+    post:
+      operationId: anmelden
+      parameters:
+      - description: "UUID je fachlicher Anmeldung. Eine Wiederholung mit gleichem\
+          \ Schlüssel und gleichem Inhalt liefert dieselbe Anmeldung, 24 Stunden lang."
+        in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Lieferanmeldung"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Anmeldestand"
+          description: Anmeldung angenommen
+          headers:
+            Location:
+              description: Adresse des Stands
+              style: simple
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Anfrage ist formal ungültig
+        "401":
+          description: Kein oder kein gültiges Token
+        "403":
+          description: Rolle oder Mandant fehlt
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Für Marktlokation und Beginn läuft schon eine Anmeldung
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Prüfziffer falsch, Vorlauffrist unterschritten oder Idempotency-Key\
+            \ mit anderem Inhalt"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Werktagskalender für das laufende Jahr fehlt
+      security:
+      - token: []
+      summary: Lieferbeginn für eine Marktlokation beim Netzbetreiber anmelden
+      tags:
+      - Lieferanmeldungen
+  /api/vertrieb/lieferanmeldungen/{id}:
+    get:
+      operationId: stand
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Anmeldestand"
+          description: Aktueller Stand
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Anfrage ist formal ungültig
+        "401":
+          description: Kein oder kein gültiges Token
+        "403":
+          description: Rolle oder Mandant fehlt
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Keine Anmeldung mit dieser ID für den Mandanten
+      security:
+      - token: []
+      summary: Stand einer Lieferanmeldung abfragen
+      tags:
+      - Lieferanmeldungen
+components:
+  schemas:
+    Ablehnung:
+      type: object
+      properties:
+        code:
+          type: string
+    Anmeldestand:
+      type: object
+      properties:
+        ablehnung:
+          $ref: "#/components/schemas/Ablehnung"
+        geaendertUm:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        malo:
+          type: string
+        stand:
+          type: string
+          enum:
+          - ANGELEGT
+          - GESENDET
+          - ANERKANNT
+          - BESTAETIGT
+          - ABGELEHNT
+          - ABGEWIESEN
+          - IN_KLAERUNG
+        zuordnungsbeginn:
+          type: string
+          format: date
+    Korrespondenzanschrift:
+      type: object
+      properties:
+        hausnummer:
+          type: string
+          maxLength: 35
+          minLength: 0
+        land:
+          type: string
+          pattern: "[A-Z]{2}"
+        ort:
+          type: string
+          maxLength: 35
+          minLength: 0
+        postleitzahl:
+          type: string
+          maxLength: 17
+          minLength: 0
+        strasse:
+          type: string
+          maxLength: 35
+          minLength: 0
+      required:
+      - land
+      - ort
+      - postleitzahl
+      - strasse
+    Kunde:
+      type: object
+      properties:
+        firmenname:
+          type: string
+          maxLength: 70
+          minLength: 0
+        nachname:
+          type: string
+          maxLength: 70
+          minLength: 0
+        vorname:
+          type: string
+          maxLength: 70
+          minLength: 0
+    Lieferanmeldung:
+      type: object
+      properties:
+        bilanzkreis:
+          type: string
+          maxLength: 35
+          minLength: 0
+        grund:
+          type: string
+          enum:
+          - WECHSEL
+          - EINZUG
+        korrespondenzanschrift:
+          $ref: "#/components/schemas/Korrespondenzanschrift"
+        kunde:
+          $ref: "#/components/schemas/Kunde"
+        kundenart:
+          type: string
+          enum:
+          - HAUSHALT
+          - KEIN_HAUSHALT
+        kundennummer:
+          type: string
+          maxLength: 35
+          minLength: 0
+        malo:
+          type: string
+          pattern: "[0-9]{11}"
+        netzbetreiber:
+          type: string
+          pattern: "[0-9]{13}"
+        vertragsbindungBis:
+          type: string
+          format: date
+        zuordnungsbeginn:
+          type: string
+          format: date
+      required:
+      - bilanzkreis
+      - grund
+      - korrespondenzanschrift
+      - kunde
+      - kundenart
+      - kundennummer
+      - malo
+      - netzbetreiber
+      - zuordnungsbeginn
+    ProblemDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+  securitySchemes:
+    token:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

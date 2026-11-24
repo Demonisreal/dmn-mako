@@ -67,6 +67,15 @@ public final class Fristenrechner {
     return stichzeit(uebertragungstagAnmeldung, LocalTime.NOON, Optional.empty());
   }
 
+  public Fristergebnis lieferbeginnFruehestens(LocalDate heute) {
+    try {
+      return new Faellig(
+          tagesbeginn(kalender.naechsterWerktag(heute).plusDays(1)), Optional.empty());
+    } catch (KalenderjahrFehlt e) {
+      return new KalenderLuecke(e.jahr());
+    }
+  }
+
   public Fristergebnis schlusswert(LocalDate zuordnungsende, Messtechnik messtechnik) {
     var letzterTag =
         zuordnungsende.plusDays(

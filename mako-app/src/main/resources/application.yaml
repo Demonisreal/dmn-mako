@@ -11,6 +11,9 @@ spring:
       resourceserver:
         jwt:
           audiences: mako-app
+  mvc:
+    problemdetails:
+      enabled: true
   modulith:
     events:
       jdbc:
@@ -19,6 +22,10 @@ spring:
           enabled: false
       republish-outstanding-events-on-restart: true
       completion-mode: delete
+
+springdoc:
+  paths-to-match: /api/vertrieb/**
+  writer-with-order-by-keys: true
 
 mako:
   mandanten: []
