@@ -11,12 +11,15 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -34,6 +37,7 @@ public final class TestUmgebung
   private static final String APP_PASSWORT = "nur-test-mako-app";
   private static final String MIGRATION_BENUTZER = "mako_migration";
   private static final String MIGRATION_PASSWORT = "nur-test-mako-migration";
+  private static final String DEADLOCK = "40P01";
 
   private static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(
@@ -84,19 +88,41 @@ public final class TestUmgebung
         POSTGRES.getJdbcUrl(), MIGRATION_BENUTZER, MIGRATION_PASSWORT);
   }
 
+  static List<String> tabellen() {
+    return JdbcClient.create(migration())
+        .sql(
+            """
+            select format('%I.%I', schemaname, tablename)
+            from pg_tables
+            where schemaname not in ('pg_catalog', 'information_schema')
+              and tablename <> 'flyway_schema_history'
+            order by schemaname, tablename
+            """)
+        .query(String.class)
+        .list();
+  }
+
   public static void leeren() {
     var jdbc = JdbcClient.create(migration());
-    var tabellen =
-        jdbc.sql(
-                """
-                select string_agg(format('%I.%I', schemaname, tablename), ', ')
-                from pg_tables
-                where schemaname not in ('pg_catalog', 'information_schema')
-                  and tablename <> 'flyway_schema_history'
-                """)
-            .query(String.class)
-            .single();
-    jdbc.sql("truncate table " + tabellen).update();
+    var tabellen = String.join(", ", tabellen());
+    for (int versuch = 0; ; versuch++) {
+      try {
+        jdbc.sql("truncate table " + tabellen).update();
+        return;
+      } catch (DataAccessException e) {
+        if (versuch == 3
+            || !(e.getMostSpecificCause() instanceof SQLException fehler
+                && DEADLOCK.equals(fehler.getSQLState()))) {
+          throw e;
+        }
+        try {
+          Thread.sleep(200);
+        } catch (InterruptedException unterbrochen) {
+          Thread.currentThread().interrupt();
+          throw e;
+        }
+      }
+    }
   }
 
   public static RSAKey testschluessel() {
