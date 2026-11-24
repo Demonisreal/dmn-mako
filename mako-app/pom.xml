@@ -134,6 +134,8 @@
       <properties>
         <pit.klassen>de.dmnsoftware.mako.pruefung.*</pit.klassen>
         <pit.klassen2>de.dmnsoftware.mako.pruefung.*</pit.klassen2>
+        <pit.pruefung.aus>false</pit.pruefung.aus>
+        <pit.prozesse.aus>false</pit.prozesse.aus>
       </properties>
       <dependencies>
         <dependency>
@@ -155,6 +157,7 @@
                   <goal>mutationCoverage</goal>
                 </goals>
                 <configuration>
+                  <skip>${pit.pruefung.aus}</skip>
                   <targetClasses>
                     <param>${pit.klassen}</param>
                     <param>${pit.klassen2}</param>
@@ -174,6 +177,28 @@
                   </excludedGroups>
                   <threads>2</threads>
                   <reportsDirectory>${project.build.directory}/pit-reports/pruefung</reportsDirectory>
+                </configuration>
+              </execution>
+              <execution>
+                <id>prozesse</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <skip>${pit.prozesse.aus}</skip>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.prozesse.internal.domain.*</param>
+                    <param>de.dmnsoftware.mako.prozesse.internal.application.*</param>
+                  </targetClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.prozesse.*Test</param>
+                  </targetTests>
+                  <excludedGroups>
+                    <param>last</param>
+                  </excludedGroups>
+                  <threads>2</threads>
+                  <reportsDirectory>${project.build.directory}/pit-reports/prozesse</reportsDirectory>
                 </configuration>
               </execution>
             </executions>
