@@ -6,6 +6,8 @@ public sealed interface Beendigungsantwort {
 
   String anfrage();
 
+  String code();
+
   Instant uebertragungszeitpunkt();
 
   record Zustimmung(String anfrage, String code, Instant uebertragungszeitpunkt)

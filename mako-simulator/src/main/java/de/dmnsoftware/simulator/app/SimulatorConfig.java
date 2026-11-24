@@ -50,7 +50,10 @@ class SimulatorConfig {
   @Bean
   Verhalten verhalten(SimulatorProperties properties) {
     var vorgaben = properties.verhalten();
-    return new Verhalten(vorgaben.aperak(), antwortmodus(vorgaben), vorgaben.altlieferant());
+    var verhalten =
+        new Verhalten(vorgaben.aperak(), antwortmodus(vorgaben), vorgaben.altlieferant());
+    verhalten.umschalten(vorgaben.widerspruch());
+    return verhalten;
   }
 
   @Bean

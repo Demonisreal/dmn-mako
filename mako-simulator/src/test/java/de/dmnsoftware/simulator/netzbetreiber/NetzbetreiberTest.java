@@ -33,6 +33,7 @@ import de.dmnsoftware.simulator.verhalten.Antwortmodus.Schweigen;
 import de.dmnsoftware.simulator.verhalten.Antwortmodus.Verspaetet;
 import de.dmnsoftware.simulator.verhalten.Kaputtart;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -145,6 +146,45 @@ class NetzbetreiberTest {
     assertThat(grund.ebd()).isEqualTo("E_0623");
     assertThat(gebiet.marktlokation(malo).orElseThrow().zuordnung().orElseThrow().lieferant())
         .isEqualTo(lfa);
+  }
+
+  @Test
+  void uebergangenerWiderspruchBestaetigtErstImFolgendenTakt() {
+    verhalten.umschalten(Widerspruchsmodus.UEBERGEHEN);
+    var gebiet = gebiet(zugeordnet(malo, lfa));
+    var nb = netzbetreiber(gebiet);
+    var anmeldung = anmeldung(BEGINN, MONTAG_VORMITTAG);
+    nb.verarbeite(anmeldung);
+
+    assertThat(nb.verarbeite(new Widerspruch("NB1", "A35", berlin("2026-11-24T08:30:00"))))
+        .isEmpty();
+    assertThat(nb.tick(berlin("2026-11-24T08:30:00"))).isEmpty();
+    assertThat(gebiet.marktlokation(malo).orElseThrow().zuordnung().orElseThrow().lieferant())
+        .isEqualTo(lfa);
+    assertThat(nb.tick(berlin("2026-11-24T08:30:00")))
+        .containsExactly(
+            new Bestaetigung(anmeldung, BEGINN), new Beendigung("NB2", malo, BEGINN, lfa));
+    assertThat(gebiet.marktlokation(malo).orElseThrow().zuordnung())
+        .contains(new Zuordnung(lfn, BEGINN));
+    assertThat(nb.tick(berlin("2026-11-24T08:31:00"))).isEmpty();
+  }
+
+  @Test
+  void uebergangenerWiderspruchWartetAufDieVerspaetung() {
+    verhalten.umschalten(Widerspruchsmodus.UEBERGEHEN);
+    verhalten.umschalten(new Verspaetet(Duration.ofHours(2)));
+    var nb = netzbetreiber(gebiet(zugeordnet(malo, lfa)));
+    var anmeldung = anmeldung(BEGINN, MONTAG_VORMITTAG);
+    nb.verarbeite(anmeldung);
+
+    assertThat(nb.verarbeite(new Widerspruch("NB1", "A35", berlin("2026-11-24T08:30:00"))))
+        .isEmpty();
+    assertThat(nb.tick(berlin("2026-11-24T08:30:00"))).isEmpty();
+    assertThat(nb.tick(berlin("2026-11-24T08:31:00"))).isEmpty();
+    assertThat(nb.tick(berlin("2026-11-24T12:59:59"))).isEmpty();
+    assertThat(nb.tick(berlin("2026-11-24T13:00:00")))
+        .containsExactly(
+            new Bestaetigung(anmeldung, BEGINN), new Beendigung("NB2", malo, BEGINN, lfa));
   }
 
   @Test

@@ -8,6 +8,8 @@ public final class Verhalten {
 
   private volatile Altlieferantmodus altlieferant;
 
+  private volatile Widerspruchsmodus widerspruch = Widerspruchsmodus.BEACHTEN;
+
   public Verhalten(Aperakmodus aperak, Antwortmodus anmeldung, Altlieferantmodus altlieferant) {
     this.aperak = aperak;
     this.anmeldung = anmeldung;
@@ -26,6 +28,10 @@ public final class Verhalten {
     return altlieferant;
   }
 
+  public Widerspruchsmodus widerspruch() {
+    return widerspruch;
+  }
+
   public void umschalten(Aperakmodus aperak) {
     this.aperak = aperak;
   }
@@ -36,5 +42,9 @@ public final class Verhalten {
 
   public void umschalten(Altlieferantmodus altlieferant) {
     this.altlieferant = altlieferant;
+  }
+
+  public void umschalten(Widerspruchsmodus widerspruch) {
+    this.widerspruch = widerspruch;
   }
 }

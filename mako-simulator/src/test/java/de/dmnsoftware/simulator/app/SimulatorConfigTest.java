@@ -16,6 +16,7 @@ import de.dmnsoftware.simulator.verhalten.Antwortmodus.Verspaetet;
 import de.dmnsoftware.simulator.verhalten.Aperakmodus;
 import de.dmnsoftware.simulator.verhalten.Kaputtart;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.stream.Stream;
@@ -58,6 +59,7 @@ class SimulatorConfigTest {
           assertThat(verhalten.anmeldung()).isEqualTo(erwartet);
           assertThat(verhalten.aperak()).isEqualTo(Aperakmodus.SCHWEIGEN);
           assertThat(verhalten.altlieferant()).isEqualTo(Altlieferantmodus.WIDERSPRECHEN);
+          assertThat(verhalten.widerspruch()).isEqualTo(Widerspruchsmodus.BEACHTEN);
         });
   }
 
