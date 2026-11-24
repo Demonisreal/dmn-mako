@@ -49,7 +49,9 @@ mako:
     neuzustellung:
       takt: 1m
       alter: 2m
+      grundabstand: 1m
       hoechstversuche: 5
+    externalisierung-aufgeben-nach: P1D
   pruefung:
     regeln:
       - classpath*:regeln/

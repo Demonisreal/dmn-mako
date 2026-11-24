@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
     properties = {
       "mako.ereignisse.neuzustellung.takt=1h",
       "mako.ereignisse.neuzustellung.alter=0s",
+      "mako.ereignisse.neuzustellung.grundabstand=0s",
       "mako.ereignisse.neuzustellung.hoechstversuche=3"
     })
 class NeuzustellungIT {

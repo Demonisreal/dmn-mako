@@ -80,6 +80,7 @@ class VorgangsereignisseKafkaIT {
     eigenschaften.add("spring.kafka.producer.properties.delivery.timeout.ms", () -> "2000");
     eigenschaften.add("mako.ereignisse.neuzustellung.takt", () -> "1s");
     eigenschaften.add("mako.ereignisse.neuzustellung.alter", () -> "1s");
+    eigenschaften.add("mako.ereignisse.neuzustellung.grundabstand", () -> "1s");
   }
 
   @Test
@@ -135,6 +136,42 @@ class VorgangsereignisseKafkaIT {
         .satisfies(datensatz ->
             assertThat(JSON.readTree(datensatz.value()).get("vorgang").asString())
                 .isEqualTo(vorgang.toString()));
+  }
+
+  @Test
+  void langerAusfallGibtDieExternalisierungNichtNachFuenfVersuchenAuf() {
+    var vorgang = UUID.randomUUID();
+    var docker = KAFKA.getDockerClient();
+    docker.pauseContainerCmd(KAFKA.getContainerId()).exec();
+    try {
+      veroeffentlichen(
+          new VorgangGestartet(
+              UUID.randomUUID(),
+              "9900000000011",
+              vorgang,
+              Vorgangsart.LIEFERBEGINN,
+              "51238696781",
+              LocalDate.of(2026, 12, 1),
+              Instant.parse("2026-11-24T09:00:00Z")));
+      await().atMost(Duration.ofSeconds(120)).until(() -> versuche(vorgang) > 5);
+      assertThat(jdbc.sql("select count(*) from ereignisse.aufgegeben").query(Long.class).single())
+          .isZero();
+    } finally {
+      docker.unpauseContainerCmd(KAFKA.getContainerId()).exec();
+    }
+
+    assertThat(empfangen(vorgang.toString(), 1)).hasSize(1);
+  }
+
+  private int versuche(UUID vorgang) {
+    return jdbc.sql(
+            """
+            select coalesce(max(completion_attempts), 0) from ereignisse.event_publication
+            where serialized_event like :vorgang
+            """)
+        .param("vorgang", "%" + vorgang + "%")
+        .query(Integer.class)
+        .single();
   }
 
   private void veroeffentlichen(Object ereignis) {
