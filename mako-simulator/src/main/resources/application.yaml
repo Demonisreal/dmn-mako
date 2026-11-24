@@ -27,3 +27,4 @@ simulator:
     verspaetung: PT30M
     kaputt: SYNTAX
     altlieferant: ZUSTIMMEN
+    widerspruch: BEACHTEN

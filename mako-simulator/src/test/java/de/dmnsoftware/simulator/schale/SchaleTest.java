@@ -36,6 +36,7 @@ import de.dmnsoftware.simulator.verhalten.Antwortmodus;
 import de.dmnsoftware.simulator.verhalten.Aperakmodus;
 import de.dmnsoftware.simulator.verhalten.Kaputtart;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Instant;
@@ -184,6 +185,21 @@ class SchaleTest {
   }
 
   @Test
+  void uebergangenerWiderspruchSchicktDie55037ErstImFolgendenTakt() {
+    verhalten.umschalten(Widerspruchsmodus.UEBERGEHEN);
+    var schale = schale(zugeordnet(wir.id()));
+    var anfrage = schale.fremdanmeldung(malo.id(), BEGINN, fremd.id(), JETZT);
+    var vorgangsnummer =
+        ((Utilmd) lesen(anfrage.getFirst())).vorgaenge().getFirst().vorgangsnummer();
+
+    assertThat(schale.verarbeite(beendigungsantwort(vorgangsnummer, 55012, "A35"), JETZT))
+        .extracting(SchaleTest::art)
+        .containsExactly("312");
+    assertThat(schale.tick(JETZT)).isEmpty();
+    assertThat(schale.tick(JETZT)).extracting(SchaleTest::art).containsExactly("55037");
+  }
+
+  @Test
   void ablehnungKommtAls55003MitCode() {
     verhalten.umschalten(new Antwortmodus.Ablehnen(Ablehnungscode.A02));
     var schale = schale(frei());
@@ -300,6 +316,10 @@ class SchaleTest {
   }
 
   private Datei zustimmung(String anfrage) {
+    return beendigungsantwort(anfrage, 55011, "A36");
+  }
+
+  private Datei beendigungsantwort(String anfrage, int pruefidentifikator, String code) {
     var utilmd =
         new Utilmd(
             new Nachrichtenkopf("Z1", Nachrichtenkennung.UTILMD),
@@ -311,14 +331,14 @@ class SchaleTest {
             List.of(
                 new Utilmd.Vorgang(
                     "VZ1",
-                    new Pruefidentifikator(55011),
+                    new Pruefidentifikator(pruefidentifikator),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
-                    List.of(new Utilmd.Antwortstatus("A36", "E_0624")),
+                    List.of(new Utilmd.Antwortstatus(code, "E_0624")),
                     Optional.empty(),
                     List.of(malo),
                     List.of(),

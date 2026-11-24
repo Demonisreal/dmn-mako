@@ -15,7 +15,6 @@ import de.dmnsoftware.simulator.netzbetreiber.Antwort.Bestaetigung;
 import de.dmnsoftware.simulator.netzbetreiber.Antwort.Endantwort;
 import de.dmnsoftware.simulator.netzbetreiber.Antwort.ExistierendeZuordnung;
 import de.dmnsoftware.simulator.netzbetreiber.Beendigungsantwort.Widerspruch;
-import de.dmnsoftware.simulator.netzbetreiber.Beendigungsantwort.Zustimmung;
 import de.dmnsoftware.simulator.netzbetreiber.OffeneAnfrage.WartetAufAltlieferant;
 import de.dmnsoftware.simulator.netzbetreiber.OffeneAnfrage.Zurueckgehalten;
 import de.dmnsoftware.simulator.verhalten.Ablehnungscode;
@@ -26,6 +25,7 @@ import de.dmnsoftware.simulator.verhalten.Antwortmodus.Normal;
 import de.dmnsoftware.simulator.verhalten.Antwortmodus.Schweigen;
 import de.dmnsoftware.simulator.verhalten.Antwortmodus.Verspaetet;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +49,8 @@ public final class Netzbetreiber {
   private final Anmeldepruefung pruefung;
 
   private final List<OffeneAnfrage> offen = new ArrayList<>();
+
+  private final List<Zurueckgehalten> uebergangen = new ArrayList<>();
 
   public Netzbetreiber(
       Netzgebiet netzgebiet,
@@ -107,14 +109,23 @@ public final class Netzbetreiber {
     var anmeldung = wartend.anmeldung();
     var altlieferant = wartend.anfrage().altlieferant();
     var fingiert = wartend.frist().filter(antwort.uebertragungszeitpunkt()::isAfter).isPresent();
+    var wirksam =
+        antwort instanceof Widerspruch(_, var code, _)
+            && !fingiert
+            && !code.equals(BELIEFERUNG_BEREITS_BEENDET);
+    if (wirksam && verhalten.widerspruch() == Widerspruchsmodus.UEBERGEHEN) {
+      uebergangen.add(
+          new Zurueckgehalten(
+              new Bestaetigung(anmeldung, anmeldung.zuordnungsbeginn()),
+              Optional.of(altlieferant),
+              antwort.uebertragungszeitpunkt(),
+              wartend.modus()));
+      return List.of();
+    }
     Endantwort endantwort =
-        switch (antwort) {
-          case Widerspruch(_, var code, _)
-              when !fingiert && !code.equals(BELIEFERUNG_BEREITS_BEENDET) ->
-              new Ablehnung(anmeldung, new WiderspruchAltlieferant(altlieferant, code));
-          case Widerspruch _, Zustimmung _ ->
-              new Bestaetigung(anmeldung, anmeldung.zuordnungsbeginn());
-        };
+        wirksam
+            ? new Ablehnung(anmeldung, new WiderspruchAltlieferant(altlieferant, antwort.code()))
+            : new Bestaetigung(anmeldung, anmeldung.zuordnungsbeginn());
     return entschieden(
         endantwort, Optional.of(altlieferant), wartend.modus(), antwort.uebertragungszeitpunkt());
   }
@@ -135,11 +146,13 @@ public final class Netzbetreiber {
         }
         case Zurueckgehalten z when !jetzt.isBefore(z.freigabe()) -> {
           offen.remove(z);
-          antworten.addAll(abschliessen(z.endantwort(), z.altlieferant(), z.modus()));
+          antworten.addAll(entschieden(z.endantwort(), z.altlieferant(), z.modus(), jetzt));
         }
         case WartetAufAltlieferant _, Zurueckgehalten _ -> {}
       }
     }
+    offen.addAll(uebergangen);
+    uebergangen.clear();
     return antworten;
   }
 

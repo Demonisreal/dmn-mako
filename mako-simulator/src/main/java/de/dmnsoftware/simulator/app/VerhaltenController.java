@@ -6,6 +6,7 @@ import de.dmnsoftware.simulator.verhalten.Antwortmodus;
 import de.dmnsoftware.simulator.verhalten.Aperakmodus;
 import de.dmnsoftware.simulator.verhalten.Kaputtart;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.time.Duration;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -23,12 +24,14 @@ class VerhaltenController {
       Ablehnungscode ablehnungscode,
       Duration verspaetung,
       Kaputtart kaputt,
-      Altlieferantmodus altlieferant) {}
+      Altlieferantmodus altlieferant,
+      Widerspruchsmodus widerspruch) {}
 
   record Stand(
       Aperakmodus aperak,
       SimulatorProperties.Anmeldemodus anmeldung,
-      Altlieferantmodus altlieferant) {}
+      Altlieferantmodus altlieferant,
+      Widerspruchsmodus widerspruch) {}
 
   private final Verhalten verhalten;
 
@@ -46,7 +49,8 @@ class VerhaltenController {
           case Antwortmodus.Schweigen _ -> SimulatorProperties.Anmeldemodus.SCHWEIGEN;
           case Antwortmodus.Kaputt _ -> SimulatorProperties.Anmeldemodus.KAPUTT;
         };
-    return new Stand(verhalten.aperak(), anmeldung, verhalten.altlieferant());
+    return new Stand(
+        verhalten.aperak(), anmeldung, verhalten.altlieferant(), verhalten.widerspruch());
   }
 
   @PutMapping
@@ -64,6 +68,9 @@ class VerhaltenController {
     }
     if (aenderung.altlieferant() != null) {
       verhalten.umschalten(aenderung.altlieferant());
+    }
+    if (aenderung.widerspruch() != null) {
+      verhalten.umschalten(aenderung.widerspruch());
     }
     return stand();
   }

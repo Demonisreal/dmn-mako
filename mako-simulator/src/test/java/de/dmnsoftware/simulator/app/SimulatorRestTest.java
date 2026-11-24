@@ -6,6 +6,7 @@ import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.simulator.verhalten.Ablehnungscode;
 import de.dmnsoftware.simulator.verhalten.Antwortmodus;
 import de.dmnsoftware.simulator.verhalten.Verhalten;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -74,6 +75,32 @@ class SimulatorRestTest {
             {"anmeldung": "NORMAL", "altlieferant": "ZUSTIMMEN"}
             """)
         .exchange();
+  }
+
+  @Test
+  void widerspruchLaesstSichUebergehenUndWiederBeachten() {
+    assertThat(
+            mvc.put()
+                .uri("/verhalten")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"widerspruch\": \"UEBERGEHEN\"}"))
+        .hasStatusOk()
+        .bodyJson()
+        .extractingPath("$.widerspruch")
+        .isEqualTo("UEBERGEHEN");
+    assertThat(verhalten.widerspruch()).isEqualTo(Widerspruchsmodus.UEBERGEHEN);
+
+    assertThat(mvc.get().uri("/verhalten"))
+        .bodyJson()
+        .extractingPath("$.widerspruch")
+        .isEqualTo("UEBERGEHEN");
+
+    mvc.put()
+        .uri("/verhalten")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"widerspruch\": \"BEACHTEN\"}")
+        .exchange();
+    assertThat(verhalten.widerspruch()).isEqualTo(Widerspruchsmodus.BEACHTEN);
   }
 
   @Test

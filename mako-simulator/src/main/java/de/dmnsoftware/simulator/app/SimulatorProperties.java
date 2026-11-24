@@ -4,6 +4,7 @@ import de.dmnsoftware.simulator.verhalten.Ablehnungscode;
 import de.dmnsoftware.simulator.verhalten.Altlieferantmodus;
 import de.dmnsoftware.simulator.verhalten.Aperakmodus;
 import de.dmnsoftware.simulator.verhalten.Kaputtart;
+import de.dmnsoftware.simulator.verhalten.Widerspruchsmodus;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -37,7 +38,8 @@ record SimulatorProperties(
       Ablehnungscode ablehnungscode,
       Duration verspaetung,
       Kaputtart kaputt,
-      Altlieferantmodus altlieferant) {}
+      Altlieferantmodus altlieferant,
+      @DefaultValue("BEACHTEN") Widerspruchsmodus widerspruch) {}
 
   enum Anmeldemodus {
     NORMAL,
