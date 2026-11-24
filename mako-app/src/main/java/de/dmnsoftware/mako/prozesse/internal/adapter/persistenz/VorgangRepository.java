@@ -12,9 +12,6 @@ interface VorgangRepository extends Repository<VorgangEntity, UUID> {
   Optional<VorgangEntity> findByArtAndMarktlokationAndZuordnungsbeginnAndAbgeschlossenFalse(
       String art, UUID marktlokation, LocalDate zuordnungsbeginn);
 
-  Optional<VorgangEntity> findFirstByArtAndMarktlokationAndAbgeschlossenFalseOrderByAngelegtUmDesc(
-      String art, UUID marktlokation);
-
   VorgangEntity save(VorgangEntity vorgang);
 
   VorgangEntity saveAndFlush(VorgangEntity vorgang);

@@ -146,14 +146,6 @@ class JpaVorgaenge implements Vorgaenge {
         .map(VorgangEntity::id);
   }
 
-  @Override
-  public Optional<UUID> offenesLieferende(UUID marktlokation) {
-    return vorgaenge
-        .findFirstByArtAndMarktlokationAndAbgeschlossenFalseOrderByAngelegtUmDesc(
-            Vorgangsart.LIEFERENDE.name(), marktlokation)
-        .map(VorgangEntity::id);
-  }
-
   private Prozess prozess(VorgangEntity vorgang) {
     var marktlokation = marktlokationen.findById(vorgang.marktlokation()).orElseThrow();
     var kopf =

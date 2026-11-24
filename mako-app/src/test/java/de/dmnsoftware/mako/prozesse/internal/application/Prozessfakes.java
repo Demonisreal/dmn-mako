@@ -2,11 +2,11 @@ package de.dmnsoftware.mako.prozesse.internal.application;
 
 import de.dmnsoftware.kalender.Werktagsdateien;
 import de.dmnsoftware.mako.prozesse.Prozessumgebung;
-import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
 import de.dmnsoftware.mako.prozesse.internal.domain.belieferung.Messtechnik;
 import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristart;
 import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristenrechner;
 import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristergebnis;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendestatus;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Vorgangsschritt;
 import de.dmnsoftware.mako.pruefung.api.Ausgangsbefund;
@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +39,26 @@ final class Prozessfakes {
     this.uhr = Clock.fixed(jetzt, ZoneOffset.UTC);
   }
 
+  Lieferendesuche lieferendesuche() {
+    return (mandant, malo, netzbetreiber, ende) ->
+        vorgaenge.prozesse.values().stream()
+            .filter(Prozess.Ende.class::isInstance)
+            .map(Prozess.Ende.class::cast)
+            .filter(lieferende -> lieferende.kopf().marktlokation().malo().equals(malo))
+            .filter(lieferende -> lieferende.kopf().gegenpartei().equals(netzbetreiber))
+            .filter(lieferende ->
+                !lieferende.automat().status().abgeschlossen()
+                    || (lieferende.automat().status() == Lieferendestatus.BELIEFERUNG_BLEIBT
+                        && lieferende.automat().anfrage().zuordnungsbeginn().equals(ende)))
+            .sorted(
+                Comparator.comparing(
+                        (Prozess.Ende lieferende) -> lieferende.automat().status().abgeschlossen())
+                    .thenComparing(
+                        lieferende -> lieferende.kopf().angelegtUm(), Comparator.reverseOrder()))
+            .map(lieferende -> lieferende.kopf().id())
+            .findFirst();
+  }
+
   Nachrichtenversand versand() {
     return new Nachrichtenversand(
         (mandant, utilmd) -> new Ausgangsbefund.Fehlerfrei("test"), vorgaenge, ereignisse::add);
@@ -59,6 +80,7 @@ final class Prozessfakes {
         marktlokationen,
         belieferungen,
         eingaenge,
+        lieferendesuche(),
         versand(),
         fuehrung(),
         rechner,
@@ -163,16 +185,6 @@ final class Prozessfakes {
           .filter(beginn -> beginn.automat().zuordnungsbeginn().equals(zuordnungsbeginn))
           .filter(beginn -> !abgeschlossen.contains(beginn.kopf().id()))
           .map(beginn -> beginn.kopf().id())
-          .findFirst();
-    }
-
-    @Override
-    public Optional<UUID> offenesLieferende(UUID marktlokation) {
-      return prozesse.values().stream()
-          .filter(prozess -> prozess.kopf().art() == Vorgangsart.LIEFERENDE)
-          .filter(prozess -> prozess.kopf().marktlokation().id().equals(marktlokation))
-          .filter(prozess -> !abgeschlossen.contains(prozess.kopf().id()))
-          .map(prozess -> prozess.kopf().id())
           .findFirst();
     }
 

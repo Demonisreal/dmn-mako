@@ -27,6 +27,4 @@ public interface Vorgaenge {
   void verweisen(UUID vorgang, Referenzart art, String partner, String wert);
 
   Optional<UUID> offenerLieferbeginn(UUID marktlokation, LocalDate zuordnungsbeginn);
-
-  Optional<UUID> offenesLieferende(UUID marktlokation);
 }

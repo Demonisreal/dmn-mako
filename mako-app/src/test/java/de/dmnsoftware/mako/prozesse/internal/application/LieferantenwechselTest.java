@@ -15,6 +15,7 @@ import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
 import de.dmnsoftware.edifact.interchange.Nachrichtenkopf;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MaloId;
+import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.syntax.Datenelement;
@@ -33,10 +34,12 @@ import de.dmnsoftware.mako.prozesse.api.Klaerungsgrund;
 import de.dmnsoftware.mako.prozesse.api.VorgangAbgeschlossen;
 import de.dmnsoftware.mako.prozesse.api.VorgangGestartet;
 import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
+import de.dmnsoftware.mako.prozesse.api.VorgangWiedereroeffnet;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsergebnis;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnstatus;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Beendigungsentscheidung;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendeereignis;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendestatus;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import java.io.ByteArrayInputStream;
@@ -328,6 +331,130 @@ class LieferantenwechselTest {
                         UUID.randomUUID(), MANDANT, UUID.randomUUID(), "MK9", "x.txt", JETZT)));
 
     assertThat(fakes.vorgaenge.schritte).isEmpty();
+  }
+
+  @Test
+  void beendigungNachBleibenderBelieferungEroeffnetDenVorgangNeu() {
+    var ende = widersprochen("NB-30");
+    fakes
+        .fuehrung()
+        .anwenden(
+            ende,
+            new Lieferendeereignis.BeendigungsfristAbgelaufen(),
+            Optional.empty(),
+            Optional.empty(),
+            JETZT);
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.BELIEFERUNG_BLEIBT);
+
+    verarbeiten(beendigung(NETZ, "NB-31"));
+
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.ENDE_ANGEKUENDIGT);
+    assertThat(fakes.alle(VorgangWiedereroeffnet.class))
+        .singleElement()
+        .satisfies(wieder -> assertThat(wieder.vorgang()).isEqualTo(ende.kopf().id()));
+    assertThat(fakes.alle(VorgangInKlaerung.class))
+        .filteredOn(klaerung -> klaerung.grund() == Klaerungsgrund.WIDERSPRUCH_UEBERGANGEN)
+        .hasSize(1);
+  }
+
+  @Test
+  void beendigungVorDerAperakMeldetDenUebergangenenWiderspruchEinmal() {
+    var ende = widersprochen("NB-32");
+
+    verarbeiten(beendigung(NETZ, "NB-33"));
+    verarbeiten(aperak(ende.kopf().id(), "312"));
+
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.ENDE_ANGEKUENDIGT);
+    assertThat(fakes.alle(VorgangInKlaerung.class))
+        .filteredOn(klaerung -> klaerung.grund() == Klaerungsgrund.WIDERSPRUCH_UEBERGANGEN)
+        .hasSize(1);
+    assertThat(fakes.alle(VorgangWiedereroeffnet.class)).isEmpty();
+  }
+
+  @Test
+  void offenesLieferendeMitAnderemEndeWirdUnzulaessig() {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), NETZ.id());
+    fakes.belieferungen.anlegen(
+        marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+    verarbeiten(anfrage("NB-35", LocalDate.of(2026, 11, 23)));
+    var ende = (Prozess.Ende) fakes.vorgaenge.einziger();
+
+    verarbeiten(beendigung(NETZ, "NB-36", BEGINN.plusDays(3)));
+
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.ENDE_ANGEKUENDIGT);
+    assertThat(fakes.alle(VorgangInKlaerung.class))
+        .extracting(VorgangInKlaerung::grund)
+        .contains(Klaerungsgrund.ZUORDNUNGSENDE_UNZULAESSIG);
+  }
+
+  @Test
+  void bleibendeBelieferungMitAnderemEndeBleibtLiegen() {
+    var ende = widersprochen("NB-37");
+    fakes
+        .fuehrung()
+        .anwenden(
+            ende,
+            new Lieferendeereignis.BeendigungsfristAbgelaufen(),
+            Optional.empty(),
+            Optional.empty(),
+            JETZT);
+
+    verarbeiten(beendigung(NETZ, "NB-38", BEGINN.plusDays(3)));
+
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.BELIEFERUNG_BLEIBT);
+    assertThat(fakes.alle(VorgangWiedereroeffnet.class)).isEmpty();
+  }
+
+  @Test
+  void beendigungEinesAnderenNetzbetreibersBleibtLiegen() {
+    var ende = widersprochen("NB-34");
+    var schritte = fakes.vorgaenge.schritte.size();
+
+    verarbeiten(beendigung(new Testkennungen(5).codenummer(), "X-1"));
+
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.WIDERSPROCHEN);
+    assertThat(fakes.vorgaenge.schritte).hasSize(schritte);
+  }
+
+  private Prozess.Ende widersprochen(String partnervorgang) {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), NETZ.id());
+    fakes.belieferungen.anlegen(
+        marktlokation.id(),
+        "K1",
+        LocalDate.of(2025, 1, 1),
+        Optional.of(LocalDate.of(2027, 12, 31)));
+    verarbeiten(anfrage(partnervorgang, LocalDate.of(2026, 11, 23)));
+    var ende = (Prozess.Ende) fakes.vorgaenge.einziger();
+    assertThat(ende.automat().entscheidung().code()).isEqualTo("A35");
+    fakes
+        .fuehrung()
+        .anwenden(
+            ende,
+            new Lieferendeereignis.AntwortVersendet(JETZT),
+            Optional.empty(),
+            Optional.empty(),
+            JETZT);
+    assertThat(ende.automat().status()).isEqualTo(Lieferendestatus.WIDERSPROCHEN);
+    return ende;
+  }
+
+  private NachrichtGeprueft beendigung(MarktpartnerId absender, String vorgangsnummer) {
+    return beendigung(absender, vorgangsnummer, BEGINN);
+  }
+
+  private NachrichtGeprueft beendigung(
+      MarktpartnerId absender, String vorgangsnummer, LocalDate ende) {
+    return geprueft(
+        MANDANT,
+        new Partnernachrichten(JETZT)
+            .beendigung(
+                new Partnernachrichten.Vorgangskopf(absender, WIR, vorgangsnummer),
+                malo,
+                mitternacht(ende)),
+        absender,
+        vorgangsnummer,
+        "55037",
+        JETZT);
   }
 
   private UUID auftrag() {

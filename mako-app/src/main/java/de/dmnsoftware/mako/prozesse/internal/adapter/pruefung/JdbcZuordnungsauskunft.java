@@ -3,15 +3,17 @@ package de.dmnsoftware.mako.prozesse.internal.adapter.pruefung;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
+import de.dmnsoftware.mako.prozesse.internal.application.Lieferendesuche;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 @Component
-class JdbcZuordnungsauskunft implements Zuordnungsauskunft {
+class JdbcZuordnungsauskunft implements Zuordnungsauskunft, Lieferendesuche {
 
   private static final String VORGANG_UNBEKANNT = "Z33";
   private static final String LOKATION_UNBEKANNT = "Z10";
@@ -44,7 +46,7 @@ class JdbcZuordnungsauskunft implements Zuordnungsauskunft {
         if (malo.filter(lokation -> bekannt(mandant, lokation)).isEmpty()) {
           yield new Zuordnungsbefund.NichtZugeordnet(LOKATION_UNBEKANNT);
         }
-        yield offenesLieferende(mandant, malo.get())
+        yield zuordenbar(mandant, malo.get().id(), absender.id(), stichtag).isPresent()
             ? new Zuordnungsbefund.Zugeordnet()
             : new Zuordnungsbefund.NichtZugeordnet(VORGANG_UNBEKANNT);
       }
@@ -92,18 +94,25 @@ class JdbcZuordnungsauskunft implements Zuordnungsauskunft {
         > 0;
   }
 
-  private boolean offenesLieferende(String mandant, MaloId malo) {
+  @Override
+  public Optional<UUID> zuordenbar(
+      String mandant, String malo, String netzbetreiber, LocalDate ende) {
     return jdbc.sql(
-                """
-                select count(*) from prozesse.vorgang v
-                join prozesse.marktlokation m on m.id = v.marktlokation_id
-                where v.mandant_id = :mandant and m.malo_id = :malo and v.art = 'LIEFERENDE'
-                  and not v.abgeschlossen
-                """)
-            .param("mandant", mandant)
-            .param("malo", malo.id())
-            .query(Long.class)
-            .single()
-        > 0;
+            """
+            select v.id from prozesse.vorgang v
+            join prozesse.marktlokation m on m.id = v.marktlokation_id
+            where v.mandant_id = :mandant and m.malo_id = :malo and v.art = 'LIEFERENDE'
+              and v.gegenpartei = :netzbetreiber
+              and (not v.abgeschlossen
+                   or (v.status = 'BELIEFERUNG_BLEIBT' and v.zuordnungsbeginn = :ende))
+            order by v.abgeschlossen, v.angelegt_um desc
+            limit 1
+            """)
+        .param("mandant", mandant)
+        .param("malo", malo)
+        .param("netzbetreiber", netzbetreiber)
+        .param("ende", ende)
+        .query(UUID.class)
+        .optional();
   }
 }

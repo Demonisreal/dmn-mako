@@ -34,6 +34,7 @@ public class NachrichtVerarbeiten {
   private final Marktlokationen marktlokationen;
   private final Belieferungen belieferungen;
   private final Eingaenge eingaenge;
+  private final Lieferendesuche lieferenden;
   private final Nachrichtenversand versand;
   private final Vorgangsfuehrung fuehrung;
   private final Fristenrechner rechner;
@@ -46,6 +47,7 @@ public class NachrichtVerarbeiten {
       Marktlokationen marktlokationen,
       Belieferungen belieferungen,
       Eingaenge eingaenge,
+      Lieferendesuche lieferenden,
       Nachrichtenversand versand,
       Vorgangsfuehrung fuehrung,
       Fristenrechner rechner,
@@ -56,6 +58,7 @@ public class NachrichtVerarbeiten {
     this.marktlokationen = marktlokationen;
     this.belieferungen = belieferungen;
     this.eingaenge = eingaenge;
+    this.lieferenden = lieferenden;
     this.versand = versand;
     this.fuehrung = fuehrung;
     this.rechner = rechner;
@@ -110,7 +113,7 @@ public class NachrichtVerarbeiten {
                 Optional.empty(),
                 jetzt);
         case "55010" -> beendigungsanfrage(geprueft, utilmd, vorgang, jetzt);
-        case "55037" -> beendigung(geprueft, vorgang, jetzt);
+        case "55037" -> beendigung(geprueft, utilmd.absender().id(), vorgang, jetzt);
         default -> {}
       }
     }
@@ -184,12 +187,12 @@ public class NachrichtVerarbeiten {
             jetzt));
   }
 
-  private void beendigung(NachrichtGeprueft geprueft, Utilmd.Vorgang vorgang, Instant jetzt) {
+  private void beendigung(
+      NachrichtGeprueft geprueft, String netzbetreiber, Utilmd.Vorgang vorgang, Instant jetzt) {
     var ende = vorgang.ende().or(vorgang::beginn).map(NachrichtVerarbeiten::datum).orElseThrow();
     vorgang.marktlokationen().stream()
         .findFirst()
-        .flatMap(malo -> marktlokationen.zurMalo(malo.id()))
-        .flatMap(marktlokation -> vorgaenge.offenesLieferende(marktlokation.id()))
+        .flatMap(malo -> lieferenden.zuordenbar(geprueft.mandant(), malo.id(), netzbetreiber, ende))
         .filter(_ -> eingaenge.erstmals(geprueft.nachricht(), vorgang.vorgangsnummer(), jetzt))
         .flatMap(vorgaenge::laden)
         .ifPresent(prozess ->

@@ -12,6 +12,7 @@ import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.Prozessattrappen;
+import de.dmnsoftware.mako.prozesse.internal.application.Lieferendesuche;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
 import java.lang.reflect.Method;
@@ -68,6 +69,7 @@ class MandantentrennungIT {
   private final EingangVerarbeitetRepository eingaenge;
   private final ApiAnfrageRepository anfragen;
   private final Zuordnungsauskunft auskunft;
+  private final Lieferendesuche lieferenden;
   private Bestand fremd;
 
   @Autowired
@@ -83,7 +85,8 @@ class MandantentrennungIT {
       VorgangsreferenzRepository referenzen,
       EingangVerarbeitetRepository eingaenge,
       ApiAnfrageRepository anfragen,
-      Zuordnungsauskunft auskunft) {
+      Zuordnungsauskunft auskunft,
+      Lieferendesuche lieferenden) {
     this.kontext = kontext;
     this.jdbc = jdbc;
     this.transaktion = transaktion;
@@ -96,6 +99,7 @@ class MandantentrennungIT {
     this.eingaenge = eingaenge;
     this.anfragen = anfragen;
     this.auskunft = auskunft;
+    this.lieferenden = lieferenden;
   }
 
   private Map<String, Consumer<Bestand>> repositorymethoden() {
@@ -146,14 +150,6 @@ class MandantentrennungIT {
                 assertThat(
                         vorgaenge.findByArtAndMarktlokationAndZuordnungsbeginnAndAbgeschlossenFalse(
                             "LIEFERBEGINN", daten.marktlokation(), LocalDate.of(2026, 12, 1)))
-                    .isEmpty()),
-        Map.entry(
-            "VorgangRepository#findFirstByArtAndMarktlokationAndAbgeschlossenFalseOrderByAngelegtUmDesc",
-            daten ->
-                assertThat(
-                        vorgaenge
-                            .findFirstByArtAndMarktlokationAndAbgeschlossenFalseOrderByAngelegtUmDesc(
-                                "LIEFERBEGINN", daten.marktlokation()))
                     .isEmpty()),
         Map.entry(
             "VorgangRepository#save",
@@ -322,6 +318,12 @@ class MandantentrennungIT {
                 .isInstanceOf(Zuordnungsbefund.NichtZugeordnet.class);
           }
         },
+        "JdbcZuordnungsauskunft#zuordenbar",
+        daten ->
+            assertThat(
+                    lieferenden.zuordenbar(
+                        ANDERER_MANDANT, daten.malo().id(), NETZ.id(), LocalDate.of(2026, 12, 1)))
+                .isEmpty(),
         "JdbcFristensuche#faellig",
         _ -> {},
         "JdbcFristensuche#zuErinnern",

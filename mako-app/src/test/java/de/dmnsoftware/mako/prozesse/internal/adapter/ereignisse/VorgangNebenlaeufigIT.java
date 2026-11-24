@@ -105,11 +105,6 @@ class VorgangNebenlaeufigIT {
         public Optional<UUID> offenerLieferbeginn(UUID marktlokation, LocalDate zuordnungsbeginn) {
           return echte.offenerLieferbeginn(marktlokation, zuordnungsbeginn);
         }
-
-        @Override
-        public Optional<UUID> offenesLieferende(UUID marktlokation) {
-          return echte.offenesLieferende(marktlokation);
-        }
       };
     }
   }

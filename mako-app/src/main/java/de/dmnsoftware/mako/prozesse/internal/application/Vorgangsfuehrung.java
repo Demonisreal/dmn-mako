@@ -38,7 +38,7 @@ class Vorgangsfuehrung {
     this.ereignisse = ereignisse;
   }
 
-  Vorgangsschritt<?, ?> anwenden(
+  void anwenden(
       Prozess prozess,
       Object ereignis,
       Optional<UUID> nachricht,
@@ -57,7 +57,6 @@ class Vorgangsfuehrung {
         code.map(wert -> Map.of("code", wert)).orElse(Map.of()),
         jetzt);
     ausfuehren(prozess, schritt.aktionen(), code, jetzt);
-    return schritt;
   }
 
   void ausfuehren(Prozess prozess, List<Aktion> aktionen, Optional<String> code, Instant jetzt) {
