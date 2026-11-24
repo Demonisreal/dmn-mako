@@ -55,6 +55,10 @@ Netzbetreiber und Messstellenbetreiber werden in Tests und in der Demo durch `ma
 - **EDIFACT:** eine eigene, streamende EDIFACT-Bibliothek ohne Framework ([ADR 0003](../adr/0003-eigener-edifact-parser.md)).
 - **AHB-Regeln als Daten:** Sie liegen versioniert unter `regeln/`, werden beim Start vollständig geprüft und dreiwertig ausgewertet ([ADR 0004](../adr/0004-ahb-regeln-als-daten.md)). Wann eine Datei mit CONTRL oder APERAK beantwortet wird, folgt den BDEW-Dokumenten ([ADR 0014](../adr/0014-antworten-auf-eingehende-dateien.md)).
 - **Fristen:** Werktage der Marktkommunikation kommen aus Daten je Jahr ([ADR 0013](../adr/0013-werktagskalender-als-daten.md)).
+- **Lieferantenwechsel:** zwei selbst gebaute Zustandsautomaten mit einer Übergangstabelle als Testorakel ([ADR 0005](../adr/0005-zustandsautomaten-selbst-gebaut.md)). Wie das Lieferende mit Widerspruch, Fiktion und der 55037 umgeht, steht in [ADR 0015](../adr/0015-lieferende-widerspruch-und-lesarten.md).
+- **Mandanten:** Trennung in der Anwendung über `@TenantId` und einen Mandantenkontext, der vor jeder Transaktion gebunden wird ([ADR 0008](../adr/0008-mandanten-per-tenantid.md)).
+- **Datenbankrollen:** Migration und Anwendung verbinden sich mit getrennten Rollen. Was nur wachsen darf, sichert die Datenbank ([ADR 0016](../adr/0016-getrennte-datenbankrollen.md)).
+- **Transport:** hinter einem Port, umgesetzt für Verzeichnisse je Kanal ([ADR 0009](../adr/0009-transport-hinter-einem-port.md)).
 - **Anmeldung:** über Keycloak ([ADR 0011](../adr/0011-keycloak.md)).
 
 ## 5 Bausteinsicht
@@ -82,6 +86,24 @@ Module in `mako-app`:
 | `plattform` | technischer Querschnitt: Flyway-Instanzen, Security, Rollen aus dem Token, Uhr und Werktagskalender als Beans | keinem Fachmodul |
 
 Jedes Fachmodul hat ein eigenes Datenbankschema und eine eigene Flyway-Instanz, dazu kommt das Schema `ereignisse` für die Event Publication Registry. Andere Module sehen nur sein Paket `api`. Warum die Abhängigkeiten in diese Richtung zeigen, steht in [ADR 0002](../adr/0002-modularer-monolith.md).
+
+### Modul `prozesse`
+
+`prozesse` wickelt den Lieferantenwechsel ab, als neuer Lieferant (Lieferbeginn) und als alter Lieferant (Lieferende). Es hängt von `pruefung :: api`, `edifact :: api` und `plattform :: mandant` ab.
+
+| Paket | Inhalt |
+| --- | --- |
+| `api` | Ereignisse für andere Module und für Kafka: `VorgangGestartet`, `VorgangAbgeschlossen`, `VorgangWiedereroeffnet`, `VorgangInKlaerung`, `FristLaeuftAb`, `FristAbgelaufen` |
+| `internal/domain` | die Automaten `Lieferbeginn` und `Lieferende`, `Beendigungsentscheidung`, `Fristenrechner`, der Bau der ausgehenden UTILMD (`Anmeldungsbau`, `Beendigungsantwortbau`); ohne Spring |
+| `internal/application` | Anwendungsfälle mit Transaktion: `LieferbeginnAnlegen`, `Lieferanmeldungen` (Idempotenz und Vorlauffrist der API), `NachrichtVerarbeiten`, `VersandVerbuchen`, `FristBearbeiten`, `Fristenlauf`; dazu die Ports |
+| `internal/adapter/persistenz` | JPA-Entities mit `@TenantId` und ihre Repositories |
+| `internal/adapter/pruefung` | `JdbcZuordnungsauskunft` für `pruefung` und die gemeinsame Suche nach dem passenden Lieferende |
+| `internal/adapter/ereignisse` | Listener auf `NachrichtGeprueft`, `NachrichtVersendet` und `ContrlEmpfangen` |
+| `internal/adapter/zeitplan` | Takt des Fristenlaufs mit `FOR UPDATE SKIP LOCKED`, Aufräumen der Idempotency-Keys |
+| `internal/adapter/web` | Vertriebs-API mit Problem Details |
+| `internal/adapter/kafka` | Auswahl und Routing der Ereignisse nach `mako.vorgaenge.v1` |
+
+Die Automaten liefern zu jedem Ereignis einen Übergang und eine Liste von Aktionen. `Vorgangsfuehrung` führt die Aktionen aus: Fristen setzen oder erledigen, Belieferung anlegen oder beenden, Klärung melden, Vorgang abschließen oder wiedereröffnen. Ausgehende Nachrichten baut `Nachrichtenversand`, prüft sie gegen das AHB und veröffentlicht `UtilmdZumVersand`. Verstößt eine gebaute Nachricht gegen das AHB, ist das ein Programmierfehler. Sie wird nicht gesendet, und die Transaktion rollt zurück.
 
 ## 6 Laufzeitsicht
 
@@ -111,7 +133,63 @@ sequenceDiagram
 - Scheitert ein Listener, stellt `plattform` das Event im Takt erneut zu. Nach einer Höchstzahl an Versuchen gibt das System auf und zählt das als Metrik.
 - Welche Antwort in welchem Fall entsteht, steht in [ADR 0014](../adr/0014-antworten-auf-eingehende-dateien.md).
 
-Der Lieferantenwechsel kommt als zweiter Ablauf dazu.
+### Lieferbeginn über die Vertriebs-API
+
+```mermaid
+sequenceDiagram
+  participant V as Vertriebssystem
+  participant Pz as prozesse
+  participant Pr as pruefung
+  participant E as edifact
+  participant T as transport
+  participant NB as Netzbetreiber
+  V->>Pz: POST /api/vertrieb/lieferanmeldungen, Idempotency-Key
+  Pz->>Pz: Prüfziffern, Vorlauffrist, Vorgang ANGELEGT, Frist VERSAND
+  Pz->>Pr: Ausgangsprüfung der 55001
+  Pz-->>E: UtilmdZumVersand
+  Pz->>V: 202, Location
+  E-->>T: DateiZumVersand
+  T->>NB: UTILMD 55001
+  T-->>E: DateiVersendet
+  E-->>Pz: NachrichtVersendet
+  Pz->>Pz: GESENDET, Fristen APERAK und Antwort des NB
+  NB->>T: APERAK 312, UTILMD 55002
+  T-->>Pr: über edifact gelesen und geprüft
+  Pr-->>Pz: NachrichtGeprueft
+  Pz->>Pz: ANERKANNT, dann ZUGEORDNET, Belieferung anlegen
+  Pz-->>Pz: VorgangAbgeschlossen, auch nach Kafka
+  V->>Pz: GET Stand: BESTAETIGT
+```
+
+- Wiederholt das Vertriebssystem die Anfrage mit gleichem Schlüssel und gleichem Inhalt, bekommt es dieselbe Anmeldung zurück. Mit anderem Inhalt antwortet die App mit `422`.
+- Lehnt der Netzbetreiber ab (55003), weist er per APERAK 313 oder CONTRL zurück oder kommt eine Antwort nicht rechtzeitig, endet der Vorgang bzw. entsteht ein Klärfall mit Grund und Priorität.
+- Vor der Annahme prüft `pruefung` jede eingehende Antwort gegen den Bestand: Eine 55002 ohne eigene Vorgangsnummer bekommt eine APERAK 313 mit Z33.
+
+### Lieferende mit Widerspruch
+
+```mermaid
+sequenceDiagram
+  participant NB as Netzbetreiber
+  participant Pr as pruefung
+  participant Pz as prozesse
+  NB->>Pr: UTILMD 55010 Beendigungsanfrage
+  Pr->>Pz: Zuordnungsauskunft: MaLo beliefert?
+  Pr-->>Pz: NachrichtGeprueft
+  Pz->>Pz: Entscheidung: Vertragsbindung, also Widerspruch A35
+  Pz->>NB: UTILMD 55012
+  Pz->>Pz: WIDERSPROCHEN
+  NB->>Pz: APERAK 312, ändert den Zustand nicht
+  Pz->>Pz: Beendigungsfrist abgelaufen: BELIEFERUNG_BLEIBT
+  NB->>Pr: UTILMD 55037 trotz Widerspruch
+  Pr->>Pz: Zuordnungsauskunft: passendes Lieferende?
+  Pr-->>Pz: NachrichtGeprueft
+  Pz->>Pz: ENDE_ANGEKUENDIGT, Belieferung beenden, Frist Schlusswert
+  Pz-->>Pz: VorgangWiedereroeffnet, VorgangInKlaerung WIDERSPRUCH_UEBERGANGEN
+```
+
+- Ohne Vertragsbindung stimmt `prozesse` mit A36 zu (55011). Kommt die Anfrage nach der Stichzeit an, widerspricht es mit A43. Antwortet es selbst zu spät, gilt die Zustimmung als erteilt (ZUSTIMMUNG_FINGIERT, mit Klärfall).
+- Kommt die 55037 vor dem Ablauf der Beendigungsfrist, geht der Vorgang direkt von WIDERSPROCHEN nach ENDE_ANGEKUENDIGT, mit demselben Klärfall, aber ohne Wiedereröffnung.
+- Den Schlusswert erkennt `prozesse` erst, wenn der Messwertimport ihn meldet. Bis dahin bleibt der Vorgang in ENDE_ANGEKUENDIGT mit offener Frist SCHLUSSWERT.
 
 ## 7 Verteilungssicht
 
@@ -120,8 +198,9 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
 ## 8 Querschnittliche Konzepte
 
 - **Mandant:**
-  - Jede Tabelle hat `mandant_id`, und jedes Event trägt den Mandanten.
-  - Der Mandant kommt aus dem Eingangskanal, nicht aus dem Inhalt der Datei.
+  - Jede Tabelle hat `mandant_id`, und jedes Event trägt den Mandanten. Der Mandant ist die MP-ID des Lieferanten.
+  - Der Mandant kommt aus dem Eingangskanal, nicht aus dem Inhalt der Datei. Bei der API kommt er aus dem Claim `mandant` des Tokens.
+  - In `prozesse` filtert Hibernate jede Abfrage über `@TenantId` nach dem Mandanten, der für die Anfrage bzw. das Ereignis gebunden ist. Die beiden Zugriffe über `JdbcClient` nehmen ihn als Parameter. `MandantentrennungIT` prüft jede Repository-Methode und jeden dieser Zugriffe mit fremden Daten ([ADR 0008](../adr/0008-mandanten-per-tenantid.md)).
   - Seine Marktpartner-IDs stehen in `mako.mandanten`. Daraus entstehen UCI 7 und der Absender jeder Antwort.
 - **Zeit:**
   - Gespeichert wird in UTC.
@@ -130,6 +209,13 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
 - **Idempotenz:**
   - Jeder Listener schreibt zuerst eine Zeile mit eindeutigem Schlüssel (insert first).
   - Kommt ein Event noch einmal, entsteht weder eine zweite Zeile noch ein zweites Event.
+  - In `prozesse` ist das je Eingang die Zeile in `eingang_verarbeitet` (Nachricht und Vorgangsnummer). Eine Versandmeldung findet ihren Vorgang über den Versandauftrag, ein zweites Mal ist sie für den Automaten ein Übergang ohne Wirkung.
+  - Die Vertriebs-API verlangt bei `POST` einen Idempotency-Key. Gleicher Schlüssel und gleicher Inhalt (SHA-256 über das JSON mit sortierten Feldern) ergeben dieselbe Anmeldung, 24 Stunden lang ([ADR 0017](../adr/0017-idempotency-key-der-vertriebs-api.md)). Unabhängig davon verhindert ein partieller Unique-Index eine zweite offene Anmeldung für MaLo und Beginn.
+- **Nebenläufigkeit:**
+  - Jeder Vorgang hat eine Versionsspalte. Ändern zwei Ereignisse denselben Vorgang gleichzeitig, scheitert das spätere am Versionsvergleich und wird bis zu dreimal wiederholt (`@Retryable`). Damit das so ist, schreibt `prozesse` den Vorgang vor dem neuen Schritt in die Datenbank. Sonst träfe der zweite Thread zuerst die Eindeutigkeit der Schrittnummer, und die Wiederholung griffe nicht.
+  - Gelingt auch die Wiederholung nicht, bleibt die Publikation offen und wird neu zugestellt.
+  - Den Fristenlauf können mehrere Instanzen gleichzeitig ausführen. Jede Frist wird per `FOR UPDATE SKIP LOCKED` gesperrt und nur von einer Instanz bearbeitet.
+  - Isolation ist `READ COMMITTED`. Eindeutigkeit sichern Constraints, nicht `SERIALIZABLE`.
 - **Feindliche Dateien:**
   - Der EDIFACT-Leser hat Grenzen für Segmentlänge, Elemente und Komponenten, Dateigröße, Segmente je Nachricht und Nachrichten je Datei, dazu eine eigene Grenze für gesammelte Nachrichten.
   - Das Lesen hat ein Zeitlimit, die Prüfung eine eigene Prüfzeitgrenze.
@@ -137,7 +223,8 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
   - Nachrichten werden einzeln geprüft, damit der Speicher nicht mit der Dateigröße wächst.
   - Fehlermeldungen enthalten keine Werte aus der Datei.
 - **Nachvollziehbarkeit:** Jedes Prüfergebnis speichert den Regelstand (Verzeichnis und SHA-256 aller Regeldateien).
-- **Offen:** Problem Details für die API, Logging und Tracing.
+- **Fehler der API:** Problem Details (RFC 9457) mit Typen unter `/probleme/…`, ohne Eingabewerte und ohne Stacktrace. Die Schnittstelle ist in [docs/api/vertrieb.yaml](../api/vertrieb.yaml) beschrieben, ein Test vergleicht sie mit der laufenden Anwendung.
+- **Offen:** Logging und Tracing.
 
 ## 9 Architekturentscheidungen
 

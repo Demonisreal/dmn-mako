@@ -43,3 +43,15 @@ Mit den ersten Listenern (Eingang, Lesen, Prüfung) sind die beiden offenen Punk
 - **Neuzustellung im Betrieb:** Fehlgeschlagene Einträge stellt `plattform` im Takt erneut zu (`FailedEventPublications`, mit Mindestalter). Nach einer Höchstzahl an Versuchen gibt das System auf. Es schreibt dann ein ERROR-Log ohne Werte aus Dateien und zählt `mako.ereignisse.aufgegeben` mit dem Listener als Tag hoch. Daran hängt der Alarm im Monitoring. Ein Klärfall entsteht daraus nicht, weil das ein Betriebsfehler ist und keine fachliche Frage.
 - **Aufräumen:** `spring.modulith.events.completion-mode=delete`. Ein erledigter Eintrag wird sofort gelöscht. Die Registry ist reine Outbox. Was fachlich nachvollziehbar bleiben muss, steht in den Tabellen der Module, etwa Eingang, Interchange und Prüfergebnis mit Regelstand.
 - **Idempotenz:** Jeder Listener schreibt zuerst seine eigene Zeile mit einem eindeutigen Schlüssel (insert first, `on conflict do nothing`). Gelingt das nicht, ist das Event schon verarbeitet, und der Listener veröffentlicht nichts erneut.
+
+## Nachtrag: Kafka und mehrere Instanzen
+
+Mit dem Lieferantenwechsel verlassen die ersten Ereignisse die Anwendung.
+
+- **Auswahl:** Nach Kafka gehen heute nur `VorgangGestartet` und `VorgangAbgeschlossen` aus `prozesse.api`. Die Messwert-Ereignisse kommen mit dem Messwertimport dazu. Die Auswahl steht in `prozesse/internal/adapter/kafka/VorgangsereignisseNachKafka` als `EventExternalizationConfiguration`, damit `prozesse.api` keine Annotation von Spring Modulith braucht.
+- **Topic und Schlüssel:** Topic `mako.vorgaenge.v1`, Schlüssel ist die Vorgangs-ID. Alle Ereignisse eines Vorgangs landen in derselben Partition und kommen dort in ihrer Reihenfolge an.
+- **Inhalt:** JSON mit Kennungen und Codes, ohne Namen, Anschriften und Kundennummern. Feldliste, Beispiele und Regeln für Änderungen stehen in [docs/ereignisse/vorgaenge.md](../ereignisse/vorgaenge.md). Ein Vertragstest vergleicht die Serialisierung mit eingecheckten JSON-Dateien.
+- **Zustellung mindestens einmal:** Die Externalisierung läuft über dieselbe Registry wie die internen Listener. Ein Ereignis, das Kafka nicht rechtzeitig bestätigt, bleibt offen und wird neu zugestellt. Abnehmer erkennen Wiederholungen am Feld `ereignis`, das jedes Ereignis trägt.
+- **Ausfall von Kafka:** Der Producer wartet höchstens 10 s auf Metadaten (`max.block.ms`) und gibt einen Versand nach 30 s auf (`delivery.timeout.ms`, `request.timeout.ms` 10 s). Die App startet auch ohne Kafka. Die Metrik `mako.ereignisse.offen` zählt offene Einträge, die älter als fünf Minuten sind. Daran hängt der Alarm, wenn Kafka länger fehlt.
+- **Tests:** Außer dem Kafka-Integrationstest schalten alle Tests die Externalisierung ab (`spring.modulith.events.externalization.enabled=false`).
+- **Mehrere Instanzen:** Zwei Instanzen können denselben offenen Eintrag gleichzeitig neu einreichen. Das ist zulässig, weil jeder Listener idempotent ist und Kafka-Abnehmer Wiederholungen ohnehin erwarten müssen. Fristen bearbeitet je Zeile nur eine Instanz (`FOR UPDATE SKIP LOCKED`), und eine Datei, die zwei Instanzen abholen, nimmt die Annahme über ihre SHA-256 nur einmal an.

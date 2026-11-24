@@ -97,3 +97,17 @@ Mit der Eingangsprüfung haben die Events ihre endgültigen Namen bekommen. Die 
 - **Zuordnungsauskunft:** Sie ist ein Port in `pruefung.api`, den `prozesse` umsetzt. So fragt die Prüfung nach dem Vorgang, ohne von `prozesse` abzuhängen. Gibt es keine Umsetzung, gilt die Zuordnung als „nicht geprüft“, und der Grund steht im Prüfergebnis.
 - **Ausgangspruefung:** Sie prüft ausgehende UTILMD gegen dieselben Schablonen, bevor `prozesse` einen Versand beauftragt.
 - **Werktagskalender:** Er ist kein App-Modul, sondern die Bibliothek `mako-kalender` (ADR 0013), weil `pruefung` und `prozesse` ihn beide brauchen. Die Bean stellt `plattform` bereit, ebenso eine gemeinsame `Clock`.
+
+## Nachtrag: Lieferantenwechsel
+
+Mit dem Lieferantenwechsel kommen neue Events, eine Schnittstelle von `plattform` und neue Abhängigkeiten dazu.
+
+| Modul (`api`) | Meldungen | Aufträge, die das Modul annimmt | Schnittstellen |
+| --- | --- | --- | --- |
+| `edifact` | zusätzlich `NachrichtVersendet`, `ContrlEmpfangen` | zusätzlich `UtilmdZumVersand` | |
+| `prozesse` | `VorgangGestartet`, `VorgangAbgeschlossen`, `VorgangWiedereroeffnet`, `VorgangInKlaerung`, `FristLaeuftAb`, `FristAbgelaufen` | | |
+
+- **`plattform :: mandant`:** In `plattform` ist sonst alles package-private. Den Mandantenkontext brauchen aber mehrere Module, und ein eigener Typ je Modul würde sicherheitskritischen Code verdoppeln. Er ist deshalb eine benannte Schnittstelle (`@NamedInterface("mandant")`) mit `Mandantenkontext` und `Mandantenfilter`. Siehe [ADR 0008](0008-mandanten-per-tenantid.md).
+- **Abhängigkeiten:** `prozesse` hängt von `pruefung :: api`, `edifact :: api` und `plattform :: mandant` ab. `klaerfall` hört zusätzlich auf die Events von `prozesse`. `ModularityTest` hält die erlaubten Abhängigkeiten je Modul fest.
+- **Zuordnungsauskunft und Ausgangsprüfung:** `prozesse` setzt die `Zuordnungsauskunft` aus `pruefung.api` um und ruft vor jedem Versand die `Ausgangspruefung` auf. Eine gebaute UTILMD, die gegen das AHB verstößt, ist ein Programmierfehler. Sie wird nicht gesendet, und die Transaktion rollt zurück.
+- **Messwerte:** `prozesse` hängt noch nicht von `messwerte` ab. Den Schlusswert erkennt es später am Event des Messwertimports, die Abhängigkeit zeigt dann von `prozesse` nach `messwerte :: api`, ohne Zyklus.
