@@ -10,6 +10,7 @@ import de.dmnsoftware.edifact.interchange.Nachrichtenkopf;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
 import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
+import de.dmnsoftware.edifact.kennung.MeloId;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Mscons;
@@ -108,6 +109,9 @@ class SchaleTest {
     assertThat(bestaetigung.absender()).isEqualTo(netzbetreiber);
     assertThat(bestaetigung.vorgaenge().getFirst().beginn())
         .contains(BEGINN.atStartOfDay(DEUTSCHE_ZEIT).toInstant());
+    assertThat(bestaetigung.vorgaenge().getFirst().messlokationen())
+        .extracting(MeloId::id)
+        .containsExactly(melo);
     assertThat(schale.tick(uhr.stellen(beginn().minusSeconds(60)))).isEmpty();
     var anfangsstand = schale.tick(uhr.stellen(beginn()));
     assertThat(anfangsstand).extracting(SchaleTest::art).containsExactly("13017");

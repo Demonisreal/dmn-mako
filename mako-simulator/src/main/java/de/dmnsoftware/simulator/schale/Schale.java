@@ -3,11 +3,13 @@ package de.dmnsoftware.simulator.schale;
 import de.dmnsoftware.edifact.interchange.InterchangeLeser;
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.interchange.Nachrichtensammler;
+import de.dmnsoftware.edifact.kennung.MeloId;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.syntax.EdifactLesefehler;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Anlass;
+import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Messung;
 import de.dmnsoftware.simulator.messstellenbetreiber.Messstellenbetreiber;
 import de.dmnsoftware.simulator.netzbetreiber.Altlieferant;
 import de.dmnsoftware.simulator.netzbetreiber.Anmeldung;
@@ -179,7 +181,13 @@ public final class Schale {
         bau.datei(
                 netzbetreiberId,
                 antwort,
-                vorgangsnummer -> Optional.ofNullable(kontexte.get(vorgangsnummer)))
+                vorgangsnummer -> Optional.ofNullable(kontexte.get(vorgangsnummer)),
+                malo ->
+                    messstellenbetreiber
+                        .melo(malo)
+                        .map(melo ->
+                            new Messung(
+                                new MeloId(melo), Antwortbau.partner(messstellenbetreiber.id()))))
             .ifPresent(dateien::add);
       }
     }

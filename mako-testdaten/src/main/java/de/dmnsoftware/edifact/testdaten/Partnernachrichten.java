@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public final class Partnernachrichten {
@@ -84,17 +85,39 @@ public final class Partnernachrichten {
     this.uhr = uhr;
   }
 
+  public record Messung(MeloId melo, MarktpartnerId messstellenbetreiber) {}
+
   public Rohnachricht anmeldebestaetigung(
       Vorgangskopf kopf, String bezugsvorgang, MaloId malo, Instant beginn, Anlass anlass) {
+    return anmeldebestaetigung(kopf, bezugsvorgang, malo, beginn, anlass, Optional.empty());
+  }
+
+  public Rohnachricht anmeldebestaetigung(
+      Vorgangskopf kopf,
+      String bezugsvorgang,
+      MaloId malo,
+      Instant beginn,
+      Anlass anlass,
+      Optional<Messung> messung) {
     var bau =
         vorgang("E01", kopf)
             .dtm("92", beginn)
-            .segment("STS+7++" + anlass.code() + "+ZW6")
+            .segment("STS+7++" + anlass.code() + (messung.isPresent() ? "+ZW7" : "+ZW6"))
             .segment("STS+E01++A51:E_0623")
-            .segment("LOC+Z16+" + malo.id())
-            .segment("RFF+Z13:55002")
-            .segment("RFF+TN:" + bezugsvorgang)
-            .segment("RFF+Z60:1");
+            .segment("LOC+Z16+" + malo.id());
+    messung.ifPresent(gemessen -> bau.segment("LOC+Z17+" + gemessen.melo().id()));
+    bau.segment("RFF+Z13:55002").segment("RFF+TN:" + bezugsvorgang).segment("RFF+Z60:1");
+    messung.ifPresent(gemessen -> {
+      var msb = gemessen.messstellenbetreiber().id();
+      bau.segment("SEQ+Z98")
+          .segment("CCI+++ZB3")
+          .segment("CAV+Z91:" + msb + "::Z39:Z20")
+          .segment("SEQ+ZF3")
+          .segment("RFF+Z19:" + gemessen.melo().id())
+          .segment("CCI+++ZB3")
+          .segment("CAV+Z91:" + msb + "::Z39:Z20")
+          .segment("CAV+ZF0:" + msb);
+    });
     return utilmd(bau);
   }
 

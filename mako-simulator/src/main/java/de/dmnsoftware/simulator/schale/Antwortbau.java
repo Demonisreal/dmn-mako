@@ -18,6 +18,7 @@ import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Ablehnung;
+import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Messung;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Vorgangskopf;
 import de.dmnsoftware.edifact.testdaten.Rohnachricht;
 import de.dmnsoftware.simulator.messstellenbetreiber.Zaehlerstandmeldung;
@@ -66,7 +67,10 @@ final class Antwortbau {
   }
 
   Optional<Datei> datei(
-      String netzbetreiber, Antwort antwort, Function<String, Optional<Anmeldekontext>> kontexte) {
+      String netzbetreiber,
+      Antwort antwort,
+      Function<String, Optional<Anmeldekontext>> kontexte,
+      Function<String, Optional<Messung>> messungen) {
     var nb = partner(netzbetreiber);
     var empfaenger = partner(antwort.empfaenger());
     return switch (antwort) {
@@ -79,11 +83,11 @@ final class Antwortbau {
               .apply(anmeldung.vorgangsnummer())
               .map(kontext -> aperak(nb, empfaenger, kontext, Optional.of(code)));
       case Antwort.Beschaedigt(var endantwort, var art) ->
-          endantwort(nb, empfaenger, endantwort, kontexte)
+          endantwort(nb, empfaenger, endantwort, kontexte, messungen)
               .map(roh -> beschaedigt(roh, art))
               .map(roh -> datei(nb, empfaenger, roh, art == Kaputtart.SYNTAX));
       case Antwort.Endantwort endantwort ->
-          endantwort(nb, empfaenger, endantwort, kontexte)
+          endantwort(nb, empfaenger, endantwort, kontexte, messungen)
               .map(roh -> datei(nb, empfaenger, roh, false));
       case Antwort.ExistierendeZuordnung(var anmeldung, var altlieferant) ->
           Optional.of(
@@ -184,7 +188,8 @@ final class Antwortbau {
       MarktpartnerId nb,
       MarktpartnerId empfaenger,
       Antwort.Endantwort endantwort,
-      Function<String, Optional<Anmeldekontext>> kontexte) {
+      Function<String, Optional<Anmeldekontext>> kontexte,
+      Function<String, Optional<Messung>> messungen) {
     var anmeldung = endantwort.anmeldung();
     var kontext = kontexte.apply(anmeldung.vorgangsnummer());
     if (kontext.isEmpty()) {
@@ -199,7 +204,8 @@ final class Antwortbau {
                   anmeldung.vorgangsnummer(),
                   new MaloId(anmeldung.malo()),
                   tagesbeginn(beginn),
-                  kontext.get().anlass());
+                  kontext.get().anlass(),
+                  messungen.apply(anmeldung.malo()));
           case Antwort.Ablehnung(var _, var grund) ->
               partner.anmeldeablehnung(
                   kopf,

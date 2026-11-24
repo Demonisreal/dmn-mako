@@ -14,6 +14,7 @@ import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.nachricht.Utilmd;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Ablehnung;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Anlass;
+import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Messung;
 import de.dmnsoftware.edifact.testdaten.Partnernachrichten.Vorgangskopf;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -55,6 +56,26 @@ class PartnernachrichtenTest {
     assertThat(vorgang.transaktionsgrund())
         .contains(new Utilmd.Transaktionsgrund(anlass.code(), Optional.of("ZW6")));
     assertThat(vorgang.antworten()).containsExactly(new Utilmd.Antwortstatus("A51", "E_0623"));
+  }
+
+  @Test
+  void anmeldebestaetigungMitMesslokation() {
+    var melo = KENNUNGEN.melo();
+    var messstellenbetreiber = KENNUNGEN.codenummer();
+    var vorgang =
+        vorgang(
+            partner.anmeldebestaetigung(
+                KOPF,
+                "V7",
+                MALO,
+                BEGINN,
+                Anlass.WECHSEL,
+                Optional.of(new Messung(melo, messstellenbetreiber))),
+            55002);
+
+    assertThat(vorgang.messlokationen()).containsExactly(melo);
+    assertThat(vorgang.transaktionsgrund())
+        .contains(new Utilmd.Transaktionsgrund("E03", Optional.of("ZW7")));
   }
 
   static Stream<Named<Ablehnung>> ablehnungen() {

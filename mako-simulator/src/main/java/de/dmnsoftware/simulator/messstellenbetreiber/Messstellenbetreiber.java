@@ -32,6 +32,10 @@ public final class Messstellenbetreiber {
     return id;
   }
 
+  public synchronized Optional<String> melo(String malo) {
+    return Optional.ofNullable(messlokationen.get(malo));
+  }
+
   public synchronized void merken(String malo, String melo) {
     messlokationen.putIfAbsent(malo, melo);
   }
