@@ -65,6 +65,7 @@ class LieferendeTest {
         .isEqualTo(new Zustimmung("A36", LocalDate.of(2026, 11, 25)));
     assertThat(eroeffnung.vorgang().fristen())
         .isEqualTo(Map.of(ANTWORT_LFA, OFFEN, BEENDIGUNG, OFFEN));
+    assertThat(eroeffnung.vorgang().antwortQuittiert()).isFalse();
   }
 
   @ParameterizedTest(name = "ÜT {0}, Versand {1} ergibt {2}")

@@ -153,6 +153,45 @@ class FristenlaufTest {
   }
 
   @Test
+  void laufZaehltNurBearbeiteteFristenUndErinnerungen() {
+    var offen = fakes.fristen.zeile(anlegen(), Fristart.VERSAND);
+    var vorgang = UUID.randomUUID();
+    var erinnern = UUID.randomUUID();
+    fakes.vorgaenge.prozesse.put(vorgang, lieferende(vorgang));
+    fakes.fristen.zeilen.put(
+        erinnern,
+        new Fristzeile(
+            erinnern,
+            vorgang,
+            Fristart.ANTWORT_LFA,
+            false,
+            Optional.of(JETZT.plus(Duration.ofHours(1))),
+            Optional.of(JETZT)));
+    Fristensuche suche =
+        new Fristensuche() {
+          @Override
+          public List<Treffer> faellig(Instant jetzt, int hoechstens) {
+            return List.of(new Treffer(offen.id(), MANDANT));
+          }
+
+          @Override
+          public List<Treffer> zuErinnern(Instant jetzt, int hoechstens) {
+            return List.of(
+                new Treffer(erinnern, MANDANT),
+                new Treffer(offen.id(), MANDANT),
+                new Treffer(offen.id(), MANDANT));
+          }
+        };
+    fakes.uhr = Clock.fixed(JETZT.plusSeconds(1), ZoneOffset.UTC);
+
+    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr);
+
+    assertThat(lauf.durchlaufen()).isEqualTo(1);
+    assertThat(fakes.alle(FristAbgelaufen.class)).isEmpty();
+    assertThat(fakes.alle(FristLaeuftAb.class)).singleElement();
+  }
+
+  @Test
   void ueberlappendeBelieferungWirdKlaerfallStattFehler() {
     var vorgang = anlegen();
     var prozess = fakes.vorgaenge.laden(vorgang).orElseThrow();
