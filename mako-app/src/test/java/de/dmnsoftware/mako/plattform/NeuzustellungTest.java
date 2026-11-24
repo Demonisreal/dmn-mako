@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +25,13 @@ import org.springframework.modulith.events.core.TargetEventPublication;
 
 class NeuzustellungTest {
 
+  private static final Instant JETZT = Instant.parse("2026-11-24T10:00:00Z");
+  private static final Clock UHR = Clock.fixed(JETZT, ZoneOffset.UTC);
+  private static final PublicationTargetIdentifier EXTERNALISIERUNG =
+      PublicationTargetIdentifier.of(
+          "org.springframework.modulith.events.support.EventExternalizerModuleListener"
+              + ".externalize(java.lang.Object)");
+
   private final List<ResubmissionOptions> zustellungen = new ArrayList<>();
   private final List<String> gesichert = new ArrayList<>();
   private final SimpleMeterRegistry messwerte = new SimpleMeterRegistry();
@@ -30,8 +39,11 @@ class NeuzustellungTest {
       new Neuzustellung(
           new Aufzeichnung(),
           (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
-          new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 3),
-          messwerte);
+          new Neuzustellung.Einstellungen(
+              Duration.ofMinutes(1), Duration.ofMinutes(2), Duration.ofMinutes(1), 3),
+          Duration.ofDays(1),
+          messwerte,
+          UHR);
 
   @ParameterizedTest
   @CsvSource({"0, DEFAULT", "1, DEFAULT", "2, ABANDON", "7, ABANDON"})
@@ -48,14 +60,7 @@ class NeuzustellungTest {
             PublicationTargetIdentifier.of(
                 "de.dmnsoftware.mako.edifact.internal.application.InterchangeEinlesen.einlesen"
                     + "(de.dmnsoftware.mako.transport.api.DateiEmpfangen)"));
-    var nachEinemVersuch =
-        new Neuzustellung(
-            new Aufzeichnung(),
-            (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
-            new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 1),
-            messwerte);
-
-    nachEinemVersuch.shouldAbandon(ziel);
+    nachEinemVersuch().shouldAbandon(ziel);
 
     assertThat(zaehlerstand("InterchangeEinlesen.einlesen")).isEqualTo(1);
   }
@@ -72,14 +77,7 @@ class NeuzustellungTest {
   @CsvSource({"einlesen, einlesen", "einlesen(de.x.Datei), einlesen(de.x.Datei)"})
   void kennungOhnePunktZaehltGanz(String kennung, String listener) {
     var ziel = TargetEventPublication.of("Ereignis", PublicationTargetIdentifier.of(kennung));
-    var nachEinemVersuch =
-        new Neuzustellung(
-            new Aufzeichnung(),
-            (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
-            new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 1),
-            messwerte);
-
-    nachEinemVersuch.shouldAbandon(ziel);
+    nachEinemVersuch().shouldAbandon(ziel);
 
     assertThat(zaehlerstand(listener)).isEqualTo(1);
   }
@@ -106,11 +104,58 @@ class NeuzustellungTest {
         .isEqualTo(Duration.ofMinutes(2));
   }
 
+  @ParameterizedTest
+  @CsvSource({"1, PT1M", "2, PT2M", "3, PT4M", "4, PT8M", "5, PT16M", "6, PT30M", "40, PT30M"})
+  void abstandVerdoppeltSichBisDreissigMinuten(int versuche, Duration abstand) {
+    assertThat(neuzustellung.abstand(versuche)).isEqualTo(abstand);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2, PT2M, true", "2, PT1M59S, false", "3, PT3M, false", "3, PT4M, true"})
+  void zugestelltWirdErstNachDemAbstandSeitDemLetztenVersuch(
+      int versuche, Duration seitLetztemVersuch, boolean faellig) {
+    neuzustellung.zustellen();
+    var publikation = new Publikation(versuche, JETZT.minus(seitLetztemVersuch));
+
+    assertThat(zustellungen.getFirst().getFilter().test(publikation)).isEqualTo(faellig);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"PT23H59M, DEFAULT", "PT24H, ABANDON", "P3D, ABANDON"})
+  void externalisierungGibtNachAlterAufNichtNachVersuchen(Duration alter, Decision entscheidung) {
+    var ziel = TargetEventPublication.of("Ereignis", EXTERNALISIERUNG, JETZT.minus(alter));
+
+    assertThat(nachEinemVersuch().shouldAbandon(ziel)).isEqualTo(entscheidung);
+  }
+
+  @Test
+  void interneListenerGebenWeiterNachDerHoechstzahlAuf() {
+    var ziel =
+        TargetEventPublication.of(
+            "Ereignis",
+            PublicationTargetIdentifier.of("de.dmnsoftware.mako.Beispiel.hoeren(java.lang.String)"),
+            JETZT);
+
+    assertThat(nachEinemVersuch().shouldAbandon(ziel)).isEqualTo(Decision.ABANDON);
+  }
+
+  private Neuzustellung nachEinemVersuch() {
+    return new Neuzustellung(
+        new Aufzeichnung(),
+        (publikation, versuche) -> gesichert.add(publikation + " " + versuche),
+        new Neuzustellung.Einstellungen(
+            Duration.ofMinutes(1), Duration.ofMinutes(2), Duration.ofMinutes(1), 1),
+        Duration.ofDays(1),
+        messwerte,
+        UHR);
+  }
+
   @Test
   void mindestensEinVersuch() {
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () -> new Neuzustellung.Einstellungen(Duration.ofMinutes(1), Duration.ofMinutes(2), 0));
+        .isThrownBy(() ->
+            new Neuzustellung.Einstellungen(
+                Duration.ofMinutes(1), Duration.ofMinutes(2), Duration.ofMinutes(1), 0));
   }
 
   private final class Aufzeichnung implements FailedEventPublications {
@@ -131,7 +176,11 @@ class NeuzustellungTest {
     }
   }
 
-  private record Publikation(int versuche) implements EventPublication {
+  private record Publikation(int versuche, Instant letzterVersuch) implements EventPublication {
+
+    Publikation(int versuche) {
+      this(versuche, Instant.EPOCH);
+    }
 
     @Override
     public UUID getIdentifier() {
@@ -160,7 +209,7 @@ class NeuzustellungTest {
 
     @Override
     public Instant getLastResubmissionDate() {
-      return Instant.EPOCH;
+      return letzterVersuch;
     }
 
     @Override
