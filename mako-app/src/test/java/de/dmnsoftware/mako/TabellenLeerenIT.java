@@ -80,7 +80,9 @@ class TabellenLeerenIT {
   void leerenWartetAufDenLaufendenListener() throws Exception {
     listenerAnhalten();
 
-    var leeren = CompletableFuture.runAsync(() -> TabellenLeeren.leeren(kontext));
+    var leeren =
+        CompletableFuture.runAsync(
+            () -> TabellenLeeren.leeren(kontext), Thread::startVirtualThread);
     await()
         .during(Duration.ofMillis(500))
         .atMost(Duration.ofSeconds(2))
@@ -97,7 +99,7 @@ class TabellenLeerenIT {
     var vorher = deadlocks();
     listenerAnhalten();
 
-    var leeren = CompletableFuture.runAsync(TestUmgebung::leeren);
+    var leeren = CompletableFuture.runAsync(TestUmgebung::leeren, Thread::startVirtualThread);
     await().atMost(Duration.ofSeconds(5)).until(() -> wartendeTruncates() > 0);
     weiter.countDown();
     leeren.get(15, TimeUnit.SECONDS);

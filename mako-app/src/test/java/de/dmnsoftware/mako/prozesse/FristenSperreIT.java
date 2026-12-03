@@ -67,24 +67,27 @@ class FristenSperreIT {
     var freigeben = new CountDownLatch(1);
 
     var halter =
-        CompletableFuture.runAsync(() ->
-            transaktion.executeWithoutResult(_ -> {
-              jdbc.sql("select id from prozesse.frist where id = :id for update")
-                  .param("id", frist)
-                  .query(UUID.class)
-                  .single();
-              gesperrt.countDown();
-              try {
-                freigeben.await(10, TimeUnit.SECONDS);
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-              }
-            }));
+        CompletableFuture.runAsync(
+            () ->
+                transaktion.executeWithoutResult(_ -> {
+                  jdbc.sql("select id from prozesse.frist where id = :id for update")
+                      .param("id", frist)
+                      .query(UUID.class)
+                      .single();
+                  gesperrt.countDown();
+                  try {
+                    freigeben.await(10, TimeUnit.SECONDS);
+                  } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                  }
+                }),
+            Thread::startVirtualThread);
     assertThat(gesperrt.await(10, TimeUnit.SECONDS)).isTrue();
 
     var waehrendGesperrt =
         CompletableFuture.supplyAsync(
-                () -> Mandantenkontext.mit(MANDANT, () -> bearbeiten.bearbeite(frist, spaeter)))
+                () -> Mandantenkontext.mit(MANDANT, () -> bearbeiten.bearbeite(frist, spaeter)),
+                Thread::startVirtualThread)
             .get(10, TimeUnit.SECONDS);
     freigeben.countDown();
     halter.get(10, TimeUnit.SECONDS);
@@ -105,8 +108,10 @@ class FristenSperreIT {
         .update();
     var start = new CountDownLatch(1);
 
-    var erster = CompletableFuture.supplyAsync(() -> warteUndLaufe(start));
-    var zweiter = CompletableFuture.supplyAsync(() -> warteUndLaufe(start));
+    var erster =
+        CompletableFuture.supplyAsync(() -> warteUndLaufe(start), Thread::startVirtualThread);
+    var zweiter =
+        CompletableFuture.supplyAsync(() -> warteUndLaufe(start), Thread::startVirtualThread);
     start.countDown();
     erster.get(20, TimeUnit.SECONDS);
     zweiter.get(20, TimeUnit.SECONDS);

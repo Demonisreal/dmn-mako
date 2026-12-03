@@ -193,7 +193,7 @@ class VorgangNebenlaeufigIT {
         .update();
     anhaltenBei(vorgang);
 
-    var lauf = CompletableFuture.supplyAsync(fristenlauf::durchlaufen);
+    var lauf = CompletableFuture.supplyAsync(fristenlauf::durchlaufen, Thread::startVirtualThread);
     assertThat(angehalten.await(10, TimeUnit.SECONDS)).isTrue();
     eingang.geprueft(bestaetigung(malo, vorgang, "NB-N2"));
     await().atMost(Duration.ofSeconds(10)).until(() -> wartetAufDieFrist() > 0);

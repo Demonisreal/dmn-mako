@@ -421,7 +421,7 @@ class LieferanmeldungApiIT {
   private List<MvcTestResult> gleichzeitig(
       Supplier<MvcTestResult> erste, Supplier<MvcTestResult> zweite) throws Exception {
     treffpunkt = new CountDownLatch(2);
-    var parallel = CompletableFuture.supplyAsync(zweite);
+    var parallel = CompletableFuture.supplyAsync(zweite, Thread::startVirtualThread);
     var eigene = erste.get();
     return List.of(eigene, parallel.get(20, TimeUnit.SECONDS));
   }
