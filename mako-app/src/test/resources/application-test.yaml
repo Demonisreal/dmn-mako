@@ -11,3 +11,12 @@ spring:
     events:
       externalization:
         enabled: false
+
+mako:
+  fristen:
+    takt: PT24H
+  ereignisse:
+    neuzustellung:
+      takt: 24h
+  transport:
+    takt: 24h

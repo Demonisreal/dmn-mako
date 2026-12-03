@@ -13,7 +13,7 @@ class FristenTakt {
     this.lauf = lauf;
   }
 
-  @Scheduled(fixedDelayString = "${mako.fristen.takt}")
+  @Scheduled(initialDelayString = "${mako.fristen.takt}", fixedDelayString = "${mako.fristen.takt}")
   void ausloesen() {
     lauf.durchlaufen();
   }
