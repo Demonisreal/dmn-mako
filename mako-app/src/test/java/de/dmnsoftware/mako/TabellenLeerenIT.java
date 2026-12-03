@@ -5,6 +5,9 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,8 @@ class TabellenLeerenIT {
   record Gegenlaeufig(UUID kennung) {}
 
   static final AtomicBoolean FERTIG = new AtomicBoolean();
+  static volatile CountDownLatch ersteSperre;
+  static volatile CountDownLatch weiter;
 
   private final ApplicationContext kontext;
   private final ApplicationEventPublisher ereignisse;
@@ -64,34 +69,38 @@ class TabellenLeerenIT {
     void sperren(Gegenlaeufig gegenlaeufig) throws InterruptedException {
       var tabellen = TestUmgebung.tabellen();
       jdbc.sql("lock table " + tabellen.getLast() + " in row exclusive mode").update();
-      Thread.sleep(1500);
+      ersteSperre.countDown();
+      weiter.await(10, TimeUnit.SECONDS);
       jdbc.sql("lock table " + tabellen.getFirst() + " in row exclusive mode").update();
       FERTIG.set(true);
     }
   }
 
   @Test
-  void leerenWartetAufDenLaufendenListener() throws InterruptedException {
-    var vorher = deadlocks();
-    FERTIG.set(false);
-    veroeffentlichen();
+  void leerenWartetAufDenLaufendenListener() throws Exception {
+    listenerAnhalten();
 
-    TabellenLeeren.leeren(kontext);
+    var leeren = CompletableFuture.runAsync(() -> TabellenLeeren.leeren(kontext));
+    await()
+        .during(Duration.ofMillis(500))
+        .atMost(Duration.ofSeconds(2))
+        .until(() -> wartendeTruncates() == 0);
+    weiter.countDown();
+    leeren.get(15, TimeUnit.SECONDS);
 
     assertThat(FERTIG).isTrue();
     assertThat(offenePublikationen()).isZero();
-    Thread.sleep(1500);
-    assertThat(deadlocks()).isEqualTo(vorher);
   }
 
   @Test
-  void leerenOhneWartenWiederholtNachDemDeadlock() throws InterruptedException {
+  void leerenOhneWartenWiederholtNachDemDeadlock() throws Exception {
     var vorher = deadlocks();
-    FERTIG.set(false);
-    veroeffentlichen();
-    Thread.sleep(200);
+    listenerAnhalten();
 
-    TestUmgebung.leeren();
+    var leeren = CompletableFuture.runAsync(TestUmgebung::leeren);
+    await().atMost(Duration.ofSeconds(5)).until(() -> wartendeTruncates() > 0);
+    weiter.countDown();
+    leeren.get(15, TimeUnit.SECONDS);
 
     assertThat(offenePublikationen()).isZero();
     await().atMost(Duration.ofSeconds(5)).until(() -> deadlocks() > vorher);
@@ -102,9 +111,25 @@ class TabellenLeerenIT {
     assertThat(kontext.getBeansOfType(TaskDecorator.class)).isEmpty();
   }
 
-  private void veroeffentlichen() {
+  private void listenerAnhalten() throws InterruptedException {
+    FERTIG.set(false);
+    ersteSperre = new CountDownLatch(1);
+    weiter = new CountDownLatch(1);
     transaktion.executeWithoutResult(
         _ -> ereignisse.publishEvent(new Gegenlaeufig(UUID.randomUUID())));
+    assertThat(ersteSperre.await(5, TimeUnit.SECONDS)).isTrue();
+  }
+
+  private static long wartendeTruncates() {
+    return JdbcClient.create(TestUmgebung.migration())
+        .sql(
+            """
+            select count(*) from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+              and query like 'truncate%'
+            """)
+        .query(Long.class)
+        .single();
   }
 
   private static long deadlocks() {
