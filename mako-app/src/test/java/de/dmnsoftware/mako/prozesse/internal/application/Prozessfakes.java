@@ -290,12 +290,17 @@ final class Prozessfakes {
 
     void setzen(UUID vorgang, List<Aktion> aktionen) {
       for (var aktion : aktionen) {
-        if (aktion
-            instanceof
-            Aktion.FristSetzen(Fristart art, Fristergebnis.Faellig(var faellig, var erinnern))) {
+        if (aktion instanceof Aktion.FristSetzen(Fristart art, var termin)) {
           zeilen.values().removeIf(zeile -> zeile.vorgang().equals(vorgang) && zeile.art() == art);
           var id = UUID.randomUUID();
-          zeilen.put(id, new Fristzeile(id, vorgang, art, false, Optional.of(faellig), erinnern));
+          zeilen.put(
+              id,
+              switch (termin) {
+                case Fristergebnis.Faellig(var faellig, var erinnern) ->
+                    new Fristzeile(id, vorgang, art, false, Optional.of(faellig), erinnern);
+                case Fristergebnis.KalenderLuecke _ ->
+                    new Fristzeile(id, vorgang, art, false, Optional.empty(), Optional.empty());
+              });
         }
       }
     }

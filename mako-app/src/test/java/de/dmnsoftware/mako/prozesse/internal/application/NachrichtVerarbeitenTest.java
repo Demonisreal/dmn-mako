@@ -27,6 +27,7 @@ import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.Prozessumgebung;
 import de.dmnsoftware.mako.prozesse.api.Klaerungsgrund;
 import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
+import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristart;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnstatus;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendeereignis;
@@ -73,6 +74,8 @@ class NachrichtVerarbeitenTest {
         .extracting(VorgangInKlaerung::grund)
         .containsExactly(Klaerungsgrund.KALENDERJAHR_FEHLT);
     assertThat(fakes.alle(UtilmdZumVersand.class)).hasSize(1);
+    var vorgang = fakes.vorgaenge.einziger().kopf().id();
+    assertThat(fakes.fristen.zeile(vorgang, Fristart.ANTWORT_LFA).faelligUm()).isEmpty();
   }
 
   @Test
