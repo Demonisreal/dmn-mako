@@ -157,6 +157,7 @@
         <pit.klassen2>de.dmnsoftware.mako.pruefung.*</pit.klassen2>
         <pit.pruefung.aus>false</pit.pruefung.aus>
         <pit.prozesse.aus>false</pit.prozesse.aus>
+        <pit.edifact.app.aus>true</pit.edifact.app.aus>
       </properties>
       <dependencies>
         <dependency>
@@ -220,6 +221,26 @@
                   </excludedGroups>
                   <threads>2</threads>
                   <reportsDirectory>${project.build.directory}/pit-reports/prozesse</reportsDirectory>
+                </configuration>
+              </execution>
+              <execution>
+                <id>edifact</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <skip>${pit.edifact.app.aus}</skip>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.edifact.api.*</param>
+                    <param>de.dmnsoftware.mako.edifact.internal.domain.*</param>
+                    <param>de.dmnsoftware.mako.edifact.internal.application.*</param>
+                  </targetClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.edifact.*Test</param>
+                  </targetTests>
+                  <threads>2</threads>
+                  <reportsDirectory>${project.build.directory}/pit-reports/edifact</reportsDirectory>
                 </configuration>
               </execution>
             </executions>
