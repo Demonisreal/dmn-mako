@@ -105,12 +105,13 @@ class VorgangsereignisseKafkaIT {
   @Test
   void ereignisAusDerAusfallzeitKommtNachDerNeuzustellungAn() {
     var vorgang = UUID.randomUUID();
+    var ereignis = UUID.randomUUID();
     var docker = KAFKA.getDockerClient();
     docker.pauseContainerCmd(KAFKA.getContainerId()).exec();
     try {
       veroeffentlichen(
           new VorgangGestartet(
-              UUID.randomUUID(),
+              ereignis,
               "9900000000011",
               vorgang,
               Vorgangsart.LIEFERENDE,
@@ -134,10 +135,8 @@ class VorgangsereignisseKafkaIT {
     }
 
     assertThat(empfangen(vorgang.toString(), 1))
-        .singleElement()
-        .satisfies(datensatz ->
-            assertThat(JSON.readTree(datensatz.value()).get("vorgang").asString())
-                .isEqualTo(vorgang.toString()));
+        .extracting(datensatz -> JSON.readTree(datensatz.value()).get("ereignis").asString())
+        .containsOnly(ereignis.toString());
   }
 
   @Test
