@@ -14,6 +14,7 @@ public class DateienAbholen {
   private final Annahmeregeln annahmeregeln;
   private final Austausch austausch;
   private final DateiAnnehmen annehmen;
+  private int startkanal;
 
   DateienAbholen(
       Kanalregeln regeln,
@@ -30,7 +31,10 @@ public class DateienAbholen {
     var hoechstgroesse = annahmeregeln.hoechstgroesse();
     int anzahl = 0;
     long gelesen = 0;
-    for (var eingangskanal : regeln.kanaele()) {
+    var kanaele = regeln.kanaele();
+    var start = startkanal++;
+    for (int i = 0; i < kanaele.size(); i++) {
+      var eingangskanal = kanaele.get(Math.floorMod(start + i, kanaele.size()));
       var kanal = eingangskanal.kanal();
       try {
         for (var abholung : austausch.anstehend(kanal, regeln.abholung())) {

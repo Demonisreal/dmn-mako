@@ -190,6 +190,21 @@ class DateisystemAustauschIT {
   }
 
   @Test
+  void volleKanaeleHungernDieUebrigenNichtAus() throws IOException {
+    for (byte i = 1; i <= 4; i++) {
+      var inhalt = new byte[64 * 1024];
+      Arrays.fill(inhalt, i);
+      einlegen("netzbetreiber", "voll" + i + ".txt", inhalt);
+    }
+    einlegen("fremd", "klein.txt", datei(55, 66));
+
+    abholen.abholen();
+    abholen.abholen();
+
+    assertThat(dateien("fremd", "eingang")).isEmpty();
+  }
+
+  @Test
   void verweisInEinemKanalHaeltDieAnderenNichtAuf() throws IOException {
     var woanders = Files.createTempDirectory("mako-woanders-");
     Files.createDirectories(AUSTAUSCH.resolve("netzbetreiber"));
