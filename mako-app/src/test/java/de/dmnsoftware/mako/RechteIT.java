@@ -148,6 +148,33 @@ class RechteIT {
     }
   }
 
+  @Test
+  void auditLogSchreibtNurDerTriggerNichtDieApp() {
+    assertThat(
+            sqlState(
+                """
+                insert into klaerfall.audit_log (id, mandant_id, tabelle, schluessel, aktion, wer, inhalt)
+                values (1, '9900000000011', 'klaerfall', 'x', 'INSERT', 'jemand', '{}')
+                """))
+        .isEqualTo("42501");
+
+    app.sql(
+            """
+            insert into klaerfall.klaerfall
+              (id, mandant_id, ursache, prioritaet, bezug_art, bezug_id, frist_um, quelle_ereignis,
+               angelegt_um)
+            values (gen_random_uuid(), '9900000000011', 'SYNTAXFEHLER', 'NORMAL', 'INTERCHANGE',
+                    gen_random_uuid(), now(), gen_random_uuid(), now())
+            """)
+        .update();
+
+    assertThat(
+            app.sql("select tabelle || ' ' || aktion from klaerfall.audit_log")
+                .query(String.class)
+                .list())
+        .containsExactly("klaerfall INSERT");
+  }
+
   private String sqlState(String anweisung) {
     var state = new String[1];
     assertThatThrownBy(() -> app.sql(anweisung).update())

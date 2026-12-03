@@ -48,7 +48,7 @@ create table audit_log (
 );
 
 create function audit_eintragen() returns trigger
-  language plpgsql set search_path = klaerfall, pg_temp as $$
+  language plpgsql security definer set search_path = klaerfall, pg_temp as $$
 declare
   zeile jsonb := to_jsonb(new);
 begin
@@ -70,4 +70,6 @@ create trigger klaerfall_audit after insert on klaerfall
 create trigger klaerfall_eintrag_audit after insert on klaerfall_eintrag
   for each row execute function audit_eintragen();
 
+revoke all on function audit_eintragen() from public;
 revoke update, delete, truncate on klaerfall, klaerfall_eintrag, audit_log from mako_app;
+revoke insert on audit_log from mako_app;
