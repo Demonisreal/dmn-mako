@@ -17,8 +17,10 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.PriorityQueue;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -37,14 +39,13 @@ public class DateisystemAustausch implements Austausch {
   public List<Abholung> anstehend(Kanal kanal, int hoechstens) {
     var eingang = ordner(kanal, "eingang");
     List<Path> kandidaten;
-    try (var dateien = Files.list(eingang)) {
-      kandidaten =
-          dateien
-              .filter(datei -> Files.isRegularFile(datei, NOFOLLOW_LINKS))
-              .filter(datei -> !uebergehen(datei.getFileName().toString()))
-              .sorted()
-              .limit(hoechstens)
-              .toList();
+    try (var dateien =
+        Files.newDirectoryStream(
+            eingang,
+            datei ->
+                !uebergehen(datei.getFileName().toString())
+                    && Files.isRegularFile(datei, NOFOLLOW_LINKS))) {
+      kandidaten = kleinste(dateien, hoechstens);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -101,6 +102,17 @@ public class DateisystemAustausch implements Austausch {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
+  }
+
+  static List<Path> kleinste(Iterable<Path> eintraege, int hoechstens) {
+    var kleinste = new PriorityQueue<Path>(Comparator.reverseOrder());
+    for (var eintrag : eintraege) {
+      kleinste.add(eintrag);
+      if (kleinste.size() > hoechstens) {
+        kleinste.poll();
+      }
+    }
+    return kleinste.stream().sorted().toList();
   }
 
   private static Optional<Long> groesse(Path datei) {

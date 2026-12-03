@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,6 +55,39 @@ class DateisystemAustauschTest {
     }
 
     assertThat(austausch.anstehend(KANAL, 3)).hasSize(3);
+  }
+
+  @Test
+  void ausVielenEintraegenBleibenNurDieKleinstenNamenStehen() {
+    var anzahl = new int[1];
+    Iterable<Path> eintraege =
+        () ->
+            IntStream.range(0, 200_000)
+                .map(i -> 199_999 - i)
+                .mapToObj(i -> {
+                  anzahl[0]++;
+                  return Path.of("d%06d.txt".formatted(i));
+                })
+                .iterator();
+
+    var kleinste = DateisystemAustausch.kleinste(eintraege, 3);
+
+    assertThat(anzahl[0]).isEqualTo(200_000);
+    assertThat(kleinste)
+        .extracting(Path::toString)
+        .containsExactly("d000000.txt", "d000001.txt", "d000002.txt");
+  }
+
+  @Test
+  void anstehendNimmtDieKleinstenNamenAusEinemVollenEingang() throws IOException {
+    for (int i = 0; i < 300; i++) {
+      Files.writeString(eingang.resolve("e%03d.txt".formatted(299 - i)), "x");
+    }
+    Files.createDirectory(eingang.resolve("a-ordner"));
+
+    assertThat(austausch.anstehend(KANAL, 2))
+        .extracting(Abholung::datei)
+        .containsExactly("e000.txt", "e001.txt");
   }
 
   @Test

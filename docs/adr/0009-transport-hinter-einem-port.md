@@ -52,7 +52,7 @@ mako:
 
 ### Abholen
 
-- Ein Takt (`mako.transport.takt`, Vorgabe 2 s) fragt die Eingangsverzeichnisse ab, höchstens `abholung` Dateien je Kanal und Takt. Ein `WatchService` ist auf Bind-Mounts und Netzlaufwerken unzuverlässig. Abfragen ist einfach und testbar.
+- Ein Takt (`mako.transport.takt`, Vorgabe 2 s) fragt die Eingangsverzeichnisse ab, höchstens `abholung` Dateien je Kanal und Takt. Beim Auflisten hält der Adapter nur die `abholung` kleinsten Namen (Heap über `newDirectoryStream`), nicht alle Einträge. Viele leere Dateien füllen so nicht den Speicher. Jeder Eintrag kostet aber weiter einen `stat`, damit Ordner und Verweise mit kleinen Namen die Plätze nicht dauerhaft belegen. Für den Betrieb gehört deshalb eine Dateizahl-Quote je Partnerzugang dazu. Ein `WatchService` ist auf Bind-Mounts und Netzlaufwerken unzuverlässig. Abfragen ist einfach und testbar.
 - Abgeholt werden nur reguläre Dateien, Symlinks werden nicht verfolgt. Dateien mit Endung `.tmp` und versteckte Dateien bleiben liegen, sie sind noch nicht fertig geschrieben.
 - Auch die Ordner selbst dürfen keine Verweise sein. Vor jedem Zugriff vergleicht der Adapter den aufgelösten Pfad von `<kanal>/<ordner>` mit dem erwarteten unter `mako.transport.verzeichnis`. Weicht er ab, weil der Kanal oder einer seiner Ordner ein Symlink ist, bricht der Zugriff mit einem Fehler ab. Sonst könnte ein Partner seinen Eingang auf den eines anderen Kanals zeigen lassen und dessen Dateien als eigene einliefern.
 - Die Größe wird vor dem Lesen geprüft, gelesen werden höchstens Grenze + 1 Byte. Ist die Datei zu groß, landet sie in `abgewiesen`. Der Eingang steht dann ohne Inhalt im Status `ZU_GROSS`, und es entsteht ein Klärfall `DATEI_ZU_GROSS`.
