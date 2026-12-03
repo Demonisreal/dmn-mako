@@ -3,6 +3,7 @@ package de.dmnsoftware.mako.transport.internal.adapter.dateisystem;
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.tuple;
 
 import de.dmnsoftware.mako.transport.api.Kanal;
@@ -128,6 +129,40 @@ class DateisystemAustauschTest {
   void unzulaessigerDateinameWirdNichtAbgelegt(String name) {
     assertThatIllegalArgumentException()
         .isThrownBy(() -> austausch.ablegen(KANAL, name, new byte[1]));
+  }
+
+  @Test
+  void eingangAlsVerweisAufEinenFremdenKanalWirdNichtGelesen() throws IOException {
+    var fremd = Files.createDirectories(verzeichnis.resolve("anderer/eingang"));
+    Files.writeString(fremd.resolve("fremd.txt"), "fremd");
+    Files.delete(eingang);
+    Files.createSymbolicLink(eingang, fremd);
+
+    assertThatIllegalStateException().isThrownBy(() -> austausch.abholen(KANAL, 10, 100));
+    assertThat(fremd.resolve("fremd.txt")).exists();
+  }
+
+  @Test
+  void kanalAlsVerweisWirdNichtGelesen() throws IOException {
+    var woanders = Files.createDirectories(verzeichnis.resolve("woanders/eingang"));
+    Files.writeString(woanders.resolve("a.txt"), "A");
+    Files.delete(eingang);
+    Files.delete(verzeichnis.resolve("netzbetreiber"));
+    Files.createSymbolicLink(verzeichnis.resolve("netzbetreiber"), woanders.getParent());
+
+    assertThatIllegalStateException().isThrownBy(() -> austausch.abholen(KANAL, 10, 100));
+  }
+
+  @Test
+  void entwurfAlsVerweisUeberschreibtNichtDasZiel() throws IOException {
+    var opfer = Files.writeString(verzeichnis.resolve("opfer.txt"), "alt");
+    var ausgang = Files.createDirectories(verzeichnis.resolve("netzbetreiber/ausgang"));
+    Files.createSymbolicLink(ausgang.resolve("UTILMD__a_b_20261123_2.txt.tmp"), opfer);
+
+    austausch.ablegen(KANAL, "UTILMD__a_b_20261123_2.txt", "UNB+'".getBytes(ISO_8859_1));
+
+    assertThat(opfer).hasContent("alt");
+    assertThat(ausgang.resolve("UTILMD__a_b_20261123_2.txt")).hasContent("UNB+'");
   }
 
   private List<String> dateien(String ordner) throws IOException {

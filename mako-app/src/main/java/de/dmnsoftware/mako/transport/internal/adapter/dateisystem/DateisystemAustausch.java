@@ -2,8 +2,7 @@ package de.dmnsoftware.mako.transport.internal.adapter.dateisystem;
 
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
-import static java.nio.file.StandardOpenOption.CREATE;
-import static java.nio.file.StandardOpenOption.TRUNCATE_EXISTING;
+import static java.nio.file.StandardOpenOption.CREATE_NEW;
 import static java.nio.file.StandardOpenOption.WRITE;
 
 import de.dmnsoftware.mako.transport.api.Kanal;
@@ -74,7 +73,8 @@ public class DateisystemAustausch implements Austausch {
     var ausgang = ordner(kanal, "ausgang");
     var entwurf = ausgang.resolve(dateiname + ".tmp");
     try {
-      try (var kanalDatei = FileChannel.open(entwurf, CREATE, TRUNCATE_EXISTING, WRITE)) {
+      Files.deleteIfExists(entwurf);
+      try (var kanalDatei = FileChannel.open(entwurf, CREATE_NEW, WRITE)) {
         var puffer = ByteBuffer.wrap(inhalt);
         while (puffer.hasRemaining()) {
           kanalDatei.write(puffer);
@@ -128,7 +128,12 @@ public class DateisystemAustausch implements Austausch {
   private Path ordner(Kanal kanal, String art) {
     var ordner = verzeichnis.resolve(kanal.name()).resolve(art);
     try {
-      return Files.createDirectories(ordner);
+      Files.createDirectories(ordner);
+      var erwartet = verzeichnis.toRealPath().resolve(kanal.name()).resolve(art);
+      if (!ordner.toRealPath().equals(erwartet)) {
+        throw new IllegalStateException("Kanalordner " + ordner + " ist ein Verweis");
+      }
+      return ordner;
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
