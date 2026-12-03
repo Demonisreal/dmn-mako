@@ -23,6 +23,15 @@ GPKE und AHB lassen dabei Lücken:
 
 ## Entscheidung
 
+### Wer eine 55010 schicken darf
+
+Eine 55010 nimmt das System nur vom Netzbetreiber der Marktlokation an. Die Entscheidung fällt an einer Stelle, in der Zuordnungsauskunft der Prüfung (`JdbcZuordnungsauskunft`):
+
+- Beliefern wir die Marktlokation am Stichtag nicht, lehnt die APERAK mit Z18 ab.
+- Beliefern wir sie, ist der Absender aber nicht der Netzbetreiber, den wir zur Marktlokation führen, lehnt die APERAK mit Z17 ab („Absender ist zum angegebenen Zeitintervall / Zeitpunkt dem Objekt nicht zugeordnet“, APERAK-AHB 1.1, Kapitel Fehlercodes, S. 35 f.). Die Nutzungseinschränkungen dort nennen UTILMD mit BGM+E01, E03, E35 und Z88, die 55010 hat BGM+E02. Zusätzlich entsteht ein Klärfall ABSENDER_NICHT_NETZBETREIBER mit hoher Priorität. Ein Lieferende-Vorgang entsteht nicht.
+
+Als Absender gilt in Prüfung und Verarbeitung der UNB-Absender (DE0004), nicht NAD+MS. Nur er ist über die Absenderbindung an den Kanal gebunden, NAD+MS gibt der Partner selbst an. Die Allgemeinen Festlegungen 6.1d (Kap. 2.13, S. 17) verlangen ohnehin, dass beide dieselbe MP-ID tragen. Die Gegenpartei eines Lieferendes ist damit der UNB-Absender der 55010, und die 55037 wird gegen ihren UNB-Absender zugeordnet.
+
 ### Antwort auf die 55010
 
 Die Antwort entsteht automatisch beim Eingang der Anfrage (`Beendigungsentscheidung`):
@@ -84,3 +93,4 @@ Kommen APERAK und 55037 zu einem widersprochenen Lieferende in derselben Abholun
 - **Schlecht:**
   - Die fachliche Zuordnung ohne Referenz bleibt eine Lesart. Schickt ein Netzbetreiber zwei Beendigungen zur selben MaLo mit verschiedenen Daten, gewinnt das offene, jüngste Lieferende.
   - Den Schlusswert erkennt der Vorgang erst, wenn der Messwertimport ihn meldet. Bis dahin bleibt er in ENDE_ANGEKUENDIGT mit offener Frist SCHLUSSWERT.
+  - Den Netzbetreiber der Marktlokation kennt das System aus der eigenen Anmeldung oder aus dem Bestand. Nach einem Netzbetreiberwechsel im Netzgebiet steht dort der alte Netzbetreiber, bis jemand ihn ändert. Eine 55010 des neuen Netzbetreibers wird bis dahin mit Z17 abgelehnt. Der Klärfall ABSENDER_NICHT_NETZBETREIBER macht das sichtbar, die Frist um 09:00 kann aber reißen.

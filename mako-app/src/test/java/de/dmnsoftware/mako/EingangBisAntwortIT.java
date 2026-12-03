@@ -20,7 +20,9 @@ import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
+import de.dmnsoftware.mako.prozesse.internal.application.Belieferungen;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import de.dmnsoftware.mako.prozesse.internal.application.Marktlokationen;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Kundenart;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Wechselgrund;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
@@ -53,6 +55,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @MakoIT
 @TestPropertySource(
@@ -66,11 +69,15 @@ class EingangBisAntwortIT {
   private static final MarktpartnerId WIR = new MarktpartnerId("9900000000011", Vergabestelle.BDEW);
   private static final MarktpartnerId PARTNER =
       new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
+  private static final String FREMDER_PARTNER = "9900000000037";
   private static final Queue<Object> EREIGNISSE = new ConcurrentLinkedQueue<>();
 
   private final DateiAnnehmen annehmen;
   private final Formatversionswahl wahl;
   private final LieferbeginnAnlegen lieferbeginn;
+  private final Marktlokationen marktlokationen;
+  private final Belieferungen belieferungen;
+  private final TransactionTemplate transaktion;
   private final JdbcClient jdbc;
 
   @Autowired
@@ -78,10 +85,16 @@ class EingangBisAntwortIT {
       DateiAnnehmen annehmen,
       Formatversionswahl wahl,
       LieferbeginnAnlegen lieferbeginn,
+      Marktlokationen marktlokationen,
+      Belieferungen belieferungen,
+      TransactionTemplate transaktion,
       JdbcClient jdbc) {
     this.annehmen = annehmen;
     this.wahl = wahl;
     this.lieferbeginn = lieferbeginn;
+    this.marktlokationen = marktlokationen;
+    this.belieferungen = belieferungen;
+    this.transaktion = transaktion;
     this.jdbc = jdbc;
   }
 
@@ -502,6 +515,57 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void beendigungsanfrageEinesFremdenPartnersErgibtZ17UndKlaerfall() {
+    beliefert();
+
+    eingang(vonFremdemPartner(text(55010)));
+
+    assertThat(einzige(antworten()).aperaks().getFirst().anwendungsfehler())
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z17");
+          assertThat(fehler.vorgangsnummer()).contains("V55010");
+        });
+    assertThat(lieferenden()).isEmpty();
+    assertThat(
+            jdbc.sql("select ursache || ' ' || prioritaet from klaerfall.klaerfall")
+                .query(String.class)
+                .list())
+        .containsExactly("ABSENDER_NICHT_NETZBETREIBER HOCH");
+  }
+
+  @Test
+  void abmeldungEinesFremdenPartnersNachEchterAnfrageErgibtZ33() {
+    beliefert();
+    eingang(text(55010));
+    assertThat(lieferenden()).containsExactly("ANTWORT_OFFEN");
+
+    eingang(vonFremdemPartner(text(55037)));
+
+    assertThat(antworten())
+        .flatExtracting(Antwortdatei::nachrichten)
+        .filteredOn(Aperak.class::isInstance)
+        .map(Aperak.class::cast)
+        .flatExtracting(Aperak::anwendungsfehler)
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z33");
+          assertThat(fehler.vorgangsnummer()).contains("V55037");
+        });
+    assertThat(lieferenden()).containsExactly("ANTWORT_OFFEN");
+  }
+
+  @Test
+  void abmeldungWirdMitDemAbsenderAusDemUnbVerarbeitetWieGeprueft() {
+    beliefert();
+    eingang(text(55010));
+
+    eingang(text(55037).replace("NAD+MS+9900000000029", "NAD+MS+" + FREMDER_PARTNER));
+
+    assertThat(lieferenden()).containsExactly("ENDE_ANGEKUENDIGT");
+  }
+
+  @Test
   void lieferantenPidOhneSchabloneErgibtKeineAntwort() {
     var ohneSchablone =
         wahl.gueltig(JETZT).orElseThrow().pruefidentifikatoren().angaben().stream()
@@ -605,6 +669,28 @@ class EingangBisAntwortIT {
         + nachricht.replace("UNH+1+", "UNH+2+").replace("D13017", "D13018")
         + fehlerhaft.replace("UNH+1+", "UNH+3+").replace("D13017", "D13019")
         + "UNZ+3+MK13017'\n";
+  }
+
+  private void beliefert() {
+    Mandantenkontext.mit(
+        WIR.id(),
+        () ->
+            transaktion.executeWithoutResult(_ -> {
+              var marktlokation = marktlokationen.anlegen("51238696781", PARTNER.id());
+              belieferungen.anlegen(
+                  marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+            }));
+  }
+
+  private static String vonFremdemPartner(String text) {
+    return text.replace("UNB+UNOC:3+9900000000029:500", "UNB+UNOC:3+" + FREMDER_PARTNER + ":500")
+        .replace("NAD+MS+9900000000029", "NAD+MS+" + FREMDER_PARTNER);
+  }
+
+  private List<String> lieferenden() {
+    return jdbc.sql("select status from prozesse.vorgang where art = 'LIEFERENDE'")
+        .query(String.class)
+        .list();
   }
 
   private void eingang(String text) {

@@ -67,7 +67,10 @@ class KlaerfallAnlegen {
           case PruefungFehlgeschlagen.GeschaeftsvorfallAbgelehnt abgelehnt ->
               klaerfall(
                   abgelehnt.mandant(),
-                  Ursache.fuerFehlercodes(abgelehnt.fehlercodes()),
+                  abgelehnt
+                      .grund()
+                      .map(grund -> Ursache.valueOf(grund.name()))
+                      .orElseGet(() -> Ursache.fuerFehlercodes(abgelehnt.fehlercodes())),
                   Bezugsart.NACHRICHT,
                   abgelehnt.nachricht(),
                   codes(abgelehnt.fehlercodes()),

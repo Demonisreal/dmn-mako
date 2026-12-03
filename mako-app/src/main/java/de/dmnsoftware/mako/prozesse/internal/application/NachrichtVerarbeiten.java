@@ -78,6 +78,7 @@ public class NachrichtVerarbeiten {
   private void utilmd(NachrichtGeprueft geprueft) {
     var rohling = nachrichten.rohling(geprueft.mandant(), geprueft.nachricht());
     var utilmd = (Utilmd) new Nachrichtenleser().lesen(rohling);
+    var absender = rohling.unb().komponente(1, 0);
     var jetzt = Instant.now(uhr);
     for (var vorfall : geprueft.verarbeitbar()) {
       var vorgang =
@@ -112,8 +113,8 @@ public class NachrichtVerarbeiten {
                 new Lieferbeginnereignis.ExistierendeZuordnung(),
                 Optional.empty(),
                 jetzt);
-        case "55010" -> beendigungsanfrage(geprueft, utilmd, vorgang, jetzt);
-        case "55037" -> beendigung(geprueft, utilmd.absender().id(), vorgang, jetzt);
+        case "55010" -> beendigungsanfrage(geprueft, absender, vorgang, jetzt);
+        case "55037" -> beendigung(geprueft, absender, vorgang, jetzt);
         default -> {}
       }
     }
@@ -138,8 +139,7 @@ public class NachrichtVerarbeiten {
   }
 
   private void beendigungsanfrage(
-      NachrichtGeprueft geprueft, Utilmd utilmd, Utilmd.Vorgang vorgang, Instant jetzt) {
-    var partner = utilmd.absender().id();
+      NachrichtGeprueft geprueft, String partner, Utilmd.Vorgang vorgang, Instant jetzt) {
     if (vorgaenge
             .zurReferenz(Referenzart.VORGANGSNUMMER_PARTNER, partner, vorgang.vorgangsnummer())
             .isPresent()

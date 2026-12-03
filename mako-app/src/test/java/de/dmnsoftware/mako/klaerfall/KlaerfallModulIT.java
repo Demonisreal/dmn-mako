@@ -122,7 +122,8 @@ class KlaerfallModulIT {
                 1,
                 Optional.of("V1"),
                 UUID.randomUUID(),
-                List.of("Z33")))
+                List.of("Z33"),
+                Optional.empty()))
         .andWaitForStateChange(() -> klaerfaelle(nachricht), zeilen -> !zeilen.isEmpty())
         .andVerify(zeilen ->
             assertThat(zeilen)
@@ -153,7 +154,8 @@ class KlaerfallModulIT {
                             position,
                             Optional.empty(),
                             UUID.randomUUID(),
-                            List.of("Z29")));
+                            List.of("Z29"),
+                            Optional.empty()));
                   }
                 })))
         .andWaitForStateChange(() -> klaerfaelle(nachricht), zeilen -> zeilen.size() == 2)

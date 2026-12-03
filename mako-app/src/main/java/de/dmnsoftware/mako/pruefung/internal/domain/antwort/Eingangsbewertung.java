@@ -80,7 +80,8 @@ public final class Eingangsbewertung {
       Optional<String> vorgangsnummer,
       Optional<String> pruefidentifikator,
       Ausgang ausgang,
-      List<String> fehlercodes) {
+      List<String> fehlercodes,
+      Optional<Klaerungsgrund> klaerung) {
 
     public Vorfallbewertung {
       fehlercodes = List.copyOf(fehlercodes);
@@ -453,6 +454,7 @@ public final class Eingangsbewertung {
       for (var vorfall : stand.vorfaelle()) {
         var ausgang = vorfall.ausgang();
         List<String> codes = new ArrayList<>(vorfall.codes());
+        Optional<Klaerungsgrund> klaerung = Optional.empty();
         fehler.addAll(vorfall.fehler());
         if (vorfall.anfrage().isPresent()) {
           zeit.pruefe();
@@ -466,9 +468,10 @@ public final class Eingangsbewertung {
                   anfrage.bezugsvorgang(),
                   anfrage.malo(),
                   anfrage.stichtag())) {
-            case Zuordnungsbefund.NichtZugeordnet(var code) -> {
+            case Zuordnungsbefund.NichtZugeordnet(var code, var grund) -> {
               ausgang = Ausgang.ABGELEHNT;
               codes.add(code);
+              klaerung = grund;
               fehler.add(
                   new Aperakbau.Fehler(
                       stand.referenz(),
@@ -495,7 +498,8 @@ public final class Eingangsbewertung {
                 vorfall.vorgangsnummer(),
                 vorfall.pruefidentifikator(),
                 ausgang,
-                codes));
+                codes,
+                klaerung));
       }
       bewertungen.add(
           new Nachrichtenbewertung(

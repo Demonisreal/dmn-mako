@@ -349,7 +349,8 @@ class InterchangePruefen {
                   vorfall.position(),
                   vorfall.vorgangsnummer(),
                   fehlerauftrag,
-                  vorfall.fehlercodes()));
+                  vorfall.fehlercodes(),
+                  vorfall.klaerung()));
         }
         case KLAERUNG -> klaerung(ergebnis, eingang, nachricht, vorfall, frist);
       }

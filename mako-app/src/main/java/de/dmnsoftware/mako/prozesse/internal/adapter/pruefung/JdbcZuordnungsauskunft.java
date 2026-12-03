@@ -4,6 +4,7 @@ import de.dmnsoftware.edifact.kennung.MaloId;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
 import de.dmnsoftware.edifact.kennung.Pruefidentifikator;
 import de.dmnsoftware.mako.prozesse.internal.application.Lieferendesuche;
+import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
 import java.time.LocalDate;
@@ -18,6 +19,7 @@ class JdbcZuordnungsauskunft implements Zuordnungsauskunft, Lieferendesuche {
   private static final String VORGANG_UNBEKANNT = "Z33";
   private static final String LOKATION_UNBEKANNT = "Z10";
   private static final String NICHT_BELIEFERT = "Z18";
+  private static final String ABSENDER_NICHT_ZUGEORDNET = "Z17";
 
   private final JdbcClient jdbc;
 
@@ -38,10 +40,16 @@ class JdbcZuordnungsauskunft implements Zuordnungsauskunft, Lieferendesuche {
           bezugsvorgang.filter(eigener -> eigenerVorgang(mandant, eigener)).isPresent()
               ? new Zuordnungsbefund.Zugeordnet()
               : new Zuordnungsbefund.NichtZugeordnet(VORGANG_UNBEKANNT);
-      case "55010" ->
-          malo.filter(lokation -> beliefert(mandant, lokation, stichtag)).isPresent()
-              ? new Zuordnungsbefund.Zugeordnet()
-              : new Zuordnungsbefund.NichtZugeordnet(NICHT_BELIEFERT);
+      case "55010" -> {
+        if (malo.filter(lokation -> beliefert(mandant, lokation, stichtag)).isEmpty()) {
+          yield new Zuordnungsbefund.NichtZugeordnet(NICHT_BELIEFERT);
+        }
+        yield netzbetreiber(mandant, malo.get(), absender.id())
+            ? new Zuordnungsbefund.Zugeordnet()
+            : new Zuordnungsbefund.NichtZugeordnet(
+                ABSENDER_NICHT_ZUGEORDNET,
+                Optional.of(Klaerungsgrund.ABSENDER_NICHT_NETZBETREIBER));
+      }
       case "55037" -> {
         if (malo.filter(lokation -> bekannt(mandant, lokation)).isEmpty()) {
           yield new Zuordnungsbefund.NichtZugeordnet(LOKATION_UNBEKANNT);
@@ -79,6 +87,20 @@ class JdbcZuordnungsauskunft implements Zuordnungsauskunft, Lieferendesuche {
             .param("mandant", mandant)
             .param("malo", malo.id())
             .param("stichtag", stichtag)
+            .query(Long.class)
+            .single()
+        > 0;
+  }
+
+  private boolean netzbetreiber(String mandant, MaloId malo, String absender) {
+    return jdbc.sql(
+                """
+                select count(*) from prozesse.marktlokation
+                where mandant_id = :mandant and malo_id = :malo and netzbetreiber = :absender
+                """)
+            .param("mandant", mandant)
+            .param("malo", malo.id())
+            .param("absender", absender)
             .query(Long.class)
             .single()
         > 0;

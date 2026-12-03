@@ -47,7 +47,8 @@ public sealed interface PruefungFehlgeschlagen {
       int position,
       Optional<String> vorgangsnummer,
       UUID auftrag,
-      List<String> fehlercodes)
+      List<String> fehlercodes,
+      Optional<Klaerungsgrund> grund)
       implements PruefungFehlgeschlagen {
 
     public GeschaeftsvorfallAbgelehnt {
