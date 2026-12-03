@@ -77,6 +77,10 @@ class JdbcKlaerfaelle implements Klaerfaelle {
   @Override
   public void hinweisAnhaengen(
       String mandant, UUID klaerfall, String begruendung, UUID quelleEreignis, Instant zeitpunkt) {
+    jdbc.sql("select pg_advisory_xact_lock(hashtextextended(cast(:klaerfall as text), 0))")
+        .param("klaerfall", klaerfall)
+        .query()
+        .singleRow();
     jdbc.sql(
             """
             insert into klaerfall.klaerfall_eintrag

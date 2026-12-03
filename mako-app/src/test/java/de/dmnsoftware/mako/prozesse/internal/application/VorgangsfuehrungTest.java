@@ -56,8 +56,11 @@ class VorgangsfuehrungTest {
           assertThat(eroeffnet.malo()).isEqualTo(prozess.kopf().marktlokation().malo());
         });
     assertThat(fakes.alle(VorgangInKlaerung.class))
-        .extracting(VorgangInKlaerung::grund)
-        .contains(Klaerungsgrund.WIDERSPRUCH_UEBERGANGEN);
+        .filteredOn(klaerung -> klaerung.grund() == Klaerungsgrund.WIDERSPRUCH_UEBERGANGEN)
+        .singleElement()
+        .satisfies(klaerung ->
+            assertThat(klaerung.wiedereroeffnung())
+                .contains(fakes.alle(VorgangWiedereroeffnet.class).getFirst()));
   }
 
   @Test

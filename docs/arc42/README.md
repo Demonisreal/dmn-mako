@@ -217,6 +217,7 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
   - Gelingt auch die Wiederholung nicht, bleibt die Publikation offen und wird neu zugestellt.
   - Den Fristenlauf können mehrere Instanzen gleichzeitig ausführen. Jede Frist wird per `FOR UPDATE SKIP LOCKED` gesperrt und nur von einer Instanz bearbeitet. Jede Frist läuft für sich: Ein Konflikt wird bis zu dreimal wiederholt, jeder andere Fehler landet im Log und in der Metrik `mako.fristen.fehler`, und der Lauf macht mit der nächsten Frist weiter.
   - Isolation ist `READ COMMITTED`. Eindeutigkeit sichern Constraints, nicht `SERIALIZABLE`.
+  - Ereignisse eines Schritts laufen in den Listenern anderer Module parallel. Was ein Klärfall über den Abschluss oder die Wiedereröffnung seines Vorgangs wissen muss, trägt deshalb `VorgangInKlaerung` selbst. Den Hinweis daraus schreibt der Klärfall mit der Kennung des Abschlussereignisses als Quelle, kommt `VorgangAbgeschlossen` später an, ist er schon da. Die Nummer eines Eintrags vergibt `klaerfall` unter einer Advisory-Sperre je Klärfall (`pg_advisory_xact_lock`). `select … for update` geht nicht, weil `mako_app` auf `klaerfall` kein `UPDATE`-Recht hat ([ADR 0016](../adr/0016-getrennte-datenbankrollen.md)).
 - **Feindliche Dateien:**
   - Der EDIFACT-Leser hat Grenzen für Segmentlänge, Elemente und Komponenten, Dateigröße, Segmente je Nachricht und Nachrichten je Datei, dazu eine eigene Grenze für gesammelte Nachrichten.
   - Das Lesen hat ein Zeitlimit, die Prüfung eine eigene Prüfzeitgrenze.

@@ -61,6 +61,30 @@ class Vorgangsfuehrung {
 
   void ausfuehren(Prozess prozess, List<Aktion> aktionen, Optional<String> code, Instant jetzt) {
     var kopf = prozess.kopf();
+    var abschluss =
+        aktionen.contains(new Aktion.VorgangAbschliessen())
+            ? Optional.of(
+                new VorgangAbgeschlossen(
+                    UUID.randomUUID(),
+                    kopf.mandant(),
+                    kopf.id(),
+                    kopf.art(),
+                    kopf.marktlokation().malo(),
+                    Vorgangsergebnis.valueOf(prozess.status()),
+                    code,
+                    jetzt))
+            : Optional.<VorgangAbgeschlossen>empty();
+    var wiedereroeffnung =
+        aktionen.contains(new Aktion.VorgangWiedereroeffnen())
+            ? Optional.of(
+                new VorgangWiedereroeffnet(
+                    UUID.randomUUID(),
+                    kopf.mandant(),
+                    kopf.id(),
+                    kopf.art(),
+                    kopf.marktlokation().malo(),
+                    jetzt))
+            : Optional.<VorgangWiedereroeffnet>empty();
     for (var aktion : aktionen) {
       switch (aktion) {
         case Aktion.BelieferungAnlegen(var beginn) -> {
@@ -73,7 +97,9 @@ class Vorgangsfuehrung {
                     Klaerungsgrund.BELIEFERUNG_UEBERLAPPT,
                     Prioritaet.HOCH,
                     Optional.empty(),
-                    jetzt));
+                    jetzt,
+                    abschluss,
+                    wiedereroeffnung));
           } else {
             belieferungen.anlegen(
                 kopf.marktlokation().id(),
@@ -93,27 +119,12 @@ class Vorgangsfuehrung {
                     Klaerungsgrund.valueOf(grund.name()),
                     Prioritaet.valueOf(prioritaet.name()),
                     code,
-                    jetzt));
-        case Aktion.VorgangAbschliessen() ->
-            ereignisse.publishEvent(
-                new VorgangAbgeschlossen(
-                    UUID.randomUUID(),
-                    kopf.mandant(),
-                    kopf.id(),
-                    kopf.art(),
-                    kopf.marktlokation().malo(),
-                    Vorgangsergebnis.valueOf(prozess.status()),
-                    code,
-                    jetzt));
+                    jetzt,
+                    abschluss,
+                    wiedereroeffnung));
+        case Aktion.VorgangAbschliessen() -> ereignisse.publishEvent(abschluss.orElseThrow());
         case Aktion.VorgangWiedereroeffnen() ->
-            ereignisse.publishEvent(
-                new VorgangWiedereroeffnet(
-                    UUID.randomUUID(),
-                    kopf.mandant(),
-                    kopf.id(),
-                    kopf.art(),
-                    kopf.marktlokation().malo(),
-                    jetzt));
+            ereignisse.publishEvent(wiedereroeffnung.orElseThrow());
         case Aktion.FristSetzen _,
             Aktion.FristErledigen _,
             Aktion.FristAufheben _,

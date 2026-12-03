@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 class VorgangsklaerungAnlegen {
 
+  private static final String WIEDEREROEFFNET = "Vorgang wiedereröffnet";
+
   private final Klaerfaelle klaerfaelle;
   private final Klaerfrist frist;
   private final Clock uhr;
@@ -33,18 +35,41 @@ class VorgangsklaerungAnlegen {
   @ApplicationModuleListener
   void inKlaerung(VorgangInKlaerung klaerung) {
     var jetzt = Instant.now(uhr);
-    klaerfaelle.anlegen(
-        new Klaerfall(
-            UUID.randomUUID(),
-            klaerung.mandant(),
-            Ursache.valueOf(klaerung.grund().name()),
-            Prioritaet.valueOf(klaerung.prioritaet().name()),
-            Bezugsart.VORGANG,
-            klaerung.vorgang(),
-            klaerung.code(),
-            frist.einWerktag(jetzt),
-            klaerung.ereignis(),
-            jetzt));
+    var id = UUID.randomUUID();
+    var angelegt =
+        klaerfaelle.anlegen(
+            new Klaerfall(
+                id,
+                klaerung.mandant(),
+                Ursache.valueOf(klaerung.grund().name()),
+                Prioritaet.valueOf(klaerung.prioritaet().name()),
+                Bezugsart.VORGANG,
+                klaerung.vorgang(),
+                klaerung.code(),
+                frist.einWerktag(jetzt),
+                klaerung.ereignis(),
+                jetzt));
+    if (!angelegt) {
+      return;
+    }
+    klaerung
+        .abschluss()
+        .ifPresent(abschluss ->
+            klaerfaelle.hinweisAnhaengen(
+                klaerung.mandant(),
+                id,
+                begruendung(abschluss),
+                abschluss.ereignis(),
+                abschluss.zeitpunkt()));
+    klaerung
+        .wiedereroeffnung()
+        .ifPresent(eroeffnung ->
+            klaerfaelle.hinweisAnhaengen(
+                klaerung.mandant(),
+                id,
+                WIEDEREROEFFNET,
+                eroeffnung.ereignis(),
+                eroeffnung.zeitpunkt()));
   }
 
   @ApplicationModuleListener
@@ -75,14 +100,10 @@ class VorgangsklaerungAnlegen {
 
   @ApplicationModuleListener
   void abgeschlossen(VorgangAbgeschlossen abschluss) {
-    var begruendung =
-        "Vorgang abgeschlossen: "
-            + abschluss.ergebnis()
-            + abschluss.grundcode().map(code -> " " + code).orElse("");
     hinweis(
         abschluss.mandant(),
         abschluss.vorgang(),
-        begruendung,
+        begruendung(abschluss),
         abschluss.ereignis(),
         abschluss.zeitpunkt());
   }
@@ -92,9 +113,15 @@ class VorgangsklaerungAnlegen {
     hinweis(
         eroeffnung.mandant(),
         eroeffnung.vorgang(),
-        "Vorgang wiedereröffnet",
+        WIEDEREROEFFNET,
         eroeffnung.ereignis(),
         eroeffnung.zeitpunkt());
+  }
+
+  private static String begruendung(VorgangAbgeschlossen abschluss) {
+    return "Vorgang abgeschlossen: "
+        + abschluss.ergebnis()
+        + abschluss.grundcode().map(code -> " " + code).orElse("");
   }
 
   private void fristklaerung(

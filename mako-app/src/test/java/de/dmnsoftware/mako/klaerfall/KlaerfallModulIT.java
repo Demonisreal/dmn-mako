@@ -8,6 +8,7 @@ import de.dmnsoftware.mako.prozesse.api.FristLaeuftAb;
 import de.dmnsoftware.mako.prozesse.api.Fristart;
 import de.dmnsoftware.mako.prozesse.api.VorgangAbgeschlossen;
 import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
+import de.dmnsoftware.mako.prozesse.api.VorgangWiedereroeffnet;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsergebnis;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
@@ -41,6 +42,7 @@ import org.springframework.transaction.support.TransactionOperations;
 class KlaerfallModulIT {
 
   private static final Instant JETZT = Instant.parse("2026-11-27T09:30:00Z");
+  private static final String ABGELEHNT_A07 = "Vorgang abgeschlossen: ABGELEHNT A07";
 
   private final JdbcClient jdbc;
 
@@ -223,7 +225,9 @@ class KlaerfallModulIT {
                 de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.ANMELDUNG_ABGELEHNT,
                 de.dmnsoftware.mako.prozesse.api.Prioritaet.HOCH,
                 Optional.of("A07"),
-                JETZT))
+                JETZT,
+                Optional.empty(),
+                Optional.empty()))
         .andWaitForStateChange(() -> klaerfaelle(vorgang), zeilen -> !zeilen.isEmpty())
         .andVerify(zeilen ->
             assertThat(zeilen)
@@ -312,7 +316,9 @@ class KlaerfallModulIT {
                 de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.ANTWORT_NB_FEHLT,
                 de.dmnsoftware.mako.prozesse.api.Prioritaet.NORMAL,
                 Optional.empty(),
-                JETZT))
+                JETZT,
+                Optional.empty(),
+                Optional.empty()))
         .andWaitForStateChange(() -> klaerfaelle(vorgang), zeilen -> !zeilen.isEmpty())
         .andVerify(zeilen -> {});
     scenario
@@ -335,6 +341,75 @@ class KlaerfallModulIT {
                         .query(String.class)
                         .list())
                 .containsExactly("Vorgang abgeschlossen: ZUGEORDNET"));
+  }
+
+  @Test
+  void abschlussImSelbenSchrittStehtAmKlaerfallAuchWennErVorherVerarbeitetWurde(Scenario scenario) {
+    var vorgang = UUID.randomUUID();
+    var abschluss = abgelehnt(vorgang);
+
+    scenario
+        .publish(abschluss)
+        .andWaitForStateChange(() -> offenePublikationen(vorgang), anzahl -> anzahl == 0)
+        .andVerify(_ -> {});
+    scenario
+        .publish(ablehnungMit(abschluss))
+        .andWaitForStateChange(() -> offenePublikationen(vorgang), anzahl -> anzahl == 0)
+        .andVerify(_ -> assertThat(hinweise(vorgang)).containsExactly(ABGELEHNT_A07));
+  }
+
+  @Test
+  void klaerungUndAbschlussInEinerTransaktionErgebenGenauEinenHinweis(Scenario scenario) {
+    var vorgang = UUID.randomUUID();
+    var abschluss = abgelehnt(vorgang);
+
+    scenario
+        .stimulate(
+            inTransaktion((transaktion, ereignisse) ->
+                transaktion.executeWithoutResult(status -> {
+                  ereignisse.publishEvent(ablehnungMit(abschluss));
+                  ereignisse.publishEvent(abschluss);
+                })))
+        .andWaitForStateChange(() -> offenePublikationen(vorgang), anzahl -> anzahl == 0)
+        .andVerify(_ -> assertThat(hinweise(vorgang)).containsExactly(ABGELEHNT_A07));
+  }
+
+  @Test
+  void gleichzeitigeHinweiseBekommenFortlaufendeNummern(Scenario scenario) {
+    var vorgang = UUID.randomUUID();
+    scenario
+        .publish(ablehnungMit(abgelehnt(vorgang)))
+        .andWaitForStateChange(() -> klaerfaelle(vorgang), zeilen -> !zeilen.isEmpty())
+        .andVerify(_ -> {});
+
+    scenario
+        .stimulate(
+            inTransaktion((transaktion, ereignisse) ->
+                transaktion.executeWithoutResult(status -> {
+                  for (int i = 0; i < 10; i++) {
+                    ereignisse.publishEvent(
+                        new VorgangWiedereroeffnet(
+                            UUID.randomUUID(),
+                            "9900000000011",
+                            vorgang,
+                            Vorgangsart.LIEFERENDE,
+                            "12345678913",
+                            JETZT));
+                  }
+                })))
+        .andWaitForStateChange(() -> offenePublikationen(vorgang), anzahl -> anzahl == 0)
+        .andVerify(_ ->
+            assertThat(
+                    jdbc.sql(
+                            """
+                            select e.nummer from klaerfall.klaerfall_eintrag e
+                            join klaerfall.klaerfall k on k.id = e.klaerfall_id
+                            where k.bezug_id = :vorgang order by e.nummer
+                            """)
+                        .param("vorgang", vorgang)
+                        .query(Integer.class)
+                        .list())
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
   }
 
   @Test
@@ -373,6 +448,43 @@ class KlaerfallModulIT {
         .param("bezug", bezug)
         .query()
         .listOfRows();
+  }
+
+  private static VorgangAbgeschlossen abgelehnt(UUID vorgang) {
+    return new VorgangAbgeschlossen(
+        UUID.randomUUID(),
+        "9900000000011",
+        vorgang,
+        Vorgangsart.LIEFERBEGINN,
+        "12345678913",
+        Vorgangsergebnis.ABGELEHNT,
+        Optional.of("A07"),
+        JETZT);
+  }
+
+  private static VorgangInKlaerung ablehnungMit(VorgangAbgeschlossen abschluss) {
+    return new VorgangInKlaerung(
+        UUID.randomUUID(),
+        "9900000000011",
+        abschluss.vorgang(),
+        de.dmnsoftware.mako.prozesse.api.Klaerungsgrund.ANMELDUNG_ABGELEHNT,
+        de.dmnsoftware.mako.prozesse.api.Prioritaet.NORMAL,
+        Optional.of("A07"),
+        JETZT,
+        Optional.of(abschluss),
+        Optional.empty());
+  }
+
+  private List<String> hinweise(UUID vorgang) {
+    return jdbc.sql(
+            """
+            select e.begruendung from klaerfall.klaerfall_eintrag e
+            join klaerfall.klaerfall k on k.id = e.klaerfall_id
+            where k.bezug_id = :vorgang and e.art = 'HINWEIS'
+            """)
+        .param("vorgang", vorgang)
+        .query(String.class)
+        .list();
   }
 
   private int eintraege(UUID bezug) {

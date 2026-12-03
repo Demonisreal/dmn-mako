@@ -133,8 +133,11 @@ class LieferantenwechselTest {
           assertThat(abgeschlossen.grundcode()).contains("A07");
         });
     assertThat(fakes.alle(VorgangInKlaerung.class))
-        .extracting(VorgangInKlaerung::grund)
-        .contains(Klaerungsgrund.ANMELDUNG_ABGELEHNT);
+        .filteredOn(klaerung -> klaerung.grund() == Klaerungsgrund.ANMELDUNG_ABGELEHNT)
+        .singleElement()
+        .satisfies(klaerung ->
+            assertThat(klaerung.abschluss())
+                .contains(fakes.alle(VorgangAbgeschlossen.class).getFirst()));
   }
 
   @Test

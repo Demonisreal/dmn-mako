@@ -11,4 +11,6 @@ public record VorgangInKlaerung(
     Klaerungsgrund grund,
     Prioritaet prioritaet,
     Optional<String> code,
-    Instant zeitpunkt) {}
+    Instant zeitpunkt,
+    Optional<VorgangAbgeschlossen> abschluss,
+    Optional<VorgangWiedereroeffnet> wiedereroeffnung) {}
