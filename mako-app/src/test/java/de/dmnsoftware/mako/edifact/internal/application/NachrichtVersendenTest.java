@@ -153,7 +153,8 @@ class NachrichtVersendenTest {
           }
 
           @Override
-          public Optional<UUID> auftragZu(String mandant, String absender, String referenz) {
+          public Optional<UUID> auftragZu(
+              String mandant, String absender, String empfaenger, String referenz) {
             return Optional.empty();
           }
         };

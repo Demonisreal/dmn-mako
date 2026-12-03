@@ -189,15 +189,17 @@ class JdbcInterchanges implements Interchanges {
   }
 
   @Override
-  public Optional<UUID> auftragZu(String mandant, String absender, String referenz) {
+  public Optional<UUID> auftragZu(
+      String mandant, String absender, String empfaenger, String referenz) {
     return jdbc.sql(
             """
             select auftrag_id from edifact.interchange
             where mandant_id = :mandant and richtung = 'AUSGANG'
-              and absender = :absender and referenz = :referenz
+              and absender = :absender and empfaenger = :empfaenger and referenz = :referenz
             """)
         .param("mandant", mandant)
         .param("absender", absender)
+        .param("empfaenger", empfaenger)
         .param("referenz", referenz)
         .query(UUID.class)
         .optional();

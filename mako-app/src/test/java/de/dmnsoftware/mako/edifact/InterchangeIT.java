@@ -47,6 +47,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.AssertablePublishedEvents;
 import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -327,6 +328,42 @@ class InterchangeIT {
           assertThat(empfangen.aktion()).isEqualTo(Contrl.Aktion.BESTAETIGT);
           assertThat(empfangen.mandant()).isEqualTo("demo");
         });
+  }
+
+  @Test
+  void contrlEinesAnderenPartnersWirdNichtZugeordnet(
+      Scenario scenario, AssertablePublishedEvents ereignisse) {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF10", netzbetreiber, LIEFERANT);
+    var auftrag =
+        new ContrlZumVersand(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
+            bestaetigung);
+    scenario
+        .publish(auftrag)
+        .andWaitForEventOfType(DateiZumVersand.class)
+        .matching(datei -> datei.auftrag().equals(auftrag.auftrag()))
+        .toArrive();
+    var unsere =
+        jdbc.sql("select referenz from edifact.interchange where auftrag_id = :auftrag")
+            .param("auftrag", auftrag.auftrag())
+            .query(String.class)
+            .single();
+    var anderer = kennungen.codenummer();
+    var fremdeAntwort = new Testnachrichten(JETZT).bestaetigung(unsere, LIEFERANT, anderer);
+    var datei = new Testinterchange(kennungen, JETZT).bytes(anderer, LIEFERANT, fremdeAntwort);
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(InterchangeGelesen.class)
+        .matching(gelesen -> gelesen.unb().kopf().absender().equals(anderer))
+        .toArrive();
+    assertThat(
+            ereignisse
+                .ofType(ContrlEmpfangen.class)
+                .matching(empfangen -> empfangen.auftrag().equals(auftrag.auftrag())))
+        .isEmpty();
   }
 
   @Test

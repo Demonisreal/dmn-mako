@@ -102,7 +102,10 @@ class InterchangeSpeichern {
           .ifPresent(antwort ->
               interchanges
                   .auftragZu(
-                      datei.mandant(), antwort.absender().id(), antwort.datenaustauschreferenz())
+                      datei.mandant(),
+                      antwort.absender().id(),
+                      gelesen.kopf().absender().id(),
+                      antwort.datenaustauschreferenz())
                   .ifPresent(auftrag ->
                       ereignisse.publishEvent(
                           new ContrlEmpfangen(

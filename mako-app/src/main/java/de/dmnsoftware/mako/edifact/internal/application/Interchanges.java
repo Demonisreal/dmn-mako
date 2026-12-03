@@ -42,5 +42,5 @@ public interface Interchanges {
 
   Optional<Ausgehend> alsVersendet(String mandant, UUID auftrag, Instant versendetUm);
 
-  Optional<UUID> auftragZu(String mandant, String absender, String referenz);
+  Optional<UUID> auftragZu(String mandant, String absender, String empfaenger, String referenz);
 }

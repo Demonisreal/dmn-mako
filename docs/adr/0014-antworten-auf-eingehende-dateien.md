@@ -64,6 +64,8 @@ Lesart: „Nicht sortenrein“ bei MSCONS heißt hier, dass die Nachrichten eine
 
 Der Absender jeder ausgehenden Datei ist eine Marktpartner-ID des Mandanten, auch wenn die eingehende Datei an eine fremde ID adressiert war (UCI 7).
 
+Eine eingehende CONTRL gehört zu einer unserer Dateien, wenn ihr UCI die Datenaustauschreferenz und den Absender dieser Datei nennt und ihr UNB-Absender der Empfänger dieser Datei ist. Ohne die letzte Bedingung könnte jeder Partner eines Kanals mit einer geratenen Referenz die Anmeldungen des Mandanten bei anderen Netzbetreibern zurückweisen, die Referenzen sind fortlaufend. Eine CONTRL, die nach diesen Regeln zu keiner Datei passt, bleibt ohne Wirkung auf einen Vorgang.
+
 ### Fehlercodes
 
 - **Umfang einer CONTRL:** Je Nachricht meldet sie höchstens 99 Segment- und Datenelementfehler. Danach sammelt die Prüfung nicht weiter, die Nachricht ist ohnehin abgelehnt. Das ist eine Lesart. Die Quellen nennen keine Obergrenze, aber eine CONTRL, die selbst die Segmentgrenze sprengt oder den Speicher füllt, hilft niemandem.
