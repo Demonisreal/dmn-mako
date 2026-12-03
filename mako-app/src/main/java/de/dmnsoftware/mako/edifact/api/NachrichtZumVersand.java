@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -51,7 +52,14 @@ public sealed interface NachrichtZumVersand
       Umschlag umschlag, List<? extends Nachricht> nachrichten, Instant erstellt) {
     var absender =
         Datenelement.of(umschlag.absender().id(), umschlag.absender().vergabestelle().unbCode());
-    var unb = Interchangekopf.unb(absender, absender, erstellt, "ENTWURF", Optional.empty(), false);
+    var unb =
+        Interchangekopf.unb(
+            absender,
+            absender,
+            erstellt.truncatedTo(ChronoUnit.MINUTES),
+            "ENTWURF",
+            Optional.empty(),
+            false);
     var ausgabe = new ByteArrayOutputStream();
     try {
       var schreiber = new InterchangeSchreiber(ausgabe, Trennzeichen.STANDARD, unb);

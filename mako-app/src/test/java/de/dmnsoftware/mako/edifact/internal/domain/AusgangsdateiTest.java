@@ -73,6 +73,29 @@ class AusgangsdateiTest {
   }
 
   @Test
+  void auftragDarfMitSekundenErstelltWerden() {
+    var mitten = Instant.parse("2026-11-23T08:16:42.123Z");
+    var aperak =
+        nachrichten.fehlermeldung(
+            nachrichten.anmeldung(netzbetreiber, wir, kennungen.malo(), ERSTELLT),
+            "REF1",
+            ERSTELLT,
+            wir,
+            netzbetreiber,
+            "Z29");
+
+    var auftrag =
+        AntwortdateiZumVersand.aus(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
+            List.of(aperak),
+            mitten);
+
+    assertThat(auftrag.aperaks()).containsExactly(aperak);
+  }
+
+  @Test
   void utilmdGehtAlsEinzigeNachrichtInIhreDatei() {
     var anmeldung = nachrichten.anmeldung(wir, netzbetreiber, kennungen.malo(), ERSTELLT);
     var auftrag = UUID.randomUUID();
