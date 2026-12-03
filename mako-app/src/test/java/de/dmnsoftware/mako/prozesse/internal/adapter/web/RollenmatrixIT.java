@@ -7,7 +7,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.dmnsoftware.mako.MakoIT;
 import de.dmnsoftware.mako.Testtokens;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +21,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -33,6 +39,16 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
       "mako.mandanten[0].marktpartner-ids[0]=9900000000011"
     })
 class RollenmatrixIT {
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock montag() {
+      return Clock.fixed(Instant.parse("2026-11-23T09:00:00Z"), ZoneOffset.UTC);
+    }
+  }
 
   private static final List<String> ROLLEN =
       List.of("ohne Token", "sachbearbeitung", "teamleitung", "admin", "vertrieb");
