@@ -39,11 +39,11 @@ class DateisystemAustauschTest {
     Files.writeString(eingang.resolve("b.txt"), "B");
     Files.writeString(eingang.resolve("a.txt"), "A");
 
-    var abholungen = austausch.abholen(KANAL, 10, 100);
+    var abholungen = austausch.anstehend(KANAL, 10);
 
     assertThat(abholungen).extracting(Abholung::datei).containsExactly("a.txt", "b.txt");
     assertThat(abholungen.getFirst().quelle()).isEqualTo("netzbetreiber/a.txt");
-    assertThat(abholungen.getFirst().inhalt())
+    assertThat(austausch.lesen(KANAL, abholungen.getFirst(), 100))
         .hasValueSatisfying(inhalt -> assertThat(new String(inhalt, ISO_8859_1)).isEqualTo("A"));
   }
 
@@ -53,7 +53,7 @@ class DateisystemAustauschTest {
       Files.writeString(eingang.resolve("d" + i + ".txt"), "x");
     }
 
-    assertThat(austausch.abholen(KANAL, 3, 100)).hasSize(3);
+    assertThat(austausch.anstehend(KANAL, 3)).hasSize(3);
   }
 
   @Test
@@ -64,19 +64,26 @@ class DateisystemAustauschTest {
     var ziel = Files.writeString(verzeichnis.resolve("geheim.txt"), "geheim");
     Files.createSymbolicLink(eingang.resolve("link.txt"), ziel);
 
-    assertThat(austausch.abholen(KANAL, 10, 100)).isEmpty();
+    assertThat(austausch.anstehend(KANAL, 10)).isEmpty();
   }
 
   @Test
-  void zuGrosseDateiKommtOhneInhalt() throws IOException {
+  void anstehendNenntDieGroesseOhneZuLesen() throws IOException {
     Files.write(eingang.resolve("gross.txt"), new byte[101]);
     Files.write(eingang.resolve("passt.txt"), new byte[100]);
 
-    var abholungen = austausch.abholen(KANAL, 10, 100);
+    assertThat(austausch.anstehend(KANAL, 10))
+        .extracting(Abholung::datei, Abholung::groesse)
+        .containsExactly(tuple("gross.txt", 101L), tuple("passt.txt", 100L));
+  }
 
-    assertThat(abholungen)
-        .extracting(Abholung::datei, Abholung::groesse, abholung -> abholung.inhalt().isPresent())
-        .containsExactly(tuple("gross.txt", 101L, false), tuple("passt.txt", 100L, true));
+  @Test
+  void lesenHoertEinByteHinterDerGrenzeAuf() throws IOException {
+    Files.write(eingang.resolve("gewachsen.txt"), new byte[500]);
+    var abholung = austausch.anstehend(KANAL, 10).getFirst();
+
+    assertThat(austausch.lesen(KANAL, abholung, 100))
+        .hasValueSatisfying(inhalt -> assertThat(inhalt).hasSize(101));
   }
 
   @Test
@@ -84,7 +91,7 @@ class DateisystemAustauschTest {
     var name = "a b;c" + "x".repeat(300);
     Files.writeString(eingang.resolve(name.substring(0, 200)), "x");
 
-    var quelle = austausch.abholen(KANAL, 10, 100).getFirst().quelle();
+    var quelle = austausch.anstehend(KANAL, 10).getFirst().quelle();
 
     assertThat(quelle).startsWith("netzbetreiber/a_b_c").hasSize("netzbetreiber/".length() + 120);
   }
@@ -93,7 +100,7 @@ class DateisystemAustauschTest {
   void erledigteUndAbgewieseneDateienVerlassenDenEingang() throws IOException {
     Files.writeString(eingang.resolve("ok.txt"), "x");
     Files.write(eingang.resolve("gross.txt"), new byte[200]);
-    var abholungen = austausch.abholen(KANAL, 10, 100);
+    var abholungen = austausch.anstehend(KANAL, 10);
 
     austausch.abgewiesen(KANAL, abholungen.get(0));
     austausch.erledigt(KANAL, abholungen.get(1));
@@ -106,9 +113,10 @@ class DateisystemAustauschTest {
   @Test
   void verschwundeneDateiWirdStillUebergangen() throws IOException {
     var datei = Files.writeString(eingang.resolve("weg.txt"), "x");
-    var abholung = austausch.abholen(KANAL, 10, 100).getFirst();
+    var abholung = austausch.anstehend(KANAL, 10).getFirst();
     Files.delete(datei);
 
+    assertThat(austausch.lesen(KANAL, abholung, 100)).isEmpty();
     austausch.erledigt(KANAL, abholung);
 
     assertThat(dateien("erledigt")).isEmpty();
@@ -138,7 +146,7 @@ class DateisystemAustauschTest {
     Files.delete(eingang);
     Files.createSymbolicLink(eingang, fremd);
 
-    assertThatIllegalStateException().isThrownBy(() -> austausch.abholen(KANAL, 10, 100));
+    assertThatIllegalStateException().isThrownBy(() -> austausch.anstehend(KANAL, 10));
     assertThat(fremd.resolve("fremd.txt")).exists();
   }
 
@@ -150,7 +158,7 @@ class DateisystemAustauschTest {
     Files.delete(verzeichnis.resolve("netzbetreiber"));
     Files.createSymbolicLink(verzeichnis.resolve("netzbetreiber"), woanders.getParent());
 
-    assertThatIllegalStateException().isThrownBy(() -> austausch.abholen(KANAL, 10, 100));
+    assertThatIllegalStateException().isThrownBy(() -> austausch.anstehend(KANAL, 10));
   }
 
   @Test

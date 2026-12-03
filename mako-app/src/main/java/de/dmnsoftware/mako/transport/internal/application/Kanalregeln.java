@@ -9,6 +9,8 @@ public interface Kanalregeln {
 
   int abholung();
 
+  long budget();
+
   default Optional<Eingangskanal> fuerEmpfaenger(String mandant, String empfaenger) {
     return kanaele().stream()
         .filter(kanal -> kanal.mandant().equals(mandant))

@@ -1,10 +1,14 @@
 package de.dmnsoftware.mako.transport.internal.application;
 
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class DateienAbholen {
+
+  private static final Logger log = LoggerFactory.getLogger(DateienAbholen.class);
 
   private final Kanalregeln regeln;
   private final Annahmeregeln annahmeregeln;
@@ -23,23 +27,41 @@ public class DateienAbholen {
   }
 
   public int abholen() {
+    var hoechstgroesse = annahmeregeln.hoechstgroesse();
     int anzahl = 0;
+    long gelesen = 0;
     for (var eingangskanal : regeln.kanaele()) {
       var kanal = eingangskanal.kanal();
-      for (var abholung :
-          austausch.abholen(kanal, regeln.abholung(), annahmeregeln.hoechstgroesse())) {
-        if (abholung.inhalt().isPresent()) {
-          annehmen.annehmen(
-              eingangskanal.mandant(),
-              abholung.inhalt().get(),
-              abholung.quelle(),
-              Optional.of(kanal));
-          austausch.erledigt(kanal, abholung);
-        } else {
-          annehmen.abweisen(eingangskanal.mandant(), kanal, abholung.quelle(), abholung.groesse());
-          austausch.abgewiesen(kanal, abholung);
+      try {
+        for (var abholung : austausch.anstehend(kanal, regeln.abholung())) {
+          if (abholung.groesse() > hoechstgroesse) {
+            annehmen.abweisen(
+                eingangskanal.mandant(), kanal, abholung.quelle(), abholung.groesse());
+            austausch.abgewiesen(kanal, abholung);
+            anzahl++;
+            continue;
+          }
+          if (gelesen > 0 && gelesen + abholung.groesse() > regeln.budget()) {
+            break;
+          }
+          var inhalt = austausch.lesen(kanal, abholung, hoechstgroesse);
+          if (inhalt.isEmpty()) {
+            continue;
+          }
+          gelesen += inhalt.get().length;
+          if (inhalt.get().length > hoechstgroesse) {
+            annehmen.abweisen(
+                eingangskanal.mandant(), kanal, abholung.quelle(), inhalt.get().length);
+            austausch.abgewiesen(kanal, abholung);
+          } else {
+            annehmen.annehmen(
+                eingangskanal.mandant(), inhalt.get(), abholung.quelle(), Optional.of(kanal));
+            austausch.erledigt(kanal, abholung);
+          }
+          anzahl++;
         }
-        anzahl++;
+      } catch (RuntimeException e) {
+        log.error("Kanal {} nicht abgeholt", kanal.name(), e);
       }
     }
     return anzahl;

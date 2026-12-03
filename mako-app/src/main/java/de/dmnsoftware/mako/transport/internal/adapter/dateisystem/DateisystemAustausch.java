@@ -34,7 +34,7 @@ public class DateisystemAustausch implements Austausch {
   }
 
   @Override
-  public List<Abholung> abholen(Kanal kanal, int hoechstens, long hoechstgroesse) {
+  public List<Abholung> anstehend(Kanal kanal, int hoechstens) {
     var eingang = ordner(kanal, "eingang");
     List<Path> kandidaten;
     try (var dateien = Files.list(eingang)) {
@@ -50,9 +50,25 @@ public class DateisystemAustausch implements Austausch {
     }
     List<Abholung> abholungen = new ArrayList<>();
     for (var datei : kandidaten) {
-      lesen(kanal, datei, hoechstgroesse).ifPresent(abholungen::add);
+      groesse(datei)
+          .ifPresent(groesse -> {
+            var name = datei.getFileName().toString();
+            abholungen.add(new Abholung(name, kanal.name() + "/" + quelle(name), groesse));
+          });
     }
     return abholungen;
+  }
+
+  @Override
+  public Optional<byte[]> lesen(Kanal kanal, Abholung abholung, long hoechstgroesse) {
+    var datei = ordner(kanal, "eingang").resolve(abholung.datei());
+    try (var eingabe = Files.newInputStream(datei, NOFOLLOW_LINKS)) {
+      return Optional.of(eingabe.readNBytes(Math.toIntExact(hoechstgroesse + 1)));
+    } catch (NoSuchFileException e) {
+      return Optional.empty();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   @Override
@@ -87,25 +103,10 @@ public class DateisystemAustausch implements Austausch {
     }
   }
 
-  private Optional<Abholung> lesen(Kanal kanal, Path datei, long hoechstgroesse) {
-    var name = datei.getFileName().toString();
-    var quelle = kanal.name() + "/" + quelle(name);
+  private static Optional<Long> groesse(Path datei) {
     try {
       var attribute = Files.readAttributes(datei, BasicFileAttributes.class, NOFOLLOW_LINKS);
-      if (!attribute.isRegularFile()) {
-        return Optional.empty();
-      }
-      if (attribute.size() > hoechstgroesse) {
-        return Optional.of(new Abholung(name, quelle, attribute.size(), Optional.empty()));
-      }
-      byte[] inhalt;
-      try (var eingabe = Files.newInputStream(datei, NOFOLLOW_LINKS)) {
-        inhalt = eingabe.readNBytes(Math.toIntExact(hoechstgroesse + 1));
-      }
-      if (inhalt.length > hoechstgroesse) {
-        return Optional.of(new Abholung(name, quelle, inhalt.length, Optional.empty()));
-      }
-      return Optional.of(new Abholung(name, quelle, inhalt.length, Optional.of(inhalt)));
+      return attribute.isRegularFile() ? Optional.of(attribute.size()) : Optional.empty();
     } catch (NoSuchFileException e) {
       return Optional.empty();
     } catch (IOException e) {

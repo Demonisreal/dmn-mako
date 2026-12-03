@@ -44,6 +44,7 @@ mako:
     verzeichnis: /var/lib/mako/austausch
     takt: 2s
     abholung: 20
+    budget-je-takt: 64MB
     kanaele: []
   ereignisse:
     neuzustellung:

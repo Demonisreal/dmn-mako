@@ -12,12 +12,14 @@ import java.util.regex.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.boot.context.properties.bind.Name;
+import org.springframework.util.unit.DataSize;
 
 @ConfigurationProperties("mako.transport")
 record Transportkonfiguration(
     @DefaultValue("/var/lib/mako/austausch") Path verzeichnis,
     @DefaultValue("2s") Duration takt,
     @DefaultValue("20") int abholung,
+    @DefaultValue("64MB") DataSize budgetJeTakt,
     @Name("kanaele") @DefaultValue List<Kanalangabe> kanalangaben)
     implements Kanalregeln {
 
@@ -43,12 +45,20 @@ record Transportkonfiguration(
     if (abholung < 1) {
       throw new IllegalArgumentException("Mindestens eine Datei je Takt");
     }
+    if (budgetJeTakt.toBytes() < 1) {
+      throw new IllegalArgumentException("Budget je Takt muss positiv sein");
+    }
     Set<String> namen = new HashSet<>();
     for (var kanal : kanalangaben) {
       if (!namen.add(kanal.name())) {
         throw new IllegalArgumentException("Kanal " + kanal.name() + " doppelt");
       }
     }
+  }
+
+  @Override
+  public long budget() {
+    return budgetJeTakt.toBytes();
   }
 
   @Override

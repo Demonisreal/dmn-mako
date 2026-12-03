@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ class DateisystemAustauschIT {
     eigenschaften.add("mako.eingang.hoechstgroesse", () -> "64KB");
     eigenschaften.add("mako.transport.verzeichnis", AUSTAUSCH::toString);
     eigenschaften.add("mako.transport.takt", () -> "1h");
+    eigenschaften.add("mako.transport.budget-je-takt", () -> "128KB");
     eigenschaften.add("mako.transport.kanaele[0].name", () -> "netzbetreiber");
     eigenschaften.add("mako.transport.kanaele[0].mandant", WIR::id);
     eigenschaften.add("mako.transport.kanaele[0].absender[0]", NETZBETREIBER::id);
@@ -157,6 +159,30 @@ class DateisystemAustauschIT {
         .containsEntry("inhalt", null)
         .containsEntry("sha256", null);
     await().atMost(Duration.ofSeconds(20)).until(() -> klaerfaelle().contains("DATEI_ZU_GROSS"));
+  }
+
+  @Test
+  void jeTaktHoechstensSovielWieDasBudgetErlaubt() throws IOException {
+    for (byte i = 1; i <= 3; i++) {
+      var inhalt = new byte[64 * 1024];
+      Arrays.fill(inhalt, i);
+      einlegen("netzbetreiber", "voll" + i + ".txt", inhalt);
+    }
+
+    assertThat(abholen.abholen()).isEqualTo(2);
+    assertThat(dateien("netzbetreiber", "eingang")).containsExactly("voll3.txt");
+    assertThat(abholen.abholen()).isEqualTo(1);
+  }
+
+  @Test
+  void verweisInEinemKanalHaeltDieAnderenNichtAuf() throws IOException {
+    var woanders = Files.createTempDirectory("mako-woanders-");
+    Files.createDirectories(AUSTAUSCH.resolve("netzbetreiber"));
+    Files.createSymbolicLink(AUSTAUSCH.resolve("netzbetreiber/eingang"), woanders);
+    einlegen("fremd", "fremd.txt", datei(54, 65));
+
+    assertThat(abholen.abholen()).isEqualTo(1);
+    assertThat(dateien("fremd", "erledigt")).singleElement().asString().endsWith("_fremd.txt");
   }
 
   @Test
