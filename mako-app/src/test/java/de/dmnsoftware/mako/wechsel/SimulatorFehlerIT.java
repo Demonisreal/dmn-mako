@@ -133,7 +133,8 @@ class SimulatorFehlerIT {
     umgebung.abholen();
 
     umgebung.warteAuf(vorgang, "ZUGEORDNET");
-    assertThat(umgebung.klaerfaelle()).filteredOn(fall -> fall.bezug().equals(vorgang)).isEmpty();
+    umgebung.warteAufRuhe();
+    assertThat(umgebung.klaerfaelle()).isEmpty();
   }
 
   @Test

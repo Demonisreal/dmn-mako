@@ -163,6 +163,17 @@ public class Lieferantenwechselumgebung {
     return warten(() -> lieferende(malo), Vorgangsstand::quittiert);
   }
 
+  public void warteAufRuhe() {
+    await()
+        .atMost(GEDULD)
+        .until(() ->
+            jdbc.sql(
+                        "select count(*) from ereignisse.event_publication where completion_date is null")
+                    .query(Long.class)
+                    .single()
+                == 0);
+  }
+
   public Klaerfall warteAufKlaerfall(String ursache) {
     return await()
         .atMost(GEDULD)
