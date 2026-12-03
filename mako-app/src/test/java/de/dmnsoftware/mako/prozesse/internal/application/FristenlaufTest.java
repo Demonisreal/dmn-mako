@@ -18,6 +18,7 @@ import de.dmnsoftware.mako.prozesse.internal.domain.frist.Friststand;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Beendigungsanfrage;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferende;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,6 +35,7 @@ class FristenlaufTest {
   private static final Instant JETZT = Instant.parse("2026-11-23T09:00:00Z");
 
   private final Prozessfakes fakes = new Prozessfakes(JETZT);
+  private final SimpleMeterRegistry messwerte = new SimpleMeterRegistry();
 
   @Test
   void abgelaufeneVersandfristMeldetKlaerungUndEigenePflicht() {
@@ -145,7 +147,7 @@ class FristenlaufTest {
         };
     fakes.uhr = Clock.fixed(JETZT.plus(Duration.ofHours(1)), ZoneOffset.UTC);
 
-    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr);
+    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr, messwerte);
 
     assertThat(lauf.durchlaufen()).isEqualTo(1);
     assertThat(gebunden).containsExactly("-");
@@ -184,11 +186,71 @@ class FristenlaufTest {
         };
     fakes.uhr = Clock.fixed(JETZT.plusSeconds(1), ZoneOffset.UTC);
 
-    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr);
+    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr, messwerte);
 
     assertThat(lauf.durchlaufen()).isEqualTo(1);
     assertThat(fakes.alle(FristAbgelaufen.class)).isEmpty();
     assertThat(fakes.alle(FristLaeuftAb.class)).singleElement();
+  }
+
+  @Test
+  void scheiterndeFristHaeltDieUebrigenNichtAuf() {
+    var gift = UUID.randomUUID();
+    fakes.fristen.zeilen.put(
+        gift,
+        new Fristzeile(
+            gift,
+            UUID.randomUUID(),
+            Fristart.VERSAND,
+            false,
+            Optional.of(JETZT),
+            Optional.empty()));
+    var faellig = fakes.fristen.zeile(anlegen(), Fristart.VERSAND);
+    Fristensuche suche =
+        new Fristensuche() {
+          @Override
+          public List<Treffer> faellig(Instant jetzt, int hoechstens) {
+            return List.of(new Treffer(gift, MANDANT), new Treffer(faellig.id(), MANDANT));
+          }
+
+          @Override
+          public List<Treffer> zuErinnern(Instant jetzt, int hoechstens) {
+            return List.of();
+          }
+        };
+    fakes.uhr = Clock.fixed(JETZT.plus(Duration.ofHours(1)), ZoneOffset.UTC);
+
+    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr, messwerte);
+
+    assertThat(lauf.durchlaufen()).isEqualTo(1);
+    assertThat(fakes.alle(FristAbgelaufen.class))
+        .singleElement()
+        .satisfies(abgelaufen -> assertThat(abgelaufen.frist()).isEqualTo(faellig.id()));
+    assertThat(messwerte.counter("mako.fristen.fehler").count()).isEqualTo(1);
+  }
+
+  @Test
+  void konfliktMitEinerNachrichtWirdWiederholt() {
+    var faellig = fakes.fristen.zeile(anlegen(), Fristart.VERSAND);
+    fakes.fristen.konflikte = 2;
+    Fristensuche suche =
+        new Fristensuche() {
+          @Override
+          public List<Treffer> faellig(Instant jetzt, int hoechstens) {
+            return List.of(new Treffer(faellig.id(), MANDANT));
+          }
+
+          @Override
+          public List<Treffer> zuErinnern(Instant jetzt, int hoechstens) {
+            return List.of();
+          }
+        };
+    fakes.uhr = Clock.fixed(JETZT.plus(Duration.ofHours(1)), ZoneOffset.UTC);
+
+    var lauf = new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr, messwerte);
+
+    assertThat(lauf.durchlaufen()).isEqualTo(1);
+    assertThat(messwerte.counter("mako.fristen.fehler").count()).isZero();
   }
 
   @Test

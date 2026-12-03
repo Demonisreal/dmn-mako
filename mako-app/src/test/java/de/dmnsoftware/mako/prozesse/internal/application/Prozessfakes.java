@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.CannotAcquireLockException;
 
 final class Prozessfakes {
 
@@ -287,6 +288,7 @@ final class Prozessfakes {
 
     final Map<UUID, Fristzeile> zeilen = new HashMap<>();
     final Set<UUID> gesperrt = new HashSet<>();
+    int konflikte;
 
     void setzen(UUID vorgang, List<Aktion> aktionen) {
       for (var aktion : aktionen) {
@@ -314,6 +316,10 @@ final class Prozessfakes {
 
     @Override
     public Optional<Fristzeile> sperren(UUID frist) {
+      if (konflikte > 0) {
+        konflikte--;
+        throw new CannotAcquireLockException("deadlock detected");
+      }
       return gesperrt.contains(frist) ? Optional.empty() : Optional.ofNullable(zeilen.get(frist));
     }
 
