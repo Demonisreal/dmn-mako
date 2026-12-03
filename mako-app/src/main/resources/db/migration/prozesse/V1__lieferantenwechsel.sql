@@ -132,8 +132,10 @@ create table frist (
   fehlendes_jahr int,
   version        bigint not null,
   unique (vorgang_id, art),
-  check ((status = 'NICHT_BERECHENBAR') = (faellig_um is null)),
-  check ((status = 'NICHT_BERECHENBAR') = (fehlendes_jahr is not null))
+  constraint frist_ohne_termin_nennt_das_jahr check ((faellig_um is null) = (fehlendes_jahr is not null)),
+  constraint nicht_berechenbar_ohne_termin check (status <> 'NICHT_BERECHENBAR' or faellig_um is null),
+  constraint offen_nur_mit_termin check (
+    faellig_um is not null or status in ('NICHT_BERECHENBAR', 'ERLEDIGT', 'AUFGEHOBEN'))
 );
 create index frist_faellig on frist (faellig_um) where status in ('OFFEN', 'ERINNERT');
 create index frist_erinnern on frist (erinnern_um) where status = 'OFFEN';
