@@ -213,8 +213,9 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
   - Die Vertriebs-API verlangt bei `POST` einen Idempotency-Key. Gleicher Schlüssel und gleicher Inhalt (SHA-256 über das JSON mit sortierten Feldern) ergeben dieselbe Anmeldung, 24 Stunden lang ([ADR 0017](../adr/0017-idempotency-key-der-vertriebs-api.md)). Unabhängig davon verhindert ein partieller Unique-Index eine zweite offene Anmeldung für MaLo und Beginn.
 - **Nebenläufigkeit:**
   - Jeder Vorgang hat eine Versionsspalte. Ändern zwei Ereignisse denselben Vorgang gleichzeitig, scheitert das spätere am Versionsvergleich und wird bis zu dreimal wiederholt (`@Retryable`). Damit das so ist, schreibt `prozesse` den Vorgang vor dem neuen Schritt in die Datenbank. Sonst träfe der zweite Thread zuerst die Eindeutigkeit der Schrittnummer, und die Wiederholung griffe nicht.
+  - Wiederholt wird jede `ConcurrencyFailureException`, also auch ein Deadlock (40P01) oder eine Sperre, die nicht zu bekommen war. Fristenlauf und Eingang sperren Frist und Vorgang in umgekehrter Reihenfolge, ein Deadlock zwischen beiden ist möglich. `VorgangNebenlaeufigIT` erzwingt ihn und prüft, dass weder der Fristablauf noch die Bestätigung verloren geht.
   - Gelingt auch die Wiederholung nicht, bleibt die Publikation offen und wird neu zugestellt.
-  - Den Fristenlauf können mehrere Instanzen gleichzeitig ausführen. Jede Frist wird per `FOR UPDATE SKIP LOCKED` gesperrt und nur von einer Instanz bearbeitet.
+  - Den Fristenlauf können mehrere Instanzen gleichzeitig ausführen. Jede Frist wird per `FOR UPDATE SKIP LOCKED` gesperrt und nur von einer Instanz bearbeitet. Jede Frist läuft für sich: Ein Konflikt wird bis zu dreimal wiederholt, jeder andere Fehler landet im Log und in der Metrik `mako.fristen.fehler`, und der Lauf macht mit der nächsten Frist weiter.
   - Isolation ist `READ COMMITTED`. Eindeutigkeit sichern Constraints, nicht `SERIALIZABLE`.
 - **Feindliche Dateien:**
   - Der EDIFACT-Leser hat Grenzen für Segmentlänge, Elemente und Komponenten, Dateigröße, Segmente je Nachricht und Nachrichten je Datei, dazu eine eigene Grenze für gesammelte Nachrichten.
@@ -237,7 +238,18 @@ Offen.
 
 ## 11 Risiken und technische Schulden
 
-Offen.
+Bekannte Grenzen des Lieferantenwechsels, bewusst nicht gelöst:
+
+- **Reihenfolge von Versandmeldung und Fristenlauf beim Lieferende:** Geht unsere Antwort auf eine 55010 vor 09:00 hinaus, die Versandmeldung wird aber erst nach dem Fristenlauf verarbeitet, steht der Vorgang auf ZUSTIMMUNG_FINGIERT. Die spätere Versandmeldung ändert daran nichts. Das Ergebnis hängt dann von der Verarbeitungsreihenfolge ab, nicht vom Versandzeitpunkt.
+- **Nicht baubare eigene Antwort:** Verstößt unsere 55011/55012 gegen die Ausgangsprüfung, rollt die ganze 55010 zurück. Es entsteht weder Vorgang noch Klärfall, nur ein Log-Eintrag nach der letzten Neuzustellung. Um 09:00 gilt die Zustimmung dann als erteilt.
+- **Antworten ohne Vorgang:** Die Zuordnungsauskunft prüft vor der APERAK, die Verarbeitung läuft später. Ändert sich der Vorgang dazwischen, etwa weil der Fristenlauf ein Lieferende als BELIEFERUNG_BLEIBT schließt, findet die Verarbeitung keinen Vorgang mehr. Die Nachricht ist dann positiv quittiert, bewirkt aber nichts, und es entsteht kein Klärfall.
+- **Netzbetreiber der Marktlokation:** Eine 55010 nimmt das System nur vom Netzbetreiber an, den es zur Marktlokation führt. Nach einem Netzbetreiberwechsel im Netzgebiet lehnt es die Anfrage des neuen Netzbetreibers mit Z17 ab, bis die Stammdaten nachgezogen sind ([ADR 0015](../adr/0015-lieferende-widerspruch-und-lesarten.md)).
+- **Urheber im Audit-Log:** Den Urheber eines Eintrags setzt die Anwendung über die Sitzungsvariable `mako.benutzer`. Wer die Verbindung der Anwendung übernimmt, kann Einträge einem anderen Nutzer zuschreiben ([ADR 0016](../adr/0016-getrennte-datenbankrollen.md)).
+- **Austauschverzeichnis:** Symlinks erkennt der Adapter, Hardlinks nicht. Partnerzugänge dürfen keine Links anlegen ([ADR 0009](../adr/0009-transport-hinter-einem-port.md)).
+- **Kafka-Topic für alle Mandanten:** `mako.vorgaenge.v1` trägt die Vorgänge aller Mandanten. Abnehmer müssen nach `mandant` filtern, ACLs und TLS gibt es lokal nicht.
+- **Personendaten in der Event Publication Registry:** Das Ereignis zum Versand einer Anmeldung trägt Name und Anschrift des Kunden. Scheitert der Versand endgültig, liegt es ohne Löschfrist in `ereignisse.aufgegeben`.
+- **Keine Mengenbegrenzung der Vertriebs-API:** Es gibt kein Rate-Limit je Client und keine Obergrenze für den Request-Body.
+- **Constraint-Namen aus der Fehlermeldung:** Hibernate liest den Namen eines verletzten Constraints aus dem Meldungstext von PostgreSQL. Bei einer anderen Sprache der Servermeldungen fällt die Abbildung auf `409` weg, und ein echter Konflikt wird zum `500` ([ADR 0017](../adr/0017-idempotency-key-der-vertriebs-api.md)).
 
 ## 12 Glossar
 
