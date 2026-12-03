@@ -81,12 +81,11 @@ public class NachrichtVerarbeiten {
     var absender = rohling.unb().komponente(1, 0);
     var jetzt = Instant.now(uhr);
     for (var vorfall : geprueft.verarbeitbar()) {
-      var vorgang =
-          utilmd.vorgaenge().stream()
-              .filter(kandidat ->
-                  vorfall.vorgangsnummer().map(kandidat.vorgangsnummer()::equals).orElse(true))
-              .findFirst()
-              .orElseThrow();
+      var vorgang = utilmd.vorgaenge().get(vorfall.position() - 1);
+      if (!vorfall.vorgangsnummer().map(vorgang.vorgangsnummer()::equals).orElse(true)) {
+        throw new IllegalStateException(
+            "Vorfall " + vorfall.position() + " passt nicht zur geprüften Nachricht");
+      }
       switch (vorfall.pruefidentifikator()) {
         case "55002" ->
             antwort(
@@ -148,6 +147,10 @@ public class NachrichtVerarbeiten {
     }
     var malo = vorgang.marktlokationen().getFirst().id();
     var marktlokation = marktlokationen.zurMalo(malo).orElseThrow();
+    if (!marktlokation.netzbetreiber().equals(partner)) {
+      throw new IllegalStateException(
+          "55010 von " + partner + " für die Marktlokation eines anderen Netzbetreibers");
+    }
     var zuordnungsbeginn = datum(vorgang.ende().or(vorgang::beginn).orElseThrow());
     var belieferung = belieferungen.am(marktlokation.id(), zuordnungsbeginn);
     var anfrage =

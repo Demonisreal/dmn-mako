@@ -42,11 +42,13 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -298,7 +300,8 @@ public final class Eingangsbewertung {
       Ausgang ausgang,
       List<String> codes,
       List<Aperakbau.Fehler> fehler,
-      Optional<Anfrage> anfrage) {}
+      Optional<Anfrage> anfrage,
+      Optional<Klaerungsgrund> klaerung) {}
 
   private record Zwischenstand(
       UUID nachricht,
@@ -356,20 +359,18 @@ public final class Eingangsbewertung {
           kopffehler,
           vorfaelle);
     }
+    var doppelt = doppelteVorgangsnummern(typ, syntax.geschaeftsvorfaelle());
     for (var ergebnis : ahb.vorfaelle()) {
       var vorfall = ergebnis.vorfall();
       var antwortvorgang =
           typ.equals("UTILMD") ? vorfall.vorgangsnummer() : Optional.<String>empty();
+      if (vorfall.vorgangsnummer().filter(doppelt::contains).isPresent()) {
+        vorfaelle.add(klaerung(vorfall, antwortvorgang, Klaerungsgrund.VORGANGSNUMMER_DOPPELT));
+        continue;
+      }
       switch (ergebnis) {
         case Vorfallergebnis.OhneSchablone _ ->
-            vorfaelle.add(
-                vorfall(
-                    vorfall,
-                    antwortvorgang,
-                    Ausgang.KLAERUNG,
-                    List.of(),
-                    List.of(),
-                    Optional.empty()));
+            vorfaelle.add(klaerung(vorfall, antwortvorgang, Klaerungsgrund.PID_OHNE_SCHABLONE));
         case Vorfallergebnis.NichtVerarbeitet _ -> {
           var code = erc.fuer(Verstossart.PID_NICHT_VERARBEITET);
           vorfaelle.add(
@@ -454,7 +455,7 @@ public final class Eingangsbewertung {
       for (var vorfall : stand.vorfaelle()) {
         var ausgang = vorfall.ausgang();
         List<String> codes = new ArrayList<>(vorfall.codes());
-        Optional<Klaerungsgrund> klaerung = Optional.empty();
+        var klaerung = vorfall.klaerung();
         fehler.addAll(vorfall.fehler());
         if (vorfall.anfrage().isPresent()) {
           zeit.pruefe();
@@ -543,7 +544,35 @@ public final class Eingangsbewertung {
         ausgang,
         List.copyOf(codes),
         List.copyOf(fehler),
-        anfrage);
+        anfrage,
+        Optional.empty());
+  }
+
+  private static Vorfall klaerung(
+      Geschaeftsvorfall vorfall, Optional<String> antwortvorgang, Klaerungsgrund grund) {
+    return new Vorfall(
+        vorfall.position(),
+        vorfall.vorgangsnummer(),
+        antwortvorgang,
+        vorfall.pruefidentifikator(),
+        Ausgang.KLAERUNG,
+        List.of(),
+        List.of(),
+        Optional.empty(),
+        Optional.of(grund));
+  }
+
+  private static Set<String> doppelteVorgangsnummern(
+      String typ, List<Geschaeftsvorfall> geschaeftsvorfaelle) {
+    if (!typ.equals("UTILMD")) {
+      return Set.of();
+    }
+    Set<String> gesehen = new HashSet<>();
+    Set<String> doppelt = new HashSet<>();
+    for (var vorfall : geschaeftsvorfaelle) {
+      vorfall.vorgangsnummer().filter(nummer -> !gesehen.add(nummer)).ifPresent(doppelt::add);
+    }
+    return doppelt;
   }
 
   private static Aperakbau.Fehler fehler(

@@ -381,7 +381,7 @@ class InterchangePruefen {
             vorfall.vorgangsnummer(),
             List.of(),
             frist,
-            Optional.of(Klaerungsgrund.PID_OHNE_SCHABLONE)));
+            vorfall.klaerung()));
     ereignisse.publishEvent(
         new PruefungFehlgeschlagen.GeschaeftsvorfallZurKlaerung(
             ergebnis.id(),
@@ -390,7 +390,7 @@ class InterchangePruefen {
             nachricht.nachricht(),
             vorfall.position(),
             vorfall.vorgangsnummer(),
-            Klaerungsgrund.PID_OHNE_SCHABLONE,
+            vorfall.klaerung().orElseThrow(),
             frist.faelligBis()));
   }
 

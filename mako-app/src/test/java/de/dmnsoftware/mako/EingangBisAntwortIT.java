@@ -535,6 +535,27 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void doppelteVorgangsnummerUmgehtDieNetzbetreiberpruefungNicht() {
+    beliefert("51238696781", FREMDER_PARTNER);
+    var eigene = new Testkennungen(77).malo().id();
+    beliefert(eigene, PARTNER.id());
+    var anfrage = text(55010);
+    var vorgang = anfrage.substring(anfrage.indexOf("IDE+24"), anfrage.indexOf("UNT+"));
+
+    eingang(
+        anfrage.replace(
+            vorgang, vorgang + vorgang.replace("LOC+Z16+51238696781", "LOC+Z16+" + eigene)));
+
+    assertThat(lieferendenZu("51238696781")).isEmpty();
+    assertThat(jdbc.sql("select ursache from klaerfall.klaerfall").query(String.class).list())
+        .containsExactly("VORGANGSNUMMER_DOPPELT", "VORGANGSNUMMER_DOPPELT");
+
+    eingang(text(55037));
+
+    assertThat(lieferendenZu("51238696781")).isEmpty();
+  }
+
+  @Test
   void abmeldungEinesFremdenPartnersNachEchterAnfrageErgibtZ33() {
     beliefert();
     eingang(text(55010));
@@ -672,11 +693,15 @@ class EingangBisAntwortIT {
   }
 
   private void beliefert() {
+    beliefert("51238696781", PARTNER.id());
+  }
+
+  private void beliefert(String malo, String netzbetreiber) {
     Mandantenkontext.mit(
         WIR.id(),
         () ->
             transaktion.executeWithoutResult(_ -> {
-              var marktlokation = marktlokationen.anlegen("51238696781", PARTNER.id());
+              var marktlokation = marktlokationen.anlegen(malo, netzbetreiber);
               belieferungen.anlegen(
                   marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
             }));
@@ -685,6 +710,18 @@ class EingangBisAntwortIT {
   private static String vonFremdemPartner(String text) {
     return text.replace("UNB+UNOC:3+9900000000029:500", "UNB+UNOC:3+" + FREMDER_PARTNER + ":500")
         .replace("NAD+MS+9900000000029", "NAD+MS+" + FREMDER_PARTNER);
+  }
+
+  private List<String> lieferendenZu(String malo) {
+    return jdbc.sql(
+            """
+            select v.status from prozesse.vorgang v
+            join prozesse.marktlokation m on m.id = v.marktlokation_id
+            where v.art = 'LIEFERENDE' and m.malo_id = :malo
+            """)
+        .param("malo", malo)
+        .query(String.class)
+        .list();
   }
 
   private List<String> lieferenden() {

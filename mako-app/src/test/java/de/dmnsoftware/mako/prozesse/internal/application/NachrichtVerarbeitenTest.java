@@ -8,6 +8,7 @@ import static de.dmnsoftware.mako.prozesse.Prozessumgebung.geprueft;
 import static de.dmnsoftware.mako.prozesse.Prozessumgebung.mitternacht;
 import static de.dmnsoftware.mako.prozesse.Prozessumgebung.neueMalo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import de.dmnsoftware.edifact.interchange.InterchangeLeser;
 import de.dmnsoftware.edifact.interchange.Nachrichtenkennung;
@@ -128,6 +129,67 @@ class NachrichtVerarbeitenTest {
 
     assertThat(status(erster)).isEqualTo(Lieferbeginnstatus.GESENDET.name());
     assertThat(status(zweiter)).isEqualTo(Lieferbeginnstatus.ZUGEORDNET.name());
+  }
+
+  @Test
+  void vorfallWirdUeberSeinePositionGewaehlt() {
+    var erster = anlegen(malo);
+    var zweiterMalo = neueMalo();
+    var zweiter = anlegen(zweiterMalo);
+    var utilmd =
+        new Utilmd(
+            new Nachrichtenkopf("1", Nachrichtenkennung.UTILMD),
+            "E01",
+            "DB2",
+            JETZT,
+            NETZ,
+            WIR,
+            List.of(
+                bestaetigung("NB-40", erster, malo), bestaetigung("NB-40", zweiter, zweiterMalo)));
+
+    verarbeiten(
+        eingang(
+            utilmd,
+            "UTILMD",
+            List.of(new VerarbeitbarerGeschaeftsvorfall(2, Optional.of("NB-40"), "55002"))));
+
+    assertThat(status(erster)).isEqualTo(Lieferbeginnstatus.GESENDET.name());
+    assertThat(status(zweiter)).isEqualTo(Lieferbeginnstatus.ZUGEORDNET.name());
+  }
+
+  @Test
+  void vorfallMitAndererNummerAnSeinerPositionWirdNichtVerarbeitet() {
+    var vorgang = anlegen(malo);
+    var utilmd =
+        new Utilmd(
+            new Nachrichtenkopf("1", Nachrichtenkennung.UTILMD),
+            "E01",
+            "DB3",
+            JETZT,
+            NETZ,
+            WIR,
+            List.of(bestaetigung("NB-41", vorgang, malo)));
+
+    assertThatIllegalStateException()
+        .isThrownBy(() ->
+            verarbeiten(
+                eingang(
+                    utilmd,
+                    "UTILMD",
+                    List.of(
+                        new VerarbeitbarerGeschaeftsvorfall(1, Optional.of("NB-42"), "55002")))));
+    assertThat(status(vorgang)).isEqualTo(Lieferbeginnstatus.GESENDET.name());
+  }
+
+  @Test
+  void beendigungsanfrageEinesAnderenNetzbetreibersLegtKeinLieferendeAn() {
+    var marktlokation = fakes.marktlokationen.anlegen(malo.id(), "9900000000037");
+    fakes.belieferungen.anlegen(
+        marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+
+    assertThatIllegalStateException()
+        .isThrownBy(() -> verarbeiten(anfrage("NB-43", LocalDate.of(2026, 11, 23))));
+    assertThat(fakes.vorgaenge.prozesse).isEmpty();
   }
 
   @Test

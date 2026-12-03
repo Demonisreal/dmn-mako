@@ -29,6 +29,7 @@ Eine 55010 nimmt das System nur vom Netzbetreiber der Marktlokation an. Die Ents
 
 - Beliefern wir die Marktlokation am Stichtag nicht, lehnt die APERAK mit Z18 ab.
 - Beliefern wir sie, ist der Absender aber nicht der Netzbetreiber, den wir zur Marktlokation führen, lehnt die APERAK mit Z17 ab („Absender ist zum angegebenen Zeitintervall / Zeitpunkt dem Objekt nicht zugeordnet“, APERAK-AHB 1.1, Kapitel Fehlercodes, S. 35 f.). Der Code stammt aus dem APERAK-AHB, nicht aus dem EBD: Die EBD und Codelisten 4.3 nennen Z17 und Z18 nicht. Die Nutzungseinschränkungen dort nennen UTILMD mit BGM+E01, E03, E35 und Z88, die 55010 hat BGM+E02. Zusätzlich entsteht ein Klärfall ABSENDER_NICHT_NETZBETREIBER mit hoher Priorität. Ein Lieferende-Vorgang entsteht nicht.
+- Als zweite Sperre prüft auch die Verarbeitung (`NachrichtVerarbeiten.beendigungsanfrage`), dass der UNB-Absender der Netzbetreiber der Marktlokation ist, und bricht sonst ab. Das greift nur, wenn die Prüfung umgangen wurde, etwa über eine doppelte Vorgangsnummer (siehe [ADR 0014](0014-antworten-auf-eingehende-dateien.md)).
 
 Als Absender gilt in Prüfung und Verarbeitung der UNB-Absender (DE0004), nicht NAD+MS. Nur er ist über die Absenderbindung an den Kanal gebunden, NAD+MS gibt der Partner selbst an. Die Allgemeinen Festlegungen 6.1d (Kap. 2.13, S. 17) verlangen ohnehin, dass beide dieselbe MP-ID tragen. Die Gegenpartei eines Lieferendes ist damit der UNB-Absender der 55010, und die 55037 wird gegen ihren UNB-Absender zugeordnet.
 
