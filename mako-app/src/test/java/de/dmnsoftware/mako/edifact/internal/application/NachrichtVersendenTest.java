@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -72,11 +73,12 @@ class NachrichtVersendenTest {
 
   private ContrlZumVersand contrl(MarktpartnerId vorgeschlagenerAbsender) {
     var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF7", fremd, wir);
-    return new ContrlZumVersand(
+    return ContrlZumVersand.aus(
         UUID.randomUUID(),
         "demo",
         new Umschlag(vorgeschlagenerAbsender, Contrl.Partnerangabe.aus(fremd)),
-        bestaetigung);
+        bestaetigung,
+        JETZT);
   }
 
   private NachrichtVersenden versenden(List<MarktpartnerId> eigene) {
@@ -143,6 +145,18 @@ class NachrichtVersendenTest {
               Instant erfasstUm) {
             ausgangsabsender.add(absender);
             return true;
+          }
+
+          @Override
+          public Optional<Ausgehend> alsVersendet(
+              String mandant, UUID auftrag, Instant versendetUm) {
+            return Optional.empty();
+          }
+
+          @Override
+          public Optional<UUID> auftragZu(
+              String mandant, String absender, String empfaenger, String referenz) {
+            return Optional.empty();
           }
         };
     return new NachrichtVersenden(

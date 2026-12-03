@@ -55,24 +55,54 @@ jobs:
             modul: mako-edifact
             abhaengige: ""
             edifact_aus: "false"
+            pruefung_aus: "false"
+            prozesse_aus: "false"
+            edifact_app_aus: "true"
             klassen: de.dmnsoftware.mako.pruefung.*
             klassen2: de.dmnsoftware.mako.pruefung.*
           - teil: pruefung-adapter
             modul: mako-app
             abhaengige: -am
             edifact_aus: "true"
+            pruefung_aus: "false"
+            prozesse_aus: "true"
+            edifact_app_aus: "true"
             klassen: de.dmnsoftware.mako.pruefung.internal.adapter.*
             klassen2: de.dmnsoftware.mako.pruefung.internal.adapter.*
           - teil: pruefung-domain
             modul: mako-app
             abhaengige: -am
             edifact_aus: "true"
+            pruefung_aus: "false"
+            prozesse_aus: "true"
+            edifact_app_aus: "true"
             klassen: de.dmnsoftware.mako.pruefung.internal.domain.*
             klassen2: de.dmnsoftware.mako.pruefung.internal.application.*
+          - teil: prozesse
+            modul: mako-app
+            abhaengige: -am
+            edifact_aus: "true"
+            pruefung_aus: "true"
+            prozesse_aus: "false"
+            edifact_app_aus: "true"
+            klassen: de.dmnsoftware.mako.pruefung.*
+            klassen2: de.dmnsoftware.mako.pruefung.*
+          - teil: edifact-app
+            modul: mako-app
+            abhaengige: -am
+            edifact_aus: "true"
+            pruefung_aus: "true"
+            prozesse_aus: "true"
+            edifact_app_aus: "false"
+            klassen: de.dmnsoftware.mako.pruefung.*
+            klassen2: de.dmnsoftware.mako.pruefung.*
     env:
       PIT_MODUL: ${{ matrix.modul }}
       PIT_ABHAENGIGE: ${{ matrix.abhaengige }}
       PIT_EDIFACT_AUS: ${{ matrix.edifact_aus }}
+      PIT_PRUEFUNG_AUS: ${{ matrix.pruefung_aus }}
+      PIT_PROZESSE_AUS: ${{ matrix.prozesse_aus }}
+      PIT_EDIFACT_APP_AUS: ${{ matrix.edifact_app_aus }}
       PIT_KLASSEN: ${{ matrix.klassen }}
       PIT_KLASSEN2: ${{ matrix.klassen2 }}
     steps:
@@ -85,7 +115,7 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Mutationstests
-        run: ./mvnw -B -Ppit -pl "$PIT_MODUL" $PIT_ABHAENGIGE verify -DskipITs "-Dpit.edifact.aus=$PIT_EDIFACT_AUS" "-Dpit.klassen=$PIT_KLASSEN" "-Dpit.klassen2=$PIT_KLASSEN2"
+        run: ./mvnw -B -Ppit -pl "$PIT_MODUL" $PIT_ABHAENGIGE verify -DskipITs "-Dpit.edifact.aus=$PIT_EDIFACT_AUS" "-Dpit.pruefung.aus=$PIT_PRUEFUNG_AUS" "-Dpit.prozesse.aus=$PIT_PROZESSE_AUS" "-Dpit.edifact.app.aus=$PIT_EDIFACT_APP_AUS" "-Dpit.klassen=$PIT_KLASSEN" "-Dpit.klassen2=$PIT_KLASSEN2"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

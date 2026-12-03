@@ -16,6 +16,7 @@ RUN ./mvnw -B -pl mako-app -am dependency:go-offline
 COPY mako-kalender/src mako-kalender/src
 COPY mako-edifact/src mako-edifact/src
 COPY mako-testdaten/src mako-testdaten/src
+COPY mako-simulator/src mako-simulator/src
 COPY regeln regeln
 COPY mako-app/src mako-app/src
 RUN ./mvnw -B -pl mako-app -am package -DskipTests
@@ -29,6 +30,7 @@ COPY --from=build /build/extracted/dependencies/ ./
 COPY --from=build /build/extracted/spring-boot-loader/ ./
 COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
+RUN mkdir /austausch && chown 10001:10001 /austausch
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \

@@ -1,8 +1,15 @@
 #!/bin/sh
 set -e
 
-psql -v ON_ERROR_STOP=1 -v app_password="$MAKO_DB_PASSWORD" -v app_db="$POSTGRES_DB" \
+psql -v ON_ERROR_STOP=1 \
+    -v app_password="$MAKO_DB_PASSWORD" \
+    -v migration_password="$MAKO_MIGRATION_PASSWORD" \
+    -v app_db="$POSTGRES_DB" \
     --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+CREATE ROLE mako_migration LOGIN PASSWORD :'migration_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 CREATE ROLE mako_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
-ALTER DATABASE :"app_db" OWNER TO mako_app;
+ALTER DATABASE :"app_db" OWNER TO mako_migration;
+ALTER DEFAULT PRIVILEGES FOR ROLE mako_migration GRANT USAGE ON SCHEMAS TO mako_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE mako_migration GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mako_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE mako_migration GRANT USAGE ON SEQUENCES TO mako_app;
 SQL

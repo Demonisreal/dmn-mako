@@ -11,6 +11,9 @@ spring:
       resourceserver:
         jwt:
           audiences: mako-app
+  mvc:
+    problemdetails:
+      enabled: true
   modulith:
     events:
       jdbc:
@@ -19,6 +22,16 @@ spring:
           enabled: false
       republish-outstanding-events-on-restart: true
       completion-mode: delete
+  kafka:
+    producer:
+      properties:
+        max.block.ms: 2000
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 30000
+
+springdoc:
+  paths-to-match: /api/vertrieb/**
+  writer-with-order-by-keys: true
 
 mako:
   mandanten: []
@@ -27,15 +40,25 @@ mako:
   edifact:
     lesezeit: 30s
     parallele-lesungen: 4
+  transport:
+    verzeichnis: /var/lib/mako/austausch
+    takt: 2s
+    abholung: 20
+    budget-je-takt: 64MB
+    kanaele: []
   ereignisse:
     neuzustellung:
       takt: 1m
       alter: 2m
+      grundabstand: 1m
       hoechstversuche: 5
+    externalisierung-aufgeben-nach: P1D
   pruefung:
     regeln:
       - classpath*:regeln/
     pruefzeit: 30s
+  fristen:
+    takt: PT30S
 
 management:
   endpoints:
@@ -64,6 +87,6 @@ spring:
 
 mako:
   mandanten:
-    - id: demo
+    - id: "9900000000011"
       marktpartner-ids:
         - "9900000000011"

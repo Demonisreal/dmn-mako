@@ -53,3 +53,24 @@ Beispiele, die Tests festhalten:
 
 - Gut: Jede Änderung am Kalender ist ein kleiner Diff, und ein Test vergleicht ihn gegen das Original.
 - Schlecht: Jedes Jahr muss jemand die Datei für das übernächste Jahr anlegen und mit dem BDEW-Kalender abgleichen, sobald dieser erscheint. Fehlt die Datei, scheitern Fristrechnungen in das neue Jahr. Ab dem 30.12.2027 ist das ohne `2028.txt` der Fall. Wie ein Vorgang darauf reagiert, also mit einem Klärfall und einem Alarm, legt der Lieferantenwechsel fest.
+
+## Nachtrag: Fristen des Lieferantenwechsels
+
+Mit dem Lieferantenwechsel rechnet `prozesse` die Fristen seiner Vorgänge. Den Kalender nutzt dafür der `Fristenrechner` in `prozesse/internal/domain/frist`, ohne Spring.
+
+- **Stichzeiten:** Gerechnet wird in deutscher Zeit am ersten Werktag nach dem Übertragungstag (`naechsterWerktag`).
+
+  | Frist | fällig | Erinnerung |
+  | --- | --- | --- |
+  | Versand unserer Nachricht | 15 min nach Anlage | |
+  | APERAK der Gegenseite | 45 min nach dem Übertragungszeitpunkt, an einem Samstag Sonntag 12:00 | 15 min vorher |
+  | Antwort des Netzbetreibers auf unsere Anmeldung | 11:00 | 10:00 |
+  | Eingang einer Beendigungsanfrage, sonst A43 | 07:00 | |
+  | unsere Antwort als alter Lieferant | 09:00 | 08:00 |
+  | Beendigung durch den Netzbetreiber | 12:00 | |
+  | Schlusswert | siehe [ADR 0015](0015-lieferende-widerspruch-und-lesarten.md) | |
+
+  Feiertage verlängern die APERAK-Frist nicht, das AHB APERAK nennt nur den Samstag.
+- **Fristenlauf:** Ein Takt alle 30 s (`mako.fristen.takt`) sucht Fristen mit `faellig_um < jetzt` und Erinnerungen, je Lauf höchstens 200. Eine Antwort genau zur Fälligkeit ist also noch fristgerecht. Jede Frist wird mit `FOR UPDATE SKIP LOCKED` gesperrt, bei mehreren Instanzen bearbeitet sie nur eine. Eine Erinnerung meldet `FristLaeuftAb`, ein Ablauf meldet `FristAbgelaufen` und gibt dem Automaten des Vorgangs ein Fristereignis. Ob die Frist unsere eigene Pflicht ist (Versand, Antwort als alter Lieferant), steht im Ereignis.
+- **Kalenderlücke:** Kann der Rechner eine Stichzeit nicht bestimmen, weil das Jahr fehlt, liefert er kein Datum, sondern die Lücke mit dem Jahr. Die Frist steht dann als `NICHT_BERECHENBAR` im Vorgang, und es entsteht ein Klärfall KALENDERJAHR_FEHLT mit hoher Priorität. Der Vorgang hängt also nicht still. Wie ein Lieferende damit umgeht, steht in ADR 0015.
+- **Vorlauffrist der Anmeldung:** Der früheste Zuordnungsbeginn, den die Vertriebs-API annimmt, ist der Kalendertag nach dem nächsten Werktag nach heute. Liegt der gewünschte Beginn davor, antwortet sie mit `422` und nennt den frühesten Beginn. Fehlt das laufende Jahr im Kalender, antwortet sie mit `503`, statt eine Frist zu raten.

@@ -15,13 +15,17 @@ import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.edifact.internal.application.Interchanges;
 import de.dmnsoftware.mako.transport.internal.application.Annahme;
 import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -29,7 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=" + InterchangeSpeichernIT.LIEFERANT_ID,
       "mako.mandanten[0].marktpartner-ids[0]=" + InterchangeSpeichernIT.LIEFERANT_ID
     })
 class InterchangeSpeichernIT {
@@ -40,22 +44,30 @@ class InterchangeSpeichernIT {
   private static final MarktpartnerId LIEFERANT =
       new MarktpartnerId(LIEFERANT_ID, Vergabestelle.BDEW);
 
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(JETZT, ZoneOffset.UTC);
+    }
+  }
+
   @MockitoSpyBean Interchanges interchanges;
 
   private final DateiAnnehmen annehmen;
   private final JdbcClient jdbc;
-  private final DataSource quelle;
 
   @Autowired
-  InterchangeSpeichernIT(DateiAnnehmen annehmen, JdbcClient jdbc, DataSource quelle) {
+  InterchangeSpeichernIT(DateiAnnehmen annehmen, JdbcClient jdbc) {
     this.annehmen = annehmen;
     this.jdbc = jdbc;
-    this.quelle = quelle;
   }
 
   @AfterEach
   void offenePublikationNichtWeitergeben() {
-    TestUmgebung.leeren(quelle);
+    TestUmgebung.leeren();
   }
 
   @Test
@@ -75,7 +87,7 @@ class InterchangeSpeichernIT {
         .when(interchanges)
         .nachrichtAnlegen(any(), any(), any(), any());
 
-    var eingangId = ((Annahme.Angenommen) annehmen.annehmen("demo", datei, "test")).eingang();
+    var eingangId = ((Annahme.Angenommen) annehmen.annehmen(LIEFERANT_ID, datei, "test")).eingang();
 
     await()
         .atMost(Duration.ofSeconds(10))

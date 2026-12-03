@@ -2,7 +2,6 @@ package de.dmnsoftware.edifact.nachricht;
 
 import de.dmnsoftware.edifact.interchange.Nachrichtenrohling;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,14 +11,8 @@ final class AperakLeser {
 
   private static final int TEXT_LAENGE = 512;
 
-  private final Trennzeichen trennzeichen;
-
-  AperakLeser(Trennzeichen trennzeichen) {
-    this.trennzeichen = trennzeichen;
-  }
-
   Aperak lesen(Nachrichtenrohling rohling) {
-    var zeiger = new Lesezeiger(rohling, trennzeichen);
+    var zeiger = new Lesezeiger(rohling);
     var beleg = zeiger.belegkopf(false);
     String bezugDatenaustausch = null;
     Instant bezugsdatum = null;

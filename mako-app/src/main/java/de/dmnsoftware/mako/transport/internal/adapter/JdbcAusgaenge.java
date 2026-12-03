@@ -35,4 +35,26 @@ class JdbcAusgaenge implements Ausgaenge {
             .update()
         == 1;
   }
+
+  @Override
+  public boolean bereit(UUID auftrag) {
+    return jdbc.sql("select status = 'BEREIT' from transport.ausgang where auftrag_id = :auftrag")
+        .param("auftrag", auftrag)
+        .query(Boolean.class)
+        .optional()
+        .orElse(false);
+  }
+
+  @Override
+  public boolean alsVersendet(UUID auftrag, Instant versendetUm) {
+    return jdbc.sql(
+                """
+                update transport.ausgang set status = 'VERSENDET', versendet_um = :versendetUm
+                where auftrag_id = :auftrag and status = 'BEREIT'
+                """)
+            .param("auftrag", auftrag)
+            .param("versendetUm", Timestamp.from(versendetUm))
+            .update()
+        == 1;
+  }
 }

@@ -725,7 +725,8 @@ class InterchangePruefenTest {
   @CsvSource({
     "LESEZEIT_UEBERSCHRITTEN, LESEN_ABGEBROCHEN",
     "LESEN_FEHLGESCHLAGEN, LESEN_ABGEBROCHEN",
-    "NACHRICHT_ZU_GROSS, NACHRICHT_ZU_GROSS"
+    "NACHRICHT_ZU_GROSS, NACHRICHT_ZU_GROSS",
+    "ABSENDER_NICHT_IM_KANAL, ABSENDER_NICHT_IM_KANAL"
   })
   void abgebrocheneDateiIstKlaerfallMitPruefergebnis(Abbruchgrund abbruch, Klaerungsgrund grund) {
     var interchange = UUID.randomUUID();

@@ -14,6 +14,10 @@ public record Eingang(
         UUID.randomUUID(), mandant, quelle, empfangenUm, inhalt.length, sha256(inhalt));
   }
 
+  public static Eingang zuGross(String mandant, String quelle, Instant empfangenUm, long groesse) {
+    return new Eingang(UUID.randomUUID(), mandant, quelle, empfangenUm, groesse, null);
+  }
+
   private static String sha256(byte[] inhalt) {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(inhalt));

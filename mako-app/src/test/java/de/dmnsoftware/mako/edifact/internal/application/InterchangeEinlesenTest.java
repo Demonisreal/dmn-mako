@@ -11,7 +11,9 @@ import de.dmnsoftware.edifact.testdaten.Eingangsnachrichten;
 import de.dmnsoftware.edifact.testdaten.Rohnachricht;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
+import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.edifact.api.Abbruchgrund;
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
@@ -27,6 +29,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -79,6 +82,50 @@ class InterchangeEinlesenTest {
           assertThat(speicher.nachrichten).containsKey(nachricht.nachricht());
         });
     assertThat(speicher.status).containsEntry(gelesen.interchange(), Interchangestatus.GELESEN);
+  }
+
+  @Test
+  void contrlVomEmpfaengerUnsererDateiGehoertZuIhremAuftrag() {
+    var auftrag = UUID.randomUUID();
+    speicher.ausgaenge.put(lieferant.id() + "|" + netzbetreiber.id() + "|77", auftrag);
+    var antwort = new Testnachrichten(JETZT).bestaetigung("77", lieferant, netzbetreiber);
+
+    einlesen(Duration.ofSeconds(30))
+        .einlesen(empfangen(interchange.bytes(netzbetreiber, lieferant, antwort)));
+
+    assertThat(ereignisse)
+        .filteredOn(ContrlEmpfangen.class::isInstance)
+        .singleElement()
+        .isInstanceOfSatisfying(
+            ContrlEmpfangen.class,
+            empfangen -> {
+              assertThat(empfangen.auftrag()).isEqualTo(auftrag);
+              assertThat(empfangen.datenaustauschreferenz()).isEqualTo("77");
+            });
+  }
+
+  @Test
+  void contrlEinesDrittenGehoertZuKeinemAuftrag() {
+    var dritter = kennungen.codenummer();
+    speicher.ausgaenge.put(lieferant.id() + "|" + netzbetreiber.id() + "|78", UUID.randomUUID());
+    var antwort = new Testnachrichten(JETZT).bestaetigung("78", lieferant, dritter);
+
+    einlesen(Duration.ofSeconds(30))
+        .einlesen(empfangen(interchange.bytes(dritter, lieferant, antwort)));
+
+    assertThat(ereignisse).noneMatch(ContrlEmpfangen.class::isInstance);
+  }
+
+  @Test
+  void contrlAlsDubletteWirdKeinemAuftragNochmalZugeordnet() {
+    speicher.ausgaenge.put(lieferant.id() + "|" + netzbetreiber.id() + "|79", UUID.randomUUID());
+    speicher.dubletten = true;
+    var antwort = new Testnachrichten(JETZT).bestaetigung("79", lieferant, netzbetreiber);
+
+    einlesen(Duration.ofSeconds(30))
+        .einlesen(empfangen(interchange.bytes(netzbetreiber, lieferant, antwort)));
+
+    assertThat(ereignisse).noneMatch(ContrlEmpfangen.class::isInstance);
   }
 
   @Test
@@ -262,6 +309,7 @@ class InterchangeEinlesenTest {
     private final Map<UUID, UUID> eingaenge = new ConcurrentHashMap<>();
     private final Map<UUID, Interchangestatus> status = new ConcurrentHashMap<>();
     private final Map<UUID, Nachrichtenausschnitt> nachrichten = new ConcurrentHashMap<>();
+    private final Map<String, UUID> ausgaenge = new ConcurrentHashMap<>();
     private boolean dubletten;
 
     @Override
@@ -311,6 +359,17 @@ class InterchangeEinlesenTest {
         String referenz,
         Instant erfasstUm) {
       return true;
+    }
+
+    @Override
+    public Optional<Ausgehend> alsVersendet(String mandant, UUID auftrag, Instant versendetUm) {
+      return Optional.empty();
+    }
+
+    @Override
+    public Optional<UUID> auftragZu(
+        String mandant, String absender, String empfaenger, String referenz) {
+      return Optional.ofNullable(ausgaenge.get(absender + "|" + empfaenger + "|" + referenz));
     }
   }
 }

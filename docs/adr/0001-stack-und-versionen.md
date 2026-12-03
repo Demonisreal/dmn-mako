@@ -28,6 +28,8 @@ Der Stack steht in der Linie fest: Java 25, Spring Boot 4 mit Spring Modulith, M
 | Spotless | 3.12.0 mit google-java-format 2.0.0 | |
 | maven-dependency-plugin | 3.11.0 | liefert den Pfad des Mockito-Agenten für die Tests |
 | Enforcer, Surefire, Failsafe | 3.7.0, 3.6.1, 3.6.1 | |
+| lz4-java (transitiv über kafka-clients) | 1.11.4 | Pin wegen CVE-2026-106451, siehe Nachtrag |
+| snappy-java (transitiv über kafka-clients) | 1.1.10.12 | Pin wegen CVE-2026-108106 und CVE-2026-93451, siehe Nachtrag |
 
 Vom Boot-BOM 4.2.0 übernommen und nicht überschrieben: Spring Framework 7.1.0, Testcontainers 2.0.5, Flyway 12.11.0, JUnit Jupiter 6.1.3, AssertJ 3.27.7, Mockito 5.24.0, Jackson 3.1.8, PostgreSQL-Treiber 42.7.14, Kafka-Client 4.4.0. ArchUnit 1.5.1 kommt über Spring Modulith. Testcontainers ab 2.0.2 ist nötig, weil Docker 29 nur noch API-Versionen ab 1.44 annimmt.
 
@@ -65,3 +67,9 @@ Was bei einem Kunden auf Java 17 oder 21 anders wäre:
 - Gut: aktueller Stand, und alle Versionen stehen zentral im Parent-POM.
 - Schlecht: Die Linien Boot 4.2 und Modulith 2.2 sind jung. Antworten auf Stack Overflow und Beispiele im Netz beziehen sich oft noch auf Boot 3.
 - Dependabot meldet neue Versionen. Jede Hebung einer Hauptlinie bekommt einen Nachtrag in diesem ADR.
+
+## Nachtrag 2026-12-03: Pins für transitive Abhängigkeiten mit Sicherheitslücken
+
+kafka-clients 4.4.0 bringt `at.yawk.lz4:lz4-java` 1.11.2 und `org.xerial.snappy:snappy-java` 1.1.10.7 mit. Für beide melden OSV und Trivy Schwachstellen (lz4-java: CVE-2026-106451, behoben in 1.11.4; snappy-java: CVE-2026-108106 und CVE-2026-93451, behoben in 1.1.10.9). Weder das Boot- noch das Modulith-BOM verwaltet die beiden. Deshalb stehen sie mit eigener Version im `dependencyManagement` des Parent-POM, die Regel gegen doppelte Pins bleibt unberührt.
+
+Gewählt ist jeweils die neueste Version derselben Linie, die kafka-clients selbst verwendet (Maven Central, Stand 2026-12-03): lz4-java 1.11.4 statt 1.15.0, snappy-java 1.1.10.12. Ein Sprung auf eine neue Linie einer Kompressionsbibliothek unter Kafka wäre ungetestet. Bringt eine neue kafka-clients-Version selbst eine behobene Fassung mit, fallen die Pins wieder weg.

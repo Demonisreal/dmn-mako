@@ -37,7 +37,7 @@ class UtilmdTest {
           + "IDE+24+V1'DTM+92:202612312300?+00:303'STS+7++E03'"
           + "LOC+Z16+51234567895'LOC+Z17+DE0099200000271234500000000000042'RFF+Z13:55001'";
 
-  private final UtilmdLeser leser = new UtilmdLeser(Trennzeichen.STANDARD);
+  private final UtilmdLeser leser = new UtilmdLeser();
   private final UtilmdSchreiber schreiber = new UtilmdSchreiber();
 
   @Test
@@ -59,11 +59,17 @@ class UtilmdTest {
                         new Pruefidentifikator(55001),
                         Optional.of(Instant.parse("2026-12-31T23:00:00Z")),
                         Optional.empty(),
-                        Optional.of("E03"),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(new Utilmd.Transaktionsgrund("E03", Optional.empty())),
                         List.of(),
+                        Optional.empty(),
                         List.of(MALO),
                         List.of(MELO),
-                        Optional.empty()))));
+                        Optional.empty(),
+                        List.of(),
+                        List.of()))));
   }
 
   @Test
@@ -224,15 +230,21 @@ class UtilmdTest {
     assertThatIllegalArgumentException()
         .isThrownBy(() ->
             new Utilmd.Vorgang(
-                "V1",
+                "",
                 new Pruefidentifikator(55001),
                 Optional.empty(),
                 Optional.empty(),
-                Optional.of(""),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                List.of(),
+                Optional.empty(),
                 List.of(),
                 List.of(),
+                Optional.empty(),
                 List.of(),
-                Optional.empty()));
+                List.of()));
     assertThatIllegalArgumentException().isThrownBy(() -> new Utilmd.Antwortstatus("A01", ""));
   }
 

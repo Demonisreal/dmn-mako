@@ -38,11 +38,23 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
@@ -51,6 +63,14 @@
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-events-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-kafka</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-events-kafka</artifactId>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
@@ -65,6 +85,12 @@
     <dependency>
       <groupId>de.dmnsoftware.mako</groupId>
       <artifactId>mako-testdaten</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>de.dmnsoftware.mako</groupId>
+      <artifactId>mako-simulator</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
@@ -89,6 +115,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-kafka</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-test</artifactId>
       <scope>test</scope>
@@ -96,16 +127,6 @@
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-docs</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.persistence</groupId>
-      <artifactId>jakarta.persistence-api</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.transaction</groupId>
-      <artifactId>jakarta.transaction-api</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -134,6 +155,9 @@
       <properties>
         <pit.klassen>de.dmnsoftware.mako.pruefung.*</pit.klassen>
         <pit.klassen2>de.dmnsoftware.mako.pruefung.*</pit.klassen2>
+        <pit.pruefung.aus>false</pit.pruefung.aus>
+        <pit.prozesse.aus>false</pit.prozesse.aus>
+        <pit.edifact.app.aus>true</pit.edifact.app.aus>
       </properties>
       <dependencies>
         <dependency>
@@ -155,6 +179,7 @@
                   <goal>mutationCoverage</goal>
                 </goals>
                 <configuration>
+                  <skip>${pit.pruefung.aus}</skip>
                   <targetClasses>
                     <param>${pit.klassen}</param>
                     <param>${pit.klassen2}</param>
@@ -174,6 +199,48 @@
                   </excludedGroups>
                   <threads>2</threads>
                   <reportsDirectory>${project.build.directory}/pit-reports/pruefung</reportsDirectory>
+                </configuration>
+              </execution>
+              <execution>
+                <id>prozesse</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <skip>${pit.prozesse.aus}</skip>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.prozesse.internal.domain.*</param>
+                    <param>de.dmnsoftware.mako.prozesse.internal.application.*</param>
+                  </targetClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.prozesse.*Test</param>
+                  </targetTests>
+                  <excludedGroups>
+                    <param>last</param>
+                  </excludedGroups>
+                  <threads>2</threads>
+                  <reportsDirectory>${project.build.directory}/pit-reports/prozesse</reportsDirectory>
+                </configuration>
+              </execution>
+              <execution>
+                <id>edifact</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>mutationCoverage</goal>
+                </goals>
+                <configuration>
+                  <skip>${pit.edifact.app.aus}</skip>
+                  <targetClasses>
+                    <param>de.dmnsoftware.mako.edifact.api.*</param>
+                    <param>de.dmnsoftware.mako.edifact.internal.domain.*</param>
+                    <param>de.dmnsoftware.mako.edifact.internal.application.*</param>
+                  </targetClasses>
+                  <targetTests>
+                    <param>de.dmnsoftware.mako.edifact.*Test</param>
+                  </targetTests>
+                  <threads>2</threads>
+                  <reportsDirectory>${project.build.directory}/pit-reports/edifact</reportsDirectory>
                 </configuration>
               </execution>
             </executions>

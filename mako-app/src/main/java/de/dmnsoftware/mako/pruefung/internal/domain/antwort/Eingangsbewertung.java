@@ -13,7 +13,6 @@ import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Ebene;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Segment;
 import de.dmnsoftware.edifact.syntax.Syntaxfehlercode;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsauskunft;
 import de.dmnsoftware.mako.pruefung.api.Zuordnungsbefund;
@@ -43,11 +42,13 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -81,7 +82,8 @@ public final class Eingangsbewertung {
       Optional<String> vorgangsnummer,
       Optional<String> pruefidentifikator,
       Ausgang ausgang,
-      List<String> fehlercodes) {
+      List<String> fehlercodes,
+      Optional<Klaerungsgrund> klaerung) {
 
     public Vorfallbewertung {
       fehlercodes = List.copyOf(fehlercodes);
@@ -298,7 +300,8 @@ public final class Eingangsbewertung {
       Ausgang ausgang,
       List<String> codes,
       List<Aperakbau.Fehler> fehler,
-      Optional<Anfrage> anfrage) {}
+      Optional<Anfrage> anfrage,
+      Optional<Klaerungsgrund> klaerung) {}
 
   private record Zwischenstand(
       UUID nachricht,
@@ -325,7 +328,7 @@ public final class Eingangsbewertung {
     var erc = antwortversion(jetzt).antwort().erc();
     var typ = typ(rohling);
     var ahb =
-        new AhbPruefer(version, unb, empfangenUm, Trennzeichen.STANDARD)
+        new AhbPruefer(version, unb, empfangenUm, rohling.trennzeichen())
             .pruefe(typ, syntax, Pidangabe::empfaengerLieferant, zeit);
     var referenz = rohling.kopf().referenz();
     var dokument = dokumentennummer(rohling);
@@ -356,20 +359,18 @@ public final class Eingangsbewertung {
           kopffehler,
           vorfaelle);
     }
+    var doppelt = doppelteVorgangsnummern(typ, syntax.geschaeftsvorfaelle());
     for (var ergebnis : ahb.vorfaelle()) {
       var vorfall = ergebnis.vorfall();
       var antwortvorgang =
           typ.equals("UTILMD") ? vorfall.vorgangsnummer() : Optional.<String>empty();
+      if (vorfall.vorgangsnummer().filter(doppelt::contains).isPresent()) {
+        vorfaelle.add(klaerung(vorfall, antwortvorgang, Klaerungsgrund.VORGANGSNUMMER_DOPPELT));
+        continue;
+      }
       switch (ergebnis) {
         case Vorfallergebnis.OhneSchablone _ ->
-            vorfaelle.add(
-                vorfall(
-                    vorfall,
-                    antwortvorgang,
-                    Ausgang.KLAERUNG,
-                    List.of(),
-                    List.of(),
-                    Optional.empty()));
+            vorfaelle.add(klaerung(vorfall, antwortvorgang, Klaerungsgrund.PID_OHNE_SCHABLONE));
         case Vorfallergebnis.NichtVerarbeitet _ -> {
           var code = erc.fuer(Verstossart.PID_NICHT_VERARBEITET);
           vorfaelle.add(
@@ -454,6 +455,7 @@ public final class Eingangsbewertung {
       for (var vorfall : stand.vorfaelle()) {
         var ausgang = vorfall.ausgang();
         List<String> codes = new ArrayList<>(vorfall.codes());
+        var klaerung = vorfall.klaerung();
         fehler.addAll(vorfall.fehler());
         if (vorfall.anfrage().isPresent()) {
           zeit.pruefe();
@@ -467,9 +469,10 @@ public final class Eingangsbewertung {
                   anfrage.bezugsvorgang(),
                   anfrage.malo(),
                   anfrage.stichtag())) {
-            case Zuordnungsbefund.NichtZugeordnet(var code) -> {
+            case Zuordnungsbefund.NichtZugeordnet(var code, var grund) -> {
               ausgang = Ausgang.ABGELEHNT;
               codes.add(code);
+              klaerung = grund;
               fehler.add(
                   new Aperakbau.Fehler(
                       stand.referenz(),
@@ -496,7 +499,8 @@ public final class Eingangsbewertung {
                 vorfall.vorgangsnummer(),
                 vorfall.pruefidentifikator(),
                 ausgang,
-                codes));
+                codes,
+                klaerung));
       }
       bewertungen.add(
           new Nachrichtenbewertung(
@@ -540,7 +544,35 @@ public final class Eingangsbewertung {
         ausgang,
         List.copyOf(codes),
         List.copyOf(fehler),
-        anfrage);
+        anfrage,
+        Optional.empty());
+  }
+
+  private static Vorfall klaerung(
+      Geschaeftsvorfall vorfall, Optional<String> antwortvorgang, Klaerungsgrund grund) {
+    return new Vorfall(
+        vorfall.position(),
+        vorfall.vorgangsnummer(),
+        antwortvorgang,
+        vorfall.pruefidentifikator(),
+        Ausgang.KLAERUNG,
+        List.of(),
+        List.of(),
+        Optional.empty(),
+        Optional.of(grund));
+  }
+
+  private static Set<String> doppelteVorgangsnummern(
+      String typ, List<Geschaeftsvorfall> geschaeftsvorfaelle) {
+    if (!typ.equals("UTILMD")) {
+      return Set.of();
+    }
+    Set<String> gesehen = new HashSet<>();
+    Set<String> doppelt = new HashSet<>();
+    for (var vorfall : geschaeftsvorfaelle) {
+      vorfall.vorgangsnummer().filter(nummer -> !gesehen.add(nummer)).ifPresent(doppelt::add);
+    }
+    return doppelt;
   }
 
   private static Aperakbau.Fehler fehler(
@@ -571,7 +603,7 @@ public final class Eingangsbewertung {
       boolean dublette,
       List<Eingangsnachricht> nachrichten,
       Function<UUID, Nachrichtenrohling> laden) {
-    var leser = new Nachrichtenleser(Trennzeichen.STANDARD);
+    var leser = new Nachrichtenleser();
     boolean abgelehnt = dublette;
     List<Nachrichtenbewertung> bewertungen = new ArrayList<>();
     for (var nachricht : nachrichten) {

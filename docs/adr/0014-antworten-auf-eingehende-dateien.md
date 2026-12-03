@@ -60,9 +60,13 @@ Ein Geschäftsvorfall ist bei UTILMD der Vorgang (ab IDE), bei MSCONS die Nachri
 
 Je Eingangsdatei entstehen so höchstens zwei Antwortdateien.
 
+Lesart: Trägt eine UTILMD dieselbe Vorgangsnummer (IDE+24) in mehreren Vorgängen, gehen diese Vorgänge in die Klärung (Klärfall VORGANGSNUMMER_DOPPELT, hohe Priorität). Es gibt keine APERAK und keine Verarbeitung. Das MIG UTILMD S2.2 (S. 42, Bemerkung zu IDE) verlangt eine datei- und nachrichtenübergreifend eindeutige Vorgangsnummer. Das APERAK-AHB 1.1 nennt dafür aber keinen Fehlercode, und einen unpassenden wollen wir nicht senden. Ohne diese Regel ließe sich über eine doppelte Nummer ein abgelehnter Vorgang unter der Nummer eines angenommenen verarbeiten. Die Verarbeitung wählt den Vorgang deshalb außerdem über die geprüfte Position und bricht ab, wenn die Nummer dort nicht passt.
+
 Lesart: „Nicht sortenrein“ bei MSCONS heißt hier, dass die Nachrichten einer Datei verschiedene Prüfidentifikatoren tragen. Die AF sagen nicht ausdrücklich, woran sich die Sorte bemisst.
 
 Der Absender jeder ausgehenden Datei ist eine Marktpartner-ID des Mandanten, auch wenn die eingehende Datei an eine fremde ID adressiert war (UCI 7).
+
+Eine eingehende CONTRL gehört zu einer unserer Dateien, wenn ihr UCI die Datenaustauschreferenz und den Absender dieser Datei nennt und ihr UNB-Absender der Empfänger dieser Datei ist. Ohne die letzte Bedingung könnte jeder Partner eines Kanals mit einer geratenen Referenz die Anmeldungen des Mandanten bei anderen Netzbetreibern zurückweisen, die Referenzen sind fortlaufend. Eine CONTRL, die nach diesen Regeln zu keiner Datei passt, bleibt ohne Wirkung auf einen Vorgang.
 
 ### Fehlercodes
 

@@ -39,3 +39,14 @@ Keycloak 26.8 stellt die Tokens aus, die App ist ein OAuth2 Resource Server.
 - Gut: kein eigener Code für Passwörter und Sitzungen. Der Provider lässt sich tauschen, solange er OIDC spricht.
 - Schlecht: Ein weiterer Dienst muss laufen und braucht Speicher: Im Compose-Stack belegte Keycloak 26.8.2 nach dem Start mit importiertem Realm 593 MiB (`docker stats`, 2026-11-23, Laptop mit 15 GB RAM), mehr als App, Simulator und PostgreSQL zusammen.
 - Schlecht: Ohne erreichbaren Keycloak kann sich niemand anmelden. Ob schon ausgestellte Tokens dann noch angenommen werden, hängt davon ab, ob die App die Schlüssel noch im Speicher hat. Darauf verlassen wir uns nicht.
+
+## Nachtrag: Vertrieb und Mandant im Token
+
+Mit der Vertriebs-API kommen ein maschineller Zugang und der Mandant als Claim dazu.
+
+- **Rolle `vertrieb`:** neue Realm-Rolle. Der `RollenKonverter` macht daraus `ROLE_vertrieb`.
+- **Client `mako-vertrieb`:** vertraulicher Client mit Client Credentials, ohne Authorization Code. Ein Vertriebssystem ist eine Maschine, kein Mensch. Sein Service-Account hat die Rolle `vertrieb`, ein Protocol Mapper schreibt den Mandanten fest als Claim `mandant` ins Access Token.
+- **Mandant für Mitarbeiter:** Die Nutzer `sachbearbeitung`, `teamleitung` und `admin` tragen ihren Mandanten als Nutzerattribut `mandant`. `mako-cockpit` und `mako-lokal-test` übernehmen es als Claim `mandant` ins Access Token.
+- **Mandantenfilter:** Für jede Anfrage unter `/api/` liest der `Mandantenfilter` den Claim `mandant`. Er muss eine MP-ID aus 13 Ziffern sein, sonst antwortet die App mit `403`. Der Mandant gilt dann für die ganze Anfrage, und jede Abfrage der Anfrage sieht nur seine Zeilen.
+- **Regeln:** Neben den Actuator-Endpunkten ist nur `/api/vertrieb/**` für angemeldete Nutzer offen, alles andere bleibt `denyAll()`. Welche Rolle welchen Endpunkt nutzen darf, steht je Methode mit `@PreAuthorize`: anmelden nur `vertrieb`, den Stand abfragen `vertrieb`, `sachbearbeitung` und `teamleitung`. `RollenmatrixIT` liest alle Endpunkte aus dem `RequestMappingHandlerMapping` und prüft für jeden und jede Rolle den erwarteten Status. Ein Endpunkt ohne Zeile in der Tabelle lässt den Test scheitern.
+- **Schnittstellenbeschreibung:** `/v3/api-docs` verlangt ein Token, im Profil `local` ist sie offen.

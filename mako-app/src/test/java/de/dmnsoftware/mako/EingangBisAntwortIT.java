@@ -18,6 +18,13 @@ import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
+import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
+import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
+import de.dmnsoftware.mako.prozesse.internal.application.Belieferungen;
+import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import de.dmnsoftware.mako.prozesse.internal.application.Marktlokationen;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Kundenart;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Wechselgrund;
 import de.dmnsoftware.mako.pruefung.api.Klaerungsgrund;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.PruefungFehlgeschlagen;
@@ -30,6 +37,7 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,11 +55,12 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @MakoIT
 @TestPropertySource(
     properties = {
-      "mako.mandanten[0].id=demo",
+      "mako.mandanten[0].id=9900000000011",
       "mako.mandanten[0].marktpartner-ids[0]=9900000000011"
     })
 class EingangBisAntwortIT {
@@ -60,16 +69,32 @@ class EingangBisAntwortIT {
   private static final MarktpartnerId WIR = new MarktpartnerId("9900000000011", Vergabestelle.BDEW);
   private static final MarktpartnerId PARTNER =
       new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
+  private static final String FREMDER_PARTNER = "9900000000037";
   private static final Queue<Object> EREIGNISSE = new ConcurrentLinkedQueue<>();
 
   private final DateiAnnehmen annehmen;
   private final Formatversionswahl wahl;
+  private final LieferbeginnAnlegen lieferbeginn;
+  private final Marktlokationen marktlokationen;
+  private final Belieferungen belieferungen;
+  private final TransactionTemplate transaktion;
   private final JdbcClient jdbc;
 
   @Autowired
-  EingangBisAntwortIT(DateiAnnehmen annehmen, Formatversionswahl wahl, JdbcClient jdbc) {
+  EingangBisAntwortIT(
+      DateiAnnehmen annehmen,
+      Formatversionswahl wahl,
+      LieferbeginnAnlegen lieferbeginn,
+      Marktlokationen marktlokationen,
+      Belieferungen belieferungen,
+      TransactionTemplate transaktion,
+      JdbcClient jdbc) {
     this.annehmen = annehmen;
     this.wahl = wahl;
+    this.lieferbeginn = lieferbeginn;
+    this.marktlokationen = marktlokationen;
+    this.belieferungen = belieferungen;
+    this.transaktion = transaktion;
     this.jdbc = jdbc;
   }
 
@@ -216,7 +241,7 @@ class EingangBisAntwortIT {
   void gleicheDateiZweimalErgibtNichts() {
     var text = text(55078);
     eingang(text);
-    assertThat(annehmen.annehmen("demo", text.getBytes(ISO_8859_1), "test"))
+    assertThat(annehmen.annehmen(WIR.id(), text.getBytes(ISO_8859_1), "test"))
         .isInstanceOf(Annahme.Doppelt.class);
     ruhe();
 
@@ -439,6 +464,129 @@ class EingangBisAntwortIT {
   }
 
   @Test
+  void bestaetigungOhneEigenenVorgangErgibtZ33() {
+    eingang(text(55002));
+
+    assertThat(einzige(antworten()).aperaks().getFirst().anwendungsfehler())
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z33");
+          assertThat(fehler.vorgangsnummer()).contains("V55002");
+        });
+  }
+
+  @Test
+  void bestaetigungZurEigenenAnmeldungOrdnetDieMarktlokationZu() {
+    var vorgang =
+        Mandantenkontext.mit(
+            WIR.id(),
+            () ->
+                lieferbeginn.anlegen(
+                    new Anmeldung(
+                        "51238696781",
+                        PARTNER.id(),
+                        LocalDate.of(2026, 11, 1),
+                        Wechselgrund.WECHSEL,
+                        Kundenart.HAUSHALT,
+                        "K1",
+                        Testnachrichten.KUNDE,
+                        Testnachrichten.ANSCHRIFT,
+                        Optional.empty(),
+                        Testnachrichten.BILANZKREIS)));
+    var nummer =
+        jdbc.sql("select vorgangsnummer from prozesse.vorgang where id = :id")
+            .param("id", vorgang)
+            .query(String.class)
+            .single();
+
+    eingang(text(55002).replace("RFF+TN:A55001", "RFF+TN:" + nummer));
+
+    assertThat(antworten())
+        .filteredOn(datei -> datei.nachrichten().getFirst() instanceof Aperak)
+        .singleElement()
+        .satisfies(
+            datei -> assertThat(datei.aperaks().getFirst().dokumentenname()).isEqualTo("312"));
+    assertThat(
+            jdbc.sql("select status from prozesse.vorgang where id = :id")
+                .param("id", vorgang)
+                .query(String.class)
+                .single())
+        .isEqualTo("ZUGEORDNET");
+  }
+
+  @Test
+  void beendigungsanfrageEinesFremdenPartnersErgibtZ17UndKlaerfall() {
+    beliefert();
+
+    eingang(vonFremdemPartner(text(55010)));
+
+    assertThat(einzige(antworten()).aperaks().getFirst().anwendungsfehler())
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z17");
+          assertThat(fehler.vorgangsnummer()).contains("V55010");
+        });
+    assertThat(lieferenden()).isEmpty();
+    assertThat(
+            jdbc.sql("select ursache || ' ' || prioritaet from klaerfall.klaerfall")
+                .query(String.class)
+                .list())
+        .containsExactly("ABSENDER_NICHT_NETZBETREIBER HOCH");
+  }
+
+  @Test
+  void doppelteVorgangsnummerUmgehtDieNetzbetreiberpruefungNicht() {
+    beliefert("51238696781", FREMDER_PARTNER);
+    var eigene = new Testkennungen(77).malo().id();
+    beliefert(eigene, PARTNER.id());
+    var anfrage = text(55010);
+    var vorgang = anfrage.substring(anfrage.indexOf("IDE+24"), anfrage.indexOf("UNT+"));
+
+    eingang(
+        anfrage.replace(
+            vorgang, vorgang + vorgang.replace("LOC+Z16+51238696781", "LOC+Z16+" + eigene)));
+
+    assertThat(lieferendenZu("51238696781")).isEmpty();
+    assertThat(jdbc.sql("select ursache from klaerfall.klaerfall").query(String.class).list())
+        .containsExactly("VORGANGSNUMMER_DOPPELT", "VORGANGSNUMMER_DOPPELT");
+
+    eingang(text(55037));
+
+    assertThat(lieferendenZu("51238696781")).isEmpty();
+  }
+
+  @Test
+  void abmeldungEinesFremdenPartnersNachEchterAnfrageErgibtZ33() {
+    beliefert();
+    eingang(text(55010));
+    assertThat(lieferenden()).containsExactly("ANTWORT_OFFEN");
+
+    eingang(vonFremdemPartner(text(55037)));
+
+    assertThat(antworten())
+        .flatExtracting(Antwortdatei::nachrichten)
+        .filteredOn(Aperak.class::isInstance)
+        .map(Aperak.class::cast)
+        .flatExtracting(Aperak::anwendungsfehler)
+        .singleElement()
+        .satisfies(fehler -> {
+          assertThat(fehler.fehlercode()).isEqualTo("Z33");
+          assertThat(fehler.vorgangsnummer()).contains("V55037");
+        });
+    assertThat(lieferenden()).containsExactly("ANTWORT_OFFEN");
+  }
+
+  @Test
+  void abmeldungWirdMitDemAbsenderAusDemUnbVerarbeitetWieGeprueft() {
+    beliefert();
+    eingang(text(55010));
+
+    eingang(text(55037).replace("NAD+MS+9900000000029", "NAD+MS+" + FREMDER_PARTNER));
+
+    assertThat(lieferenden()).containsExactly("ENDE_ANGEKUENDIGT");
+  }
+
+  @Test
   void lieferantenPidOhneSchabloneErgibtKeineAntwort() {
     var ohneSchablone =
         wahl.gueltig(JETZT).orElseThrow().pruefidentifikatoren().angaben().stream()
@@ -481,6 +629,23 @@ class EingangBisAntwortIT {
           assertThat(aperak.bezugVorgang()).isEmpty();
         });
     assertThat(fristen()).containsExactly("APERAK_312 2026-10-06T10:00:00Z");
+  }
+
+  @Test
+  void lastgangMitEigenemUnaUndDezimalkommaIstFehlerfrei() {
+    var text = text(13018);
+    assertThat(text).contains("QTY+220:1.5'");
+
+    eingang("UNA:+,? '\n" + text.replace("QTY+220:1.5'", "QTY+220:1,5'"));
+
+    var datei = einzige(antworten());
+    assertThat(datei.aperaks())
+        .singleElement()
+        .satisfies(aperak -> {
+          assertThat(aperak.dokumentenname()).isEqualTo("312");
+          assertThat(aperak.anwendungsfehler()).isEmpty();
+        });
+    assertThat(ergebnisse()).containsOnly("VERARBEITBAR");
   }
 
   @Test
@@ -527,12 +692,50 @@ class EingangBisAntwortIT {
         + "UNZ+3+MK13017'\n";
   }
 
+  private void beliefert() {
+    beliefert("51238696781", PARTNER.id());
+  }
+
+  private void beliefert(String malo, String netzbetreiber) {
+    Mandantenkontext.mit(
+        WIR.id(),
+        () ->
+            transaktion.executeWithoutResult(_ -> {
+              var marktlokation = marktlokationen.anlegen(malo, netzbetreiber);
+              belieferungen.anlegen(
+                  marktlokation.id(), "K1", LocalDate.of(2025, 1, 1), Optional.empty());
+            }));
+  }
+
+  private static String vonFremdemPartner(String text) {
+    return text.replace("UNB+UNOC:3+9900000000029:500", "UNB+UNOC:3+" + FREMDER_PARTNER + ":500")
+        .replace("NAD+MS+9900000000029", "NAD+MS+" + FREMDER_PARTNER);
+  }
+
+  private List<String> lieferendenZu(String malo) {
+    return jdbc.sql(
+            """
+            select v.status from prozesse.vorgang v
+            join prozesse.marktlokation m on m.id = v.marktlokation_id
+            where v.art = 'LIEFERENDE' and m.malo_id = :malo
+            """)
+        .param("malo", malo)
+        .query(String.class)
+        .list();
+  }
+
+  private List<String> lieferenden() {
+    return jdbc.sql("select status from prozesse.vorgang where art = 'LIEFERENDE'")
+        .query(String.class)
+        .list();
+  }
+
   private void eingang(String text) {
     roh(zaehlerSetzen(text).getBytes(ISO_8859_1));
   }
 
   private void roh(byte[] inhalt) {
-    assertThat(annehmen.annehmen("demo", inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
+    assertThat(annehmen.annehmen(WIR.id(), inhalt, "test")).isInstanceOf(Annahme.Angenommen.class);
     ruhe();
   }
 
@@ -580,7 +783,7 @@ class EingangBisAntwortIT {
   private static Antwortdatei lies(byte[] inhalt) {
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(inhalt))) {
       var sammler = new Nachrichtensammler(leser);
-      var nachrichtenleser = new Nachrichtenleser(leser.trennzeichen());
+      var nachrichtenleser = new Nachrichtenleser();
       List<Nachrichtenkennung> kennungen = new ArrayList<>();
       List<Nachricht> nachrichten = new ArrayList<>();
       while (sammler.hasNext()) {

@@ -137,6 +137,7 @@ class InterchangePruefen {
         switch (abgebrochen.grund()) {
           case LESEZEIT_UEBERSCHRITTEN, LESEN_FEHLGESCHLAGEN -> Klaerungsgrund.LESEN_ABGEBROCHEN;
           case NACHRICHT_ZU_GROSS -> Klaerungsgrund.NACHRICHT_ZU_GROSS;
+          case ABSENDER_NICHT_IM_KANAL -> Klaerungsgrund.ABSENDER_NICHT_IM_KANAL;
         };
     verbuche(
         bewertung.abgebrochen(grund),
@@ -200,7 +201,8 @@ class InterchangePruefen {
                 contrlfrist,
                 Optional.empty()));
         ereignisse.publishEvent(
-            new ContrlZumVersand(auftrag, eingang.mandant(), umschlag.orElseThrow(), contrl));
+            ContrlZumVersand.aus(
+                auftrag, eingang.mandant(), umschlag.orElseThrow(), contrl, eingang.jetzt()));
         ereignisse.publishEvent(
             new PruefungFehlgeschlagen.UebertragungsdateiAbgelehnt(
                 datei.id(), eingang.interchange(), eingang.mandant(), auftrag));
@@ -210,12 +212,20 @@ class InterchangePruefen {
         var anerkennungsauftrag = UUID.randomUUID();
         fehlermeldung.ifPresent(aperak ->
             ereignisse.publishEvent(
-                new AntwortdateiZumVersand(
-                    fehlerauftrag, eingang.mandant(), umschlag.orElseThrow(), List.of(aperak))));
+                AntwortdateiZumVersand.aus(
+                    fehlerauftrag,
+                    eingang.mandant(),
+                    umschlag.orElseThrow(),
+                    List.of(aperak),
+                    eingang.jetzt())));
         if (!anerkennungen.isEmpty()) {
           ereignisse.publishEvent(
-              new AntwortdateiZumVersand(
-                  anerkennungsauftrag, eingang.mandant(), umschlag.orElseThrow(), anerkennungen));
+              AntwortdateiZumVersand.aus(
+                  anerkennungsauftrag,
+                  eingang.mandant(),
+                  umschlag.orElseThrow(),
+                  anerkennungen,
+                  eingang.jetzt()));
         }
         for (int i = 0; i < jeNachricht.size(); i++) {
           antworten(
@@ -271,6 +281,7 @@ class InterchangePruefen {
               eingang.mandant(),
               nachricht.typ(),
               nachricht.version().get().gueltigAb(),
+              eingang.empfangenUm(),
               nachricht.vorfaelle().stream()
                   .filter(vorfall -> vorfall.ausgang() == Ausgang.ANERKANNT)
                   .map(vorfall ->
@@ -347,7 +358,8 @@ class InterchangePruefen {
                   vorfall.position(),
                   vorfall.vorgangsnummer(),
                   fehlerauftrag,
-                  vorfall.fehlercodes()));
+                  vorfall.fehlercodes(),
+                  vorfall.klaerung()));
         }
         case KLAERUNG -> klaerung(ergebnis, eingang, nachricht, vorfall, frist);
       }
@@ -369,7 +381,7 @@ class InterchangePruefen {
             vorfall.vorgangsnummer(),
             List.of(),
             frist,
-            Optional.of(Klaerungsgrund.PID_OHNE_SCHABLONE)));
+            vorfall.klaerung()));
     ereignisse.publishEvent(
         new PruefungFehlgeschlagen.GeschaeftsvorfallZurKlaerung(
             ergebnis.id(),
@@ -378,7 +390,7 @@ class InterchangePruefen {
             nachricht.nachricht(),
             vorfall.position(),
             vorfall.vorgangsnummer(),
-            Klaerungsgrund.PID_OHNE_SCHABLONE,
+            vorfall.klaerung().orElseThrow(),
             frist.faelligBis()));
   }
 

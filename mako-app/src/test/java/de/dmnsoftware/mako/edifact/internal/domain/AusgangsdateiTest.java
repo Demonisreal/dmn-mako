@@ -13,12 +13,12 @@ import de.dmnsoftware.edifact.nachricht.Aperak;
 import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.nachricht.Nachricht;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.Umschlag;
+import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -57,7 +57,7 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(auftrag, "demo", new Umschlag(wir, empfaenger), contrl),
+            ContrlZumVersand.aus(auftrag, "demo", new Umschlag(wir, empfaenger), contrl, ERSTELLT),
             wir,
             "4711",
             ERSTELLT);
@@ -73,6 +73,56 @@ class AusgangsdateiTest {
   }
 
   @Test
+  void auftragDarfMitSekundenErstelltWerden() {
+    var mitten = Instant.parse("2026-11-23T08:16:42.123Z");
+    var aperak =
+        nachrichten.fehlermeldung(
+            nachrichten.anmeldung(netzbetreiber, wir, kennungen.malo(), ERSTELLT),
+            "REF1",
+            ERSTELLT,
+            wir,
+            netzbetreiber,
+            "Z29");
+
+    var auftrag =
+        AntwortdateiZumVersand.aus(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
+            List.of(aperak),
+            mitten);
+
+    assertThat(auftrag.aperaks()).containsExactly(aperak);
+  }
+
+  @Test
+  void utilmdGehtAlsEinzigeNachrichtInIhreDatei() {
+    var anmeldung = nachrichten.anmeldung(wir, netzbetreiber, kennungen.malo(), ERSTELLT);
+    var auftrag = UUID.randomUUID();
+
+    var datei =
+        Ausgangsdatei.fuer(
+            UtilmdZumVersand.aus(
+                auftrag,
+                "demo",
+                new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
+                anmeldung,
+                ERSTELLT),
+            wir,
+            "4712",
+            ERSTELLT);
+
+    assertThat(datei.empfaenger()).isEqualTo(netzbetreiber.id());
+    assertThat(datei.dateiname())
+        .isEqualTo("UTILMD__" + wir.id() + "_" + netzbetreiber.id() + "_20261123_4712.txt");
+    try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
+      var sammler = new Nachrichtensammler(leser);
+      assertThat(new Nachrichtenleser().lesen(sammler.next())).isEqualTo(anmeldung);
+      assertThat(sammler.hasNext()).isFalse();
+    }
+  }
+
+  @Test
   void antwortdateiTraegtAlleAperakInEinerDatei() {
     var bezug =
         nachrichten.zaehlerstand(netzbetreiber, wir, kennungen.melo(), ERSTELLT, BigDecimal.TEN);
@@ -81,11 +131,12 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new AntwortdateiZumVersand(
+            AntwortdateiZumVersand.aus(
                 UUID.randomUUID(),
                 "demo",
                 new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
-                List.of(erste, zweite)),
+                List.of(erste, zweite),
+                ERSTELLT),
             wir,
             "12",
             ERSTELLT);
@@ -101,7 +152,8 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(UUID.randomUUID(), "demo", new Umschlag(wir, empfaenger), contrl),
+            ContrlZumVersand.aus(
+                UUID.randomUUID(), "demo", new Umschlag(wir, empfaenger), contrl, ERSTELLT),
             wir,
             "1",
             ERSTELLT);
@@ -112,13 +164,15 @@ class AusgangsdateiTest {
   }
 
   @Test
-  void ohneAperakEntstehtKeineDatei() {
-    var auftrag =
-        new AntwortdateiZumVersand(
-            UUID.randomUUID(), "demo", new Umschlag(wir, Contrl.Partnerangabe.aus(wir)), List.of());
-
+  void ohneAperakEntstehtKeinAuftrag() {
     assertThatIllegalStateException()
-        .isThrownBy(() -> Ausgangsdatei.fuer(auftrag, wir, "1", ERSTELLT));
+        .isThrownBy(() ->
+            AntwortdateiZumVersand.aus(
+                UUID.randomUUID(),
+                "demo",
+                new Umschlag(wir, Contrl.Partnerangabe.aus(wir)),
+                List.of(),
+                ERSTELLT));
   }
 
   @Test
@@ -148,11 +202,12 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(
+            ContrlZumVersand.aus(
                 UUID.randomUUID(),
                 "demo",
                 new Umschlag(netzbetreiber, Contrl.Partnerangabe.aus(netzbetreiber)),
-                contrl),
+                contrl,
+                ERSTELLT),
             wir,
             "5",
             ERSTELLT);
@@ -183,7 +238,7 @@ class AusgangsdateiTest {
     var gelesen = new ArrayList<Nachricht>();
     try (var leser = new InterchangeLeser(new ByteArrayInputStream(bytes))) {
       var sammler = new Nachrichtensammler(leser);
-      var nachrichtenleser = new Nachrichtenleser(Trennzeichen.STANDARD);
+      var nachrichtenleser = new Nachrichtenleser();
       sammler.forEachRemaining(rohling -> gelesen.add(nachrichtenleser.lesen(rohling)));
     }
     return gelesen;

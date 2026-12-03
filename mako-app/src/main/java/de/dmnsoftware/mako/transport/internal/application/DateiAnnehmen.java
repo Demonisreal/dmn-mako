@@ -1,9 +1,13 @@
 package de.dmnsoftware.mako.transport.internal.application;
 
+import de.dmnsoftware.mako.transport.api.DateiAbgewiesen;
 import de.dmnsoftware.mako.transport.api.DateiEmpfangen;
+import de.dmnsoftware.mako.transport.api.Kanal;
 import de.dmnsoftware.mako.transport.internal.domain.Eingang;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,9 +34,12 @@ public class DateiAnnehmen {
 
   @Transactional
   public Annahme annehmen(String mandant, byte[] inhalt, String quelle) {
-    if (!regeln.mandantBekannt(mandant)) {
-      throw new IllegalArgumentException("Mandant ist nicht konfiguriert");
-    }
+    return annehmen(mandant, inhalt, quelle, Optional.empty());
+  }
+
+  @Transactional
+  public Annahme annehmen(String mandant, byte[] inhalt, String quelle, Optional<Kanal> kanal) {
+    pruefeMandant(mandant);
     if (inhalt.length > regeln.hoechstgroesse()) {
       log.warn(
           "Datei für Mandant {} abgelehnt: {} Bytes, höchstens {}",
@@ -47,7 +54,40 @@ public class DateiAnnehmen {
     }
     ereignisse.publishEvent(
         new DateiEmpfangen(
-            eingang.id(), mandant, eingang.empfangenUm(), eingang.groesse(), eingang.sha256()));
+            eingang.id(),
+            mandant,
+            eingang.empfangenUm(),
+            eingang.groesse(),
+            eingang.sha256(),
+            kanal));
     return new Annahme.Angenommen(eingang.id());
+  }
+
+  @Transactional
+  public void abweisen(String mandant, Kanal kanal, String quelle, long groesse) {
+    pruefeMandant(mandant);
+    var eingang = Eingang.zuGross(mandant, quelle, Instant.now(uhr), groesse);
+    eingaenge.zuGrossAnlegen(eingang);
+    log.warn(
+        "Datei im Kanal {} für Mandant {} abgewiesen: {} Bytes, höchstens {}",
+        kanal.name(),
+        mandant,
+        groesse,
+        regeln.hoechstgroesse());
+    ereignisse.publishEvent(
+        new DateiAbgewiesen(
+            UUID.randomUUID(),
+            eingang.id(),
+            mandant,
+            kanal.name(),
+            quelle,
+            groesse,
+            eingang.empfangenUm()));
+  }
+
+  private void pruefeMandant(String mandant) {
+    if (!regeln.mandantBekannt(mandant)) {
+      throw new IllegalArgumentException("Mandant ist nicht konfiguriert");
+    }
   }
 }

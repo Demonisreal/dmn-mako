@@ -14,12 +14,12 @@ import de.dmnsoftware.edifact.nachricht.Contrl;
 import de.dmnsoftware.edifact.nachricht.Nachrichtenleser;
 import de.dmnsoftware.edifact.syntax.EdifactSyntaxFehler.Grund;
 import de.dmnsoftware.edifact.syntax.GelesenesSegment;
-import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import de.dmnsoftware.edifact.testdaten.Eingangsnachrichten;
 import de.dmnsoftware.edifact.testdaten.Testinterchange;
 import de.dmnsoftware.edifact.testdaten.Testkennungen;
 import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.TestUmgebung;
+import de.dmnsoftware.mako.edifact.api.ContrlEmpfangen;
 import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.GelesenerGeschaeftsvorfall;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
@@ -47,6 +47,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.AssertablePublishedEvents;
 import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -260,12 +261,13 @@ class InterchangeIT {
   void auftragWirdAlsDateiMitEigenerReferenzVersandt(Scenario scenario) {
     var contrl = new Testnachrichten(JETZT).bestaetigung("REF7", netzbetreiber, LIEFERANT);
     var auftrag =
-        new ContrlZumVersand(
+        ContrlZumVersand.aus(
             UUID.randomUUID(),
             "demo",
             new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
             new Contrl(
-                new Nachrichtenkopf("C1", Nachrichtenkennung.CONTRL), contrl.antwort(), List.of()));
+                new Nachrichtenkopf("C1", Nachrichtenkennung.CONTRL), contrl.antwort(), List.of()),
+            JETZT);
 
     scenario
         .publish(auftrag)
@@ -290,12 +292,81 @@ class InterchangeIT {
                       .formatted(LIEFERANT_ID, netzbetreiber.id(), ausgang.get("referenz")));
           try (var leser = new InterchangeLeser(new ByteArrayInputStream(datei.inhalt()))) {
             assertThat(leser.kopf().referenz()).isEqualTo(ausgang.get("referenz"));
-            assertThat(
-                    new Nachrichtenleser(Trennzeichen.STANDARD)
-                        .lesen(new Nachrichtensammler(leser).next()))
+            assertThat(new Nachrichtenleser().lesen(new Nachrichtensammler(leser).next()))
                 .isEqualTo(auftrag.contrl());
           }
         });
+  }
+
+  @Test
+  void eingehendeContrlWirdIhremAuftragZugeordnet(Scenario scenario) {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF8", netzbetreiber, LIEFERANT);
+    var auftrag =
+        ContrlZumVersand.aus(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
+            bestaetigung,
+            JETZT);
+    scenario
+        .publish(auftrag)
+        .andWaitForEventOfType(DateiZumVersand.class)
+        .matching(datei -> datei.auftrag().equals(auftrag.auftrag()))
+        .toArrive();
+    var unsere =
+        jdbc.sql("select referenz from edifact.interchange where auftrag_id = :auftrag")
+            .param("auftrag", auftrag.auftrag())
+            .query(String.class)
+            .single();
+    var antwort = new Testnachrichten(JETZT).bestaetigung(unsere, LIEFERANT, netzbetreiber);
+    var datei = new Testinterchange(kennungen, JETZT).bytes(netzbetreiber, LIEFERANT, antwort);
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(ContrlEmpfangen.class)
+        .matching(empfangen -> empfangen.auftrag().equals(auftrag.auftrag()))
+        .toArriveAndVerify(empfangen -> {
+          assertThat(empfangen.datenaustauschreferenz()).isEqualTo(unsere);
+          assertThat(empfangen.aktion()).isEqualTo(Contrl.Aktion.BESTAETIGT);
+          assertThat(empfangen.mandant()).isEqualTo("demo");
+        });
+  }
+
+  @Test
+  void contrlEinesAnderenPartnersWirdNichtZugeordnet(
+      Scenario scenario, AssertablePublishedEvents ereignisse) {
+    var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF10", netzbetreiber, LIEFERANT);
+    var auftrag =
+        ContrlZumVersand.aus(
+            UUID.randomUUID(),
+            "demo",
+            new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
+            bestaetigung,
+            JETZT);
+    scenario
+        .publish(auftrag)
+        .andWaitForEventOfType(DateiZumVersand.class)
+        .matching(datei -> datei.auftrag().equals(auftrag.auftrag()))
+        .toArrive();
+    var unsere =
+        jdbc.sql("select referenz from edifact.interchange where auftrag_id = :auftrag")
+            .param("auftrag", auftrag.auftrag())
+            .query(String.class)
+            .single();
+    var anderer = kennungen.codenummer();
+    var fremdeAntwort = new Testnachrichten(JETZT).bestaetigung(unsere, LIEFERANT, anderer);
+    var datei = new Testinterchange(kennungen, JETZT).bytes(anderer, LIEFERANT, fremdeAntwort);
+
+    scenario
+        .stimulate(() -> angenommen(datei))
+        .andWaitForEventOfType(InterchangeGelesen.class)
+        .matching(gelesen -> gelesen.unb().kopf().absender().equals(anderer))
+        .toArrive();
+    assertThat(
+            ereignisse
+                .ofType(ContrlEmpfangen.class)
+                .matching(empfangen -> empfangen.auftrag().equals(auftrag.auftrag())))
+        .isEmpty();
   }
 
   @Test

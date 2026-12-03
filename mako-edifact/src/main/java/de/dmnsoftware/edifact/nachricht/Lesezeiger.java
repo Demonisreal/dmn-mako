@@ -12,6 +12,7 @@ import de.dmnsoftware.edifact.syntax.Trennzeichen;
 import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -26,6 +27,9 @@ final class Lesezeiger {
   private static final Pattern DTM_303 = Pattern.compile("([0-9]{12})([+-][0-9]{2})");
   private static final DateTimeFormatter DTM_303_ZEIT =
       DateTimeFormatter.ofPattern("uuuuMMddHHmm").withResolverStyle(ResolverStyle.STRICT);
+  private static final Pattern DTM_102 = Pattern.compile("[0-9]{8}");
+  private static final DateTimeFormatter DTM_102_DATUM =
+      DateTimeFormatter.ofPattern("uuuuMMdd").withResolverStyle(ResolverStyle.STRICT);
   private static final Pattern ZAHL_PUNKT = Pattern.compile("-?[0-9]+([.][0-9]+)?");
   private static final Pattern ZAHL_KOMMA = Pattern.compile("-?[0-9]+(,[0-9]+)?");
   private static final int ZAHL_LAENGE = 35;
@@ -39,9 +43,9 @@ final class Lesezeiger {
   private MarktpartnerId absender;
   private MarktpartnerId empfaenger;
 
-  Lesezeiger(Nachrichtenrohling rohling, Trennzeichen trennzeichen) {
+  Lesezeiger(Nachrichtenrohling rohling) {
     this.rohling = rohling;
-    this.trennzeichen = trennzeichen;
+    this.trennzeichen = rohling.trennzeichen();
     this.segmente = rohling.segmente();
   }
 
@@ -157,6 +161,21 @@ final class Lesezeiger {
           .toInstant(ZoneOffset.of(treffer.group(2)));
     } catch (DateTimeException e) {
       throw fehler(Grund.WERT_UNGUELTIG, "kein gültiger Zeitpunkt", 0, 1);
+    }
+  }
+
+  LocalDate datum() {
+    if (!segment().komponente(0, 2).equals("102")) {
+      throw fehler(Grund.WERT_UNGUELTIG, "erwartet Format 102", 0, 2);
+    }
+    var text = text(0, 1);
+    if (!DTM_102.matcher(text).matches()) {
+      throw fehler(Grund.WERT_UNGUELTIG, "erwartet JJJJMMTT", 0, 1);
+    }
+    try {
+      return LocalDate.parse(text, DTM_102_DATUM);
+    } catch (DateTimeException e) {
+      throw fehler(Grund.WERT_UNGUELTIG, "kein gültiges Datum", 0, 1);
     }
   }
 
