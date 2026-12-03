@@ -323,6 +323,15 @@ final class Prozessfakes {
       return gesperrt.contains(frist) ? Optional.empty() : Optional.ofNullable(zeilen.get(frist));
     }
 
+    final Map<UUID, Zurueckgestellt> zurueckgestellt = new HashMap<>();
+
+    record Zurueckgestellt(int fehlversuche, Optional<Instant> naechsterVersuch) {}
+
+    @Override
+    public void zurueckstellen(UUID frist, int fehlversuche, Optional<Instant> naechsterVersuch) {
+      zurueckgestellt.put(frist, new Zurueckgestellt(fehlversuche, naechsterVersuch));
+    }
+
     @Override
     public void erinnert(UUID frist) {
       var zeile = zeilen.get(frist);

@@ -1,7 +1,11 @@
 package de.dmnsoftware.mako.prozesse.internal.application;
 
+import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.api.FristAbgelaufen;
 import de.dmnsoftware.mako.prozesse.api.FristLaeuftAb;
+import de.dmnsoftware.mako.prozesse.api.Klaerungsgrund;
+import de.dmnsoftware.mako.prozesse.api.Prioritaet;
+import de.dmnsoftware.mako.prozesse.api.VorgangInKlaerung;
 import de.dmnsoftware.mako.prozesse.internal.domain.frist.Fristart;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferende.Lieferendeereignis;
@@ -70,6 +74,29 @@ public class FristBearbeiten {
       return true;
     }
     return false;
+  }
+
+  @Transactional
+  public void zurueckstellen(
+      UUID frist, int fehlversuche, Optional<Instant> naechsterVersuch, Instant jetzt) {
+    var zeile = fristen.sperren(frist);
+    if (zeile.isEmpty()) {
+      return;
+    }
+    fristen.zurueckstellen(frist, fehlversuche, naechsterVersuch);
+    if (naechsterVersuch.isEmpty()) {
+      ereignisse.publishEvent(
+          new VorgangInKlaerung(
+              UUID.randomUUID(),
+              Mandantenkontext.aktueller().orElseThrow(),
+              zeile.get().vorgang(),
+              Klaerungsgrund.FRIST_NICHT_BEARBEITBAR,
+              Prioritaet.HOCH,
+              Optional.of(zeile.get().art().name()),
+              jetzt,
+              Optional.empty(),
+              Optional.empty()));
+    }
   }
 
   private static boolean eigenePflicht(Fristart art) {

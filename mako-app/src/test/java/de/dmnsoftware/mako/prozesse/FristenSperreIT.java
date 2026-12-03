@@ -9,10 +9,14 @@ import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.internal.application.FristBearbeiten;
 import de.dmnsoftware.mako.prozesse.internal.application.Fristenlauf;
+import de.dmnsoftware.mako.prozesse.internal.application.Fristensuche;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -37,6 +41,7 @@ class FristenSperreIT {
   private final Fristenlauf lauf;
   private final JdbcClient jdbc;
   private final TransactionTemplate transaktion;
+  private final Fristensuche suche;
 
   @Autowired
   FristenSperreIT(
@@ -44,12 +49,14 @@ class FristenSperreIT {
       FristBearbeiten bearbeiten,
       Fristenlauf lauf,
       JdbcClient jdbc,
-      TransactionTemplate transaktion) {
+      TransactionTemplate transaktion,
+      Fristensuche suche) {
     this.anlegen = anlegen;
     this.bearbeiten = bearbeiten;
     this.lauf = lauf;
     this.jdbc = jdbc;
     this.transaktion = transaktion;
+    this.suche = suche;
   }
 
   @Test
@@ -113,6 +120,39 @@ class FristenSperreIT {
                 .query(Long.class)
                 .single())
         .isEqualTo(1);
+  }
+
+  @Test
+  void zurueckgestellteUndGeparkteFristenFindetDieSucheNicht() {
+    var frist = versandfrist(neuerVorgang());
+    var jetzt = Instant.now();
+    jdbc.sql("update prozesse.frist set faellig_um = :vorher where id = :id")
+        .param("vorher", Timestamp.from(jetzt.minus(Duration.ofMinutes(1))))
+        .param("id", frist)
+        .update();
+
+    Mandantenkontext.mit(
+        MANDANT,
+        () ->
+            bearbeiten.zurueckstellen(
+                frist, 1, Optional.of(jetzt.plus(Duration.ofMinutes(1))), jetzt));
+
+    assertThat(trefferBei(jetzt)).doesNotContain(frist);
+    assertThat(suche.faellig(jetzt.plus(Duration.ofMinutes(2)), 1000))
+        .filteredOn(treffer -> treffer.frist().equals(frist))
+        .singleElement()
+        .extracting(Fristensuche.Treffer::fehlversuche)
+        .isEqualTo(1);
+
+    Mandantenkontext.mit(
+        MANDANT, () -> bearbeiten.zurueckstellen(frist, 5, Optional.empty(), jetzt));
+
+    assertThat(trefferBei(jetzt.plus(Duration.ofDays(1)))).doesNotContain(frist);
+    assertThat(status(frist)).isEqualTo("OFFEN");
+  }
+
+  private List<UUID> trefferBei(Instant zeitpunkt) {
+    return suche.faellig(zeitpunkt, 1000).stream().map(Fristensuche.Treffer::frist).toList();
   }
 
   private int warteUndLaufe(CountDownLatch start) {

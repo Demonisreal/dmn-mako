@@ -6,6 +6,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.retry.RetryPolicy;
@@ -19,6 +20,9 @@ public class Fristenlauf {
   private static final Logger log = LoggerFactory.getLogger(Fristenlauf.class);
 
   private static final int JE_LAUF = 200;
+  private static final int FEHLVERSUCHE_HOECHSTENS = 5;
+  private static final Duration GRUNDABSTAND = Duration.ofMinutes(1);
+  private static final Duration LAENGSTER_ABSTAND = Duration.ofMinutes(30);
 
   private static final RetryTemplate KONFLIKTE =
       new RetryTemplate(
@@ -64,7 +68,20 @@ public class Fristenlauf {
     } catch (RuntimeException e) {
       fehler.increment();
       log.error("Frist {} für Mandant {} nicht bearbeitet", treffer.frist(), treffer.mandant(), e);
+      var fehlversuche = treffer.fehlversuche() + 1;
+      var naechsterVersuch =
+          fehlversuche < FEHLVERSUCHE_HOECHSTENS
+              ? Optional.of(jetzt.plus(abstand(fehlversuche)))
+              : Optional.<Instant>empty();
+      Mandantenkontext.mit(
+          treffer.mandant(),
+          () -> bearbeiten.zurueckstellen(treffer.frist(), fehlversuche, naechsterVersuch, jetzt));
       return false;
     }
+  }
+
+  private static Duration abstand(int fehlversuche) {
+    var abstand = GRUNDABSTAND.multipliedBy(1L << Math.min(fehlversuche - 1, 10));
+    return abstand.compareTo(LAENGSTER_ABSTAND) > 0 ? LAENGSTER_ABSTAND : abstand;
   }
 }

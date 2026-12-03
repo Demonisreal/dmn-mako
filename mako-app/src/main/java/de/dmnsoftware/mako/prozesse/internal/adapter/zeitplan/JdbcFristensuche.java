@@ -1,6 +1,8 @@
 package de.dmnsoftware.mako.prozesse.internal.adapter.zeitplan;
 
 import de.dmnsoftware.mako.prozesse.internal.application.Fristensuche;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -21,15 +23,15 @@ class JdbcFristensuche implements Fristensuche {
   public List<Treffer> faellig(Instant jetzt, int hoechstens) {
     return jdbc.sql(
             """
-            select id, mandant_id from prozesse.frist
+            select id, mandant_id, fehlversuche from prozesse.frist
             where status in ('OFFEN', 'ERINNERT') and faellig_um < :jetzt
+              and (fehlversuche = 0 or naechster_versuch_um <= :jetzt)
             order by faellig_um
             limit :hoechstens
             """)
         .param("jetzt", Timestamp.from(jetzt))
         .param("hoechstens", hoechstens)
-        .query((zeile, nummer) ->
-            new Treffer(zeile.getObject("id", UUID.class), zeile.getString("mandant_id")))
+        .query(JdbcFristensuche::treffer)
         .list();
   }
 
@@ -37,15 +39,22 @@ class JdbcFristensuche implements Fristensuche {
   public List<Treffer> zuErinnern(Instant jetzt, int hoechstens) {
     return jdbc.sql(
             """
-            select id, mandant_id from prozesse.frist
+            select id, mandant_id, fehlversuche from prozesse.frist
             where status = 'OFFEN' and erinnern_um < :jetzt and faellig_um >= :jetzt
+              and (fehlversuche = 0 or naechster_versuch_um <= :jetzt)
             order by erinnern_um
             limit :hoechstens
             """)
         .param("jetzt", Timestamp.from(jetzt))
         .param("hoechstens", hoechstens)
-        .query((zeile, nummer) ->
-            new Treffer(zeile.getObject("id", UUID.class), zeile.getString("mandant_id")))
+        .query(JdbcFristensuche::treffer)
         .list();
+  }
+
+  private static Treffer treffer(ResultSet zeile, int nummer) throws SQLException {
+    return new Treffer(
+        zeile.getObject("id", UUID.class),
+        zeile.getString("mandant_id"),
+        zeile.getInt("fehlversuche"));
   }
 }

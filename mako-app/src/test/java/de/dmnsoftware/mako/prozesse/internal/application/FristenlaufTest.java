@@ -230,6 +230,41 @@ class FristenlaufTest {
   }
 
   @Test
+  void scheiterndeFristKommtMitWachsendemAbstandWieder() {
+    var gift = giftfrist();
+    var lauf = lauf(new Fristensuche.Treffer(gift.id(), MANDANT, 2));
+
+    lauf.durchlaufen();
+
+    assertThat(fakes.fristen.zurueckgestellt)
+        .containsEntry(
+            gift.id(),
+            new Prozessfakes.Fristspeicher.Zurueckgestellt(
+                3, Optional.of(JETZT.plus(Duration.ofHours(1)).plus(Duration.ofMinutes(4)))));
+    assertThat(fakes.alle(VorgangInKlaerung.class)).isEmpty();
+  }
+
+  @Test
+  void nachFuenfFehlversuchenWirdDieFristGeparktUndGeklaert() {
+    var gift = giftfrist();
+    var lauf = lauf(new Fristensuche.Treffer(gift.id(), MANDANT, 4));
+
+    lauf.durchlaufen();
+
+    assertThat(fakes.fristen.zurueckgestellt)
+        .containsEntry(
+            gift.id(), new Prozessfakes.Fristspeicher.Zurueckgestellt(5, Optional.empty()));
+    assertThat(fakes.alle(VorgangInKlaerung.class))
+        .singleElement()
+        .satisfies(klaerung -> {
+          assertThat(klaerung.vorgang()).isEqualTo(gift.vorgang());
+          assertThat(klaerung.grund()).isEqualTo(Klaerungsgrund.FRIST_NICHT_BEARBEITBAR);
+          assertThat(klaerung.prioritaet()).isEqualTo(Prioritaet.HOCH);
+          assertThat(klaerung.code()).contains("VERSAND");
+        });
+  }
+
+  @Test
   void konfliktMitEinerNachrichtWirdWiederholt() {
     var faellig = fakes.fristen.zeile(anlegen(), Fristart.VERSAND);
     fakes.fristen.konflikte = 2;
@@ -273,6 +308,36 @@ class FristenlaufTest {
         .singleElement()
         .satisfies(klaerung ->
             assertThat(klaerung.grund()).isEqualTo(Klaerungsgrund.BELIEFERUNG_UEBERLAPPT));
+  }
+
+  private Fristzeile giftfrist() {
+    var gift =
+        new Fristzeile(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            Fristart.VERSAND,
+            false,
+            Optional.of(JETZT),
+            Optional.empty());
+    fakes.fristen.zeilen.put(gift.id(), gift);
+    return gift;
+  }
+
+  private Fristenlauf lauf(Fristensuche.Treffer treffer) {
+    Fristensuche suche =
+        new Fristensuche() {
+          @Override
+          public List<Treffer> faellig(Instant jetzt, int hoechstens) {
+            return List.of(treffer);
+          }
+
+          @Override
+          public List<Treffer> zuErinnern(Instant jetzt, int hoechstens) {
+            return List.of();
+          }
+        };
+    fakes.uhr = Clock.fixed(JETZT.plus(Duration.ofHours(1)), ZoneOffset.UTC);
+    return new Fristenlauf(suche, fakes.fristBearbeiten(), fakes.uhr, messwerte);
   }
 
   private UUID anlegen() {

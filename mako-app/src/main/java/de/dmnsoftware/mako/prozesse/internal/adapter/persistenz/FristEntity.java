@@ -37,6 +37,11 @@ class FristEntity {
   @Column(name = "fehlendes_jahr")
   private Integer fehlendesJahr;
 
+  private int fehlversuche;
+
+  @Column(name = "naechster_versuch_um")
+  private Instant naechsterVersuchUm;
+
   @Version private long version;
 
   protected FristEntity() {}
@@ -53,6 +58,8 @@ class FristEntity {
     this.erinnernUm = erinnernUm;
     this.fehlendesJahr = null;
     this.status = "OFFEN";
+    this.fehlversuche = 0;
+    this.naechsterVersuchUm = null;
   }
 
   void nichtBerechenbar(int schrittnummer, int jahr) {
@@ -61,6 +68,13 @@ class FristEntity {
     this.erinnernUm = null;
     this.fehlendesJahr = jahr;
     this.status = "NICHT_BERECHENBAR";
+    this.fehlversuche = 0;
+    this.naechsterVersuchUm = null;
+  }
+
+  void zurueckstellen(int fehlversuche, Instant naechsterVersuchUm) {
+    this.fehlversuche = fehlversuche;
+    this.naechsterVersuchUm = naechsterVersuchUm;
   }
 
   void status(String status) {

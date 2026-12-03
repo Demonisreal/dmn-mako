@@ -130,6 +130,8 @@ create table frist (
   status         text not null check (status in ('OFFEN', 'ERINNERT', 'ERLEDIGT', 'ABGELAUFEN',
                                                  'AUFGEHOBEN', 'NICHT_BERECHENBAR')),
   fehlendes_jahr int,
+  fehlversuche   int not null default 0,
+  naechster_versuch_um timestamptz,
   version        bigint not null,
   unique (vorgang_id, art),
   constraint frist_ohne_termin_nennt_das_jahr check ((faellig_um is null) = (fehlendes_jahr is not null)),
