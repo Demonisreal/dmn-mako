@@ -4,6 +4,7 @@ import de.dmnsoftware.mako.prozesse.internal.application.Lieferanmeldungen;
 import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
 import java.net.URI;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -81,10 +82,16 @@ class Vertriebsprobleme extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler
   ProblemDetail gleichzeitig(DataIntegrityViolationException fehler) {
-    return problem(
-        HttpStatus.CONFLICT,
-        "offene-anmeldung",
-        "Für Marktlokation und Beginn läuft schon eine Anmeldung");
+    for (Throwable ursache = fehler; ursache != null; ursache = ursache.getCause()) {
+      if (ursache instanceof ConstraintViolationException verletzung
+          && "ein_offener_lieferbeginn".equals(verletzung.getConstraintName())) {
+        return problem(
+            HttpStatus.CONFLICT,
+            "offene-anmeldung",
+            "Für Marktlokation und Beginn läuft schon eine Anmeldung");
+      }
+    }
+    throw fehler;
   }
 
   @ExceptionHandler

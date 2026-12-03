@@ -24,6 +24,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -115,9 +116,16 @@ class LieferanmeldungController {
           UUID schluessel,
       @Valid @RequestBody Lieferanmeldung anfrage) {
     kennungenPruefen(anfrage);
-    var vorgang =
-        lieferanmeldungen.annehmen(
-            schluessel.toString(), fingerabdruck(anfrage), anfrage.anmeldung());
+    UUID vorgang;
+    try {
+      vorgang =
+          lieferanmeldungen.annehmen(
+              schluessel.toString(), fingerabdruck(anfrage), anfrage.anmeldung());
+    } catch (DataIntegrityViolationException gleichzeitig) {
+      vorgang =
+          lieferanmeldungen.annehmen(
+              schluessel.toString(), fingerabdruck(anfrage), anfrage.anmeldung());
+    }
     return ResponseEntity.accepted()
         .location(
             ServletUriComponentsBuilder.fromCurrentRequest()

@@ -30,7 +30,7 @@ create table marktlokation (
   melo_ids             text[] not null default '{}',
   messtechnik          text not null check (messtechnik in ('IMS', 'KME_MME', 'UNBEKANNT')),
   version              bigint not null,
-  unique (mandant_id, malo_id)
+  constraint eine_marktlokation_je_malo unique (mandant_id, malo_id)
 );
 
 create table belieferung (
@@ -146,5 +146,5 @@ create table api_anfrage (
   inhalt_sha256    text not null,
   vorgang_id       uuid not null references vorgang (id),
   angelegt_um      timestamptz not null,
-  primary key (mandant_id, schluessel)
+  constraint ein_vorgang_je_schluessel primary key (mandant_id, schluessel)
 );

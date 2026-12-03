@@ -8,13 +8,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.dmnsoftware.mako.MakoIT;
 import de.dmnsoftware.mako.Testtokens;
 import de.dmnsoftware.mako.prozesse.internal.adapter.web.Vertriebsumgebung.StellbareUhr;
+import de.dmnsoftware.mako.prozesse.internal.application.ApiAnfragen;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +47,8 @@ class LieferanmeldungApiIT {
   private static final LocalDate BEGINN = LocalDate.of(2026, 12, 1);
   private static final StellbareUhr UHR = new StellbareUhr(MONTAG);
 
+  private static volatile CountDownLatch treffpunkt;
+
   @TestConfiguration(proxyBeanMethods = false)
   static class Uhr {
 
@@ -46,6 +56,37 @@ class LieferanmeldungApiIT {
     @Primary
     Clock stellbareUhr() {
       return UHR;
+    }
+
+    @Bean
+    @Primary
+    ApiAnfragen gleichzeitigeAnfragen(@Qualifier("jpaApiAnfragen") ApiAnfragen echte) {
+      return new ApiAnfragen() {
+        @Override
+        public Optional<ApiAnfrage> zumSchluessel(String schluessel) {
+          var frueher = echte.zumSchluessel(schluessel);
+          var beide = treffpunkt;
+          if (beide != null) {
+            beide.countDown();
+            try {
+              beide.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          }
+          return frueher;
+        }
+
+        @Override
+        public void merken(String schluessel, String fingerabdruck, UUID vorgang, Instant jetzt) {
+          echte.merken(schluessel, fingerabdruck, vorgang, jetzt);
+        }
+
+        @Override
+        public int aufraeumen(Instant vor) {
+          return echte.aufraeumen(vor);
+        }
+      };
     }
   }
 
@@ -64,6 +105,7 @@ class LieferanmeldungApiIT {
   @BeforeEach
   void uhrZuruecksetzen() {
     UHR.stellen(MONTAG);
+    treffpunkt = null;
   }
 
   @Test
@@ -102,6 +144,80 @@ class LieferanmeldungApiIT {
                 .query(Long.class)
                 .single())
         .isEqualTo(1);
+  }
+
+  @Test
+  void gleichzeitigeWiederholungMitGleichemSchluesselLiefertDieselbeAnmeldung() throws Exception {
+    var schluessel = UUID.randomUUID();
+    var malo = neueMalo();
+    var inhalt = anmeldung(malo.id(), BEGINN, "K16");
+
+    var antworten =
+        gleichzeitig(() -> anmelden(schluessel, inhalt), () -> anmelden(schluessel, inhalt));
+
+    assertThat(antworten).allSatisfy(antwort -> assertThat(antwort).hasStatus(HttpStatus.ACCEPTED));
+    assertThat(antworten)
+        .extracting(antwort -> antwort.getResponse().getHeader(HttpHeaders.LOCATION))
+        .containsOnly(antworten.getFirst().getResponse().getHeader(HttpHeaders.LOCATION));
+    assertThat(vorgaengeFuer(malo.id())).isEqualTo(1);
+  }
+
+  @Test
+  void gleichzeitigGleicherSchluesselMitAnderemInhaltIst422() throws Exception {
+    var schluessel = UUID.randomUUID();
+    var malo = neueMalo();
+
+    var antworten =
+        gleichzeitig(
+            () -> anmelden(schluessel, anmeldung(malo.id(), BEGINN, "K17")),
+            () -> anmelden(schluessel, anmeldung(malo.id(), BEGINN, "K18")));
+
+    assertThat(antworten)
+        .extracting(antwort -> antwort.getResponse().getStatus())
+        .containsExactlyInAnyOrder(
+            HttpStatus.ACCEPTED.value(), HttpStatus.UNPROCESSABLE_CONTENT.value());
+    assertThat(antworten)
+        .filteredOn(antwort -> antwort.getResponse().getStatus() != HttpStatus.ACCEPTED.value())
+        .singleElement()
+        .satisfies(antwort ->
+            assertProblem(antwort, HttpStatus.UNPROCESSABLE_CONTENT, "/probleme/idempotency-key"));
+    assertThat(vorgaengeFuer(malo.id())).isEqualTo(1);
+  }
+
+  @Test
+  void gleichzeitigVerschiedeneSchluesselFuerDieselbeMaloIst409() throws Exception {
+    var malo = neueMalo();
+    var inhalt = anmeldung(malo.id(), BEGINN, "K19");
+
+    var antworten =
+        gleichzeitig(
+            () -> anmelden(UUID.randomUUID(), inhalt), () -> anmelden(UUID.randomUUID(), inhalt));
+
+    assertThat(antworten)
+        .extracting(antwort -> antwort.getResponse().getStatus())
+        .containsExactlyInAnyOrder(HttpStatus.ACCEPTED.value(), HttpStatus.CONFLICT.value());
+    assertThat(antworten)
+        .filteredOn(antwort -> antwort.getResponse().getStatus() == HttpStatus.CONFLICT.value())
+        .singleElement()
+        .satisfies(
+            antwort -> assertProblem(antwort, HttpStatus.CONFLICT, "/probleme/offene-anmeldung"));
+    assertThat(vorgaengeFuer(malo.id())).isEqualTo(1);
+  }
+
+  @Test
+  void gleichzeitigVerschiedeneSchluesselFuerBelieferteMaloIst409() throws Exception {
+    var malo = neueMalo();
+    anmelden(UUID.randomUUID(), anmeldung(malo.id(), LocalDate.of(2026, 12, 2), "K20"));
+    var inhalt = anmeldung(malo.id(), BEGINN, "K21");
+
+    var antworten =
+        gleichzeitig(
+            () -> anmelden(UUID.randomUUID(), inhalt), () -> anmelden(UUID.randomUUID(), inhalt));
+
+    assertThat(antworten)
+        .extracting(antwort -> antwort.getResponse().getStatus())
+        .containsExactlyInAnyOrder(HttpStatus.ACCEPTED.value(), HttpStatus.CONFLICT.value());
+    assertThat(vorgaengeFuer(malo.id())).isEqualTo(2);
   }
 
   @Test
@@ -262,6 +378,23 @@ class LieferanmeldungApiIT {
             "/api/vertrieb/lieferanmeldungen/" + UUID.randomUUID(), "sachbearbeitung", MANDANT),
         HttpStatus.NOT_FOUND,
         "/probleme/nicht-gefunden");
+  }
+
+  private List<MvcTestResult> gleichzeitig(
+      Supplier<MvcTestResult> erste, Supplier<MvcTestResult> zweite) throws Exception {
+    treffpunkt = new CountDownLatch(2);
+    var parallel = CompletableFuture.supplyAsync(zweite);
+    var eigene = erste.get();
+    return List.of(eigene, parallel.get(20, TimeUnit.SECONDS));
+  }
+
+  private long vorgaengeFuer(String malo) {
+    return jdbc.sql(
+            "select count(*) from prozesse.vorgang v join prozesse.marktlokation m"
+                + " on m.id = v.marktlokation_id where m.malo_id = :malo")
+        .param("malo", malo)
+        .query(Long.class)
+        .single();
   }
 
   private MvcTestResult anmelden(UUID schluessel, String inhalt) {
