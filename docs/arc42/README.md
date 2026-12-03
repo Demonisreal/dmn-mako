@@ -248,7 +248,7 @@ Bekannte Grenzen des Lieferantenwechsels, bewusst nicht gelöst:
 - **Urheber im Audit-Log:** Den Urheber eines Eintrags setzt die Anwendung über die Sitzungsvariable `mako.benutzer`. Wer die Verbindung der Anwendung übernimmt, kann Einträge einem anderen Nutzer zuschreiben ([ADR 0016](../adr/0016-getrennte-datenbankrollen.md)).
 - **Austauschverzeichnis:** Symlinks erkennt der Adapter, Hardlinks nicht. Partnerzugänge dürfen keine Links anlegen ([ADR 0009](../adr/0009-transport-hinter-einem-port.md)).
 - **Kafka-Topic für alle Mandanten:** `mako.vorgaenge.v1` trägt die Vorgänge aller Mandanten. Abnehmer müssen nach `mandant` filtern, ACLs und TLS gibt es lokal nicht.
-- **Personendaten in der Event Publication Registry:** Das Ereignis zum Versand einer Anmeldung trägt Name und Anschrift des Kunden. Scheitert der Versand endgültig, liegt es ohne Löschfrist in `ereignisse.aufgegeben`.
+- **Personendaten in der Event Publication Registry:** Das Ereignis zum Versand einer Anmeldung trägt die fertige UTILMD als Text und damit Name und Anschrift des Kunden. Scheitert der Versand endgültig, liegt es ohne Löschfrist in `ereignisse.aufgegeben`.
 - **Keine Mengenbegrenzung der Vertriebs-API:** Es gibt kein Rate-Limit je Client und keine Obergrenze für den Request-Body.
 - **Constraint-Namen aus der Fehlermeldung:** Hibernate liest den Namen eines verletzten Constraints aus dem Meldungstext von PostgreSQL. Bei einer anderen Sprache der Servermeldungen fällt die Abbildung auf `409` weg, und ein echter Konflikt wird zum `500` ([ADR 0017](../adr/0017-idempotency-key-der-vertriebs-api.md)).
 
