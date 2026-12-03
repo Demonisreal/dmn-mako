@@ -16,7 +16,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
@@ -37,6 +40,16 @@ import org.springframework.test.context.ContextConfiguration;
 class PruefungModulIT {
 
   private static final Map<UUID, Nachrichtenrohling> ROHLINGE = new ConcurrentHashMap<>();
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(Instant.parse("2026-10-05T09:16:00Z"), ZoneOffset.UTC);
+    }
+  }
 
   private final JdbcClient jdbc;
 

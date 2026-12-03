@@ -16,14 +16,19 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -36,6 +41,16 @@ class DateisystemAustauschIT {
   private static final MarktpartnerId NETZBETREIBER =
       new MarktpartnerId("9900000000029", Vergabestelle.BDEW);
   private static final Path AUSTAUSCH = verzeichnis();
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(JETZT, ZoneOffset.UTC);
+    }
+  }
 
   private final DateienAbholen abholen;
   private final JdbcClient jdbc;

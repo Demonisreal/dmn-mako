@@ -27,14 +27,19 @@ import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
 import de.dmnsoftware.mako.prozesse.internal.application.Marktlokationen;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
 import de.dmnsoftware.mako.pruefung.api.VerarbeitbarerGeschaeftsvorfall;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
@@ -48,7 +53,18 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Import(Prozessattrappen.class)
 class ProzesseModulIT {
 
+  private static final Instant JETZT = Instant.parse("2026-11-23T09:00:00Z");
   private static final LocalDate BEGINN = LocalDate.of(2026, 12, 1);
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(JETZT, ZoneOffset.UTC);
+    }
+  }
 
   private final LieferbeginnAnlegen anlegen;
   private final Marktlokationen marktlokationen;
@@ -132,7 +148,7 @@ class ProzesseModulIT {
     scenario
         .publish(
             new NachrichtVersendet(
-                auftrag(vorgang), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", Instant.now()))
+                auftrag(vorgang), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", JETZT))
         .andWaitForStateChange(() -> status(vorgang), "GESENDET"::equals)
         .andVerify(stand -> assertThat(stand).isEqualTo("GESENDET"));
   }
@@ -150,7 +166,7 @@ class ProzesseModulIT {
                 auftrag(vorgang),
                 "MK1",
                 Contrl.Aktion.ZURUECKGEWIESEN,
-                Instant.now()))
+                JETZT))
         .andWaitForEventOfType(VorgangAbgeschlossen.class)
         .matching(abgeschlossen -> abgeschlossen.vorgang().equals(vorgang))
         .toArriveAndVerify(abgeschlossen -> {
@@ -197,7 +213,7 @@ class ProzesseModulIT {
             MANDANT,
             "UTILMD",
             LocalDate.of(2026, 10, 1),
-            Instant.now(),
+            JETZT,
             List.of(new VerarbeitbarerGeschaeftsvorfall(1, Optional.of("X"), "55002")));
 
     scenario
@@ -227,7 +243,7 @@ class ProzesseModulIT {
             .single();
     return geprueft(
         MANDANT,
-        new Partnernachrichten(Instant.now())
+        new Partnernachrichten(JETZT)
             .anmeldebestaetigung(
                 new Partnernachrichten.Vorgangskopf(NETZ, WIR, "NB-B1"),
                 nummer,
@@ -237,25 +253,25 @@ class ProzesseModulIT {
         NETZ,
         "NB-B1",
         "55002",
-        Instant.now());
+        JETZT);
   }
 
   private NachrichtGeprueft anfrage(MaloId malo, String vorgangsnummer) {
     return geprueft(
         MANDANT,
-        new Partnernachrichten(Instant.now())
+        new Partnernachrichten(JETZT)
             .beendigungsanfrage(
                 new Partnernachrichten.Vorgangskopf(NETZ, WIR, vorgangsnummer),
                 malo,
                 mitternacht(BEGINN),
-                LocalDate.now(Prozessumgebung.BERLIN),
+                LocalDate.of(2026, 11, 23),
                 Partnernachrichten.Anlass.WECHSEL,
                 Testnachrichten.KUNDE,
                 new Testkennungen(3).codenummer()),
         NETZ,
         vorgangsnummer,
         "55010",
-        Instant.now());
+        JETZT);
   }
 
   private UUID auftrag(UUID vorgang) {

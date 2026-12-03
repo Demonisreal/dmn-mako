@@ -16,13 +16,18 @@ import de.dmnsoftware.mako.prozesse.internal.domain.nachricht.Beendigungsantwort
 import de.dmnsoftware.mako.prozesse.internal.domain.nachricht.Briefkopf;
 import de.dmnsoftware.mako.pruefung.api.Ausgangsbefund;
 import de.dmnsoftware.mako.pruefung.api.Ausgangspruefung;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 
 @MakoIT
 class AusgangsnachrichtenIT {
@@ -34,6 +39,16 @@ class AusgangsnachrichtenIT {
           "D1",
           Instant.parse("2026-10-05T09:15:00Z"));
   private static final MaloId MALO = MaloId.mitPruefziffer("5123869678");
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(Instant.parse("2026-10-05T09:15:00Z"), ZoneOffset.UTC);
+    }
+  }
 
   private final Ausgangspruefung pruefung;
 

@@ -24,9 +24,12 @@ import de.dmnsoftware.mako.prozesse.internal.application.Vorgaenge;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Vorgangsschritt;
 import de.dmnsoftware.mako.pruefung.api.NachrichtGeprueft;
+import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,6 +57,7 @@ import org.springframework.test.context.ContextConfiguration;
 @Import({Prozessattrappen.class, VorgangNebenlaeufigIT.Halt.class})
 class VorgangNebenlaeufigIT {
 
+  private static final Instant JETZT = Instant.parse("2026-11-23T09:00:00Z");
   private static final LocalDate BEGINN = LocalDate.of(2026, 12, 1);
   private static final AtomicReference<UUID> ANHALTEN = new AtomicReference<>();
   private static final AtomicInteger FORTSCHREIBUNGEN = new AtomicInteger();
@@ -63,6 +67,12 @@ class VorgangNebenlaeufigIT {
 
   @TestConfiguration(proxyBeanMethods = false)
   static class Halt {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(JETZT, ZoneOffset.UTC);
+    }
 
     @Bean
     @Primary
@@ -171,13 +181,14 @@ class VorgangNebenlaeufigIT {
     var vorgang = Mandantenkontext.mit(MANDANT, () -> anlegen.anlegen(anmeldung(malo, BEGINN)));
     versand.versendet(
         new NachrichtVersendet(
-            auftrag(vorgang), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", Instant.now()));
+            auftrag(vorgang), MANDANT, UUID.randomUUID(), "MK1", "UTILMD_1.txt", JETZT));
     await().atMost(Duration.ofSeconds(10)).until(() -> status(vorgang).equals("GESENDET"));
     jdbc.sql(
             """
-            update prozesse.frist set faellig_um = now() - interval '1 minute', erinnern_um = null
+            update prozesse.frist set faellig_um = :faellig, erinnern_um = null
             where vorgang_id = :id and art = 'ANTWORT_NB'
             """)
+        .param("faellig", Timestamp.from(JETZT.minusSeconds(60)))
         .param("id", vorgang)
         .update();
     anhaltenBei(vorgang);
@@ -211,7 +222,7 @@ class VorgangNebenlaeufigIT {
             .single();
     return geprueft(
         MANDANT,
-        new Partnernachrichten(Instant.now())
+        new Partnernachrichten(JETZT)
             .anmeldebestaetigung(
                 new Partnernachrichten.Vorgangskopf(NETZ, WIR, partnernummer),
                 nummer,
@@ -221,7 +232,7 @@ class VorgangNebenlaeufigIT {
         NETZ,
         partnernummer,
         "55002",
-        Instant.now());
+        JETZT);
   }
 
   private UUID auftrag(UUID vorgang) {

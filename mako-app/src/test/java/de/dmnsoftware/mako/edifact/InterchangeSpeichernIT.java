@@ -15,12 +15,17 @@ import de.dmnsoftware.mako.TestUmgebung;
 import de.dmnsoftware.mako.edifact.internal.application.Interchanges;
 import de.dmnsoftware.mako.transport.internal.application.Annahme;
 import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -38,6 +43,16 @@ class InterchangeSpeichernIT {
   private static final Instant JETZT = Instant.parse("2026-11-23T08:15:00Z");
   private static final MarktpartnerId LIEFERANT =
       new MarktpartnerId(LIEFERANT_ID, Vergabestelle.BDEW);
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class Uhr {
+
+    @Bean
+    @Primary
+    Clock feste() {
+      return Clock.fixed(JETZT, ZoneOffset.UTC);
+    }
+  }
 
   @MockitoSpyBean Interchanges interchanges;
 
