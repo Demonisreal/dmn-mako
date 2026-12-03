@@ -3,14 +3,10 @@ package de.dmnsoftware.mako.edifact.internal.domain;
 import de.dmnsoftware.edifact.interchange.InterchangeSchreiber;
 import de.dmnsoftware.edifact.interchange.Interchangekopf;
 import de.dmnsoftware.edifact.kennung.MarktpartnerId;
-import de.dmnsoftware.edifact.nachricht.Nachricht;
-import de.dmnsoftware.edifact.nachricht.Nachrichtenschreiber;
 import de.dmnsoftware.edifact.syntax.Datenelement;
+import de.dmnsoftware.edifact.syntax.GelesenesSegment;
 import de.dmnsoftware.edifact.syntax.Trennzeichen;
-import de.dmnsoftware.mako.edifact.api.AntwortdateiZumVersand;
-import de.dmnsoftware.mako.edifact.api.ContrlZumVersand;
 import de.dmnsoftware.mako.edifact.api.NachrichtZumVersand;
-import de.dmnsoftware.mako.edifact.api.UtilmdZumVersand;
 import de.dmnsoftware.mako.transport.api.DateiZumVersand;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -43,12 +39,7 @@ public final class Ausgangsdatei {
   public static DateiZumVersand fuer(
       NachrichtZumVersand auftrag, MarktpartnerId absender, String referenz, Instant erstellt) {
     var empfaenger = auftrag.umschlag().empfaenger();
-    List<Nachricht> nachrichten =
-        switch (auftrag) {
-          case ContrlZumVersand contrl -> List.of(contrl.contrl());
-          case AntwortdateiZumVersand antwort -> List.copyOf(antwort.aperaks());
-          case UtilmdZumVersand utilmd -> List.of(utilmd.utilmd());
-        };
+    var rohlinge = auftrag.rohlinge();
     var unb =
         Interchangekopf.unb(
             Datenelement.of(absender.id(), absender.vergabestelle().unbCode()),
@@ -60,15 +51,15 @@ public final class Ausgangsdatei {
     var ausgabe = new ByteArrayOutputStream();
     try {
       var schreiber = new InterchangeSchreiber(ausgabe, Trennzeichen.STANDARD, unb);
-      var nachrichtenschreiber = new Nachrichtenschreiber(Trennzeichen.STANDARD);
-      for (var nachricht : nachrichten) {
-        schreiber.nachricht(nachricht.kopf(), nachrichtenschreiber.schreiben(nachricht));
+      for (var rohling : rohlinge) {
+        schreiber.nachricht(
+            rohling.kopf(), rohling.segmente().stream().map(GelesenesSegment::segment).toList());
       }
       schreiber.abschliessen();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-    var typ = nachrichten.getFirst().kopf().kennung().typ();
+    var typ = rohlinge.getFirst().kopf().kennung().typ();
     var dateiname =
         String.join(
                 "_",

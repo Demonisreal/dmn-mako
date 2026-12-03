@@ -57,7 +57,7 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(auftrag, "demo", new Umschlag(wir, empfaenger), contrl),
+            ContrlZumVersand.aus(auftrag, "demo", new Umschlag(wir, empfaenger), contrl, ERSTELLT),
             wir,
             "4711",
             ERSTELLT);
@@ -79,11 +79,12 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new UtilmdZumVersand(
+            UtilmdZumVersand.aus(
                 auftrag,
                 "demo",
                 new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
-                anmeldung),
+                anmeldung,
+                ERSTELLT),
             wir,
             "4712",
             ERSTELLT);
@@ -107,11 +108,12 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new AntwortdateiZumVersand(
+            AntwortdateiZumVersand.aus(
                 UUID.randomUUID(),
                 "demo",
                 new Umschlag(wir, Contrl.Partnerangabe.aus(netzbetreiber)),
-                List.of(erste, zweite)),
+                List.of(erste, zweite),
+                ERSTELLT),
             wir,
             "12",
             ERSTELLT);
@@ -127,7 +129,8 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(UUID.randomUUID(), "demo", new Umschlag(wir, empfaenger), contrl),
+            ContrlZumVersand.aus(
+                UUID.randomUUID(), "demo", new Umschlag(wir, empfaenger), contrl, ERSTELLT),
             wir,
             "1",
             ERSTELLT);
@@ -138,13 +141,15 @@ class AusgangsdateiTest {
   }
 
   @Test
-  void ohneAperakEntstehtKeineDatei() {
-    var auftrag =
-        new AntwortdateiZumVersand(
-            UUID.randomUUID(), "demo", new Umschlag(wir, Contrl.Partnerangabe.aus(wir)), List.of());
-
+  void ohneAperakEntstehtKeinAuftrag() {
     assertThatIllegalStateException()
-        .isThrownBy(() -> Ausgangsdatei.fuer(auftrag, wir, "1", ERSTELLT));
+        .isThrownBy(() ->
+            AntwortdateiZumVersand.aus(
+                UUID.randomUUID(),
+                "demo",
+                new Umschlag(wir, Contrl.Partnerangabe.aus(wir)),
+                List.of(),
+                ERSTELLT));
   }
 
   @Test
@@ -174,11 +179,12 @@ class AusgangsdateiTest {
 
     var datei =
         Ausgangsdatei.fuer(
-            new ContrlZumVersand(
+            ContrlZumVersand.aus(
                 UUID.randomUUID(),
                 "demo",
                 new Umschlag(netzbetreiber, Contrl.Partnerangabe.aus(netzbetreiber)),
-                contrl),
+                contrl,
+                ERSTELLT),
             wir,
             "5",
             ERSTELLT);

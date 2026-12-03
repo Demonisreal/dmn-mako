@@ -79,11 +79,12 @@ class Nachrichtenversand {
     vorgaenge.verweisen(kopf.id(), Referenzart.DOKUMENTNUMMER, "", utilmd.dokumentennummer());
     vorgaenge.verweisen(kopf.id(), Referenzart.VERSANDAUFTRAG, "", auftrag.toString());
     ereignisse.publishEvent(
-        new UtilmdZumVersand(
+        UtilmdZumVersand.aus(
             auftrag,
             kopf.mandant(),
             new Umschlag(utilmd.absender(), Contrl.Partnerangabe.aus(utilmd.empfaenger())),
-            utilmd));
+            utilmd,
+            utilmd.nachrichtendatum()));
   }
 
   private static Briefkopf briefkopf(Vorgangskopf kopf, UUID auftrag, Instant jetzt) {

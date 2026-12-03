@@ -261,12 +261,13 @@ class InterchangeIT {
   void auftragWirdAlsDateiMitEigenerReferenzVersandt(Scenario scenario) {
     var contrl = new Testnachrichten(JETZT).bestaetigung("REF7", netzbetreiber, LIEFERANT);
     var auftrag =
-        new ContrlZumVersand(
+        ContrlZumVersand.aus(
             UUID.randomUUID(),
             "demo",
             new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
             new Contrl(
-                new Nachrichtenkopf("C1", Nachrichtenkennung.CONTRL), contrl.antwort(), List.of()));
+                new Nachrichtenkopf("C1", Nachrichtenkennung.CONTRL), contrl.antwort(), List.of()),
+            JETZT);
 
     scenario
         .publish(auftrag)
@@ -301,11 +302,12 @@ class InterchangeIT {
   void eingehendeContrlWirdIhremAuftragZugeordnet(Scenario scenario) {
     var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF8", netzbetreiber, LIEFERANT);
     var auftrag =
-        new ContrlZumVersand(
+        ContrlZumVersand.aus(
             UUID.randomUUID(),
             "demo",
             new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
-            bestaetigung);
+            bestaetigung,
+            JETZT);
     scenario
         .publish(auftrag)
         .andWaitForEventOfType(DateiZumVersand.class)
@@ -335,11 +337,12 @@ class InterchangeIT {
       Scenario scenario, AssertablePublishedEvents ereignisse) {
     var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF10", netzbetreiber, LIEFERANT);
     var auftrag =
-        new ContrlZumVersand(
+        ContrlZumVersand.aus(
             UUID.randomUUID(),
             "demo",
             new Umschlag(LIEFERANT, Contrl.Partnerangabe.aus(netzbetreiber)),
-            bestaetigung);
+            bestaetigung,
+            JETZT);
     scenario
         .publish(auftrag)
         .andWaitForEventOfType(DateiZumVersand.class)

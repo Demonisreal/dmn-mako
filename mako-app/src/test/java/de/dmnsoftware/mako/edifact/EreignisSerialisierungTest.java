@@ -24,6 +24,7 @@ import de.dmnsoftware.mako.edifact.api.InterchangeAbgebrochen;
 import de.dmnsoftware.mako.edifact.api.InterchangeGelesen;
 import de.dmnsoftware.mako.edifact.api.InterchangeUnlesbar;
 import de.dmnsoftware.mako.edifact.api.NachrichtVersendet;
+import de.dmnsoftware.mako.edifact.api.NachrichtZumVersand;
 import de.dmnsoftware.mako.edifact.api.Syntaxbefund;
 import de.dmnsoftware.mako.edifact.api.Umschlag;
 import de.dmnsoftware.mako.edifact.api.Unb;
@@ -50,6 +51,7 @@ import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.modulith.events.core.EventSerializer;
 import org.springframework.util.ClassUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 class EreignisSerialisierungTest {
 
@@ -206,9 +208,9 @@ class EreignisSerialisierungTest {
             Optional.empty()),
         new InterchangeAbgebrochen(
             interchange, eingang, "demo", JETZT, Abbruchgrund.NACHRICHT_ZU_GROSS),
-        new ContrlZumVersand(UUID.randomUUID(), "demo", umschlag, contrl),
-        new AntwortdateiZumVersand(
-            UUID.randomUUID(), "demo", umschlag, List.of(fehlermeldung, mitFehlerort)),
+        ContrlZumVersand.aus(UUID.randomUUID(), "demo", umschlag, contrl, JETZT),
+        AntwortdateiZumVersand.aus(
+            UUID.randomUUID(), "demo", umschlag, List.of(fehlermeldung, mitFehlerort), JETZT),
         new DateiEmpfangen(
             eingang,
             "demo",
@@ -225,8 +227,9 @@ class EreignisSerialisierungTest {
             UUID.randomUUID(), "demo", interchange, "4711", "UTILMD__1_2_20261123_4711.txt", JETZT),
         new ContrlEmpfangen(
             interchange, "demo", UUID.randomUUID(), "4711", Contrl.Aktion.ZURUECKGEWIESEN, JETZT),
-        new UtilmdZumVersand(UUID.randomUUID(), "demo", umschlag, anmeldung),
-        new UtilmdZumVersand(UUID.randomUUID(), "demo", umschlag, mitBeteiligten(anmeldung)));
+        UtilmdZumVersand.aus(UUID.randomUUID(), "demo", umschlag, anmeldung, JETZT),
+        UtilmdZumVersand.aus(
+            UUID.randomUUID(), "demo", umschlag, mitBeteiligten(anmeldung), JETZT));
   }
 
   private static Utilmd mitBeteiligten(Utilmd utilmd) {
@@ -260,6 +263,25 @@ class EreignisSerialisierungTest {
                         "Z09",
                         new Utilmd.Name(List.of("Beispiel", "Erika"), "Z01"),
                         Optional.empty())))));
+  }
+
+  static Stream<Object> versandauftraege() {
+    return ereignisse().filter(NachrichtZumVersand.class::isInstance);
+  }
+
+  @ParameterizedTest
+  @MethodSource("versandauftraege")
+  void versandauftragSpeichertNurDenFertigenEdifactText(Object ereignis) {
+    KONTEXT.run(kontext -> {
+      var gespeichert =
+          JsonMapper.builder()
+              .build()
+              .readTree(kontext.getBean(EventSerializer.class).serialize(ereignis).toString());
+
+      assertThat(gespeichert.propertyNames())
+          .containsExactlyInAnyOrder("auftrag", "mandant", "umschlag", "edifact");
+      assertThat(gespeichert.get("edifact").asString()).startsWith("UNB+UNOC:3+");
+    });
   }
 
   @ParameterizedTest

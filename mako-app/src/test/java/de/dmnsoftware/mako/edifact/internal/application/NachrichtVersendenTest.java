@@ -73,11 +73,12 @@ class NachrichtVersendenTest {
 
   private ContrlZumVersand contrl(MarktpartnerId vorgeschlagenerAbsender) {
     var bestaetigung = new Testnachrichten(JETZT).bestaetigung("REF7", fremd, wir);
-    return new ContrlZumVersand(
+    return ContrlZumVersand.aus(
         UUID.randomUUID(),
         "demo",
         new Umschlag(vorgeschlagenerAbsender, Contrl.Partnerangabe.aus(fremd)),
-        bestaetigung);
+        bestaetigung,
+        JETZT);
   }
 
   private NachrichtVersenden versenden(List<MarktpartnerId> eigene) {
