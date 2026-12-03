@@ -25,7 +25,7 @@ spring:
   kafka:
     producer:
       properties:
-        max.block.ms: 10000
+        max.block.ms: 2000
         request.timeout.ms: 10000
         delivery.timeout.ms: 30000
 

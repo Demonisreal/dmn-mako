@@ -1,17 +1,27 @@
 package de.dmnsoftware.mako.prozesse.internal.adapter.kafka;
 
+import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import de.dmnsoftware.edifact.testdaten.Testnachrichten;
 import de.dmnsoftware.mako.MakoIT;
+import de.dmnsoftware.mako.plattform.mandant.Mandantenkontext;
 import de.dmnsoftware.mako.prozesse.api.VorgangGestartet;
 import de.dmnsoftware.mako.prozesse.api.Vorgangsart;
+import de.dmnsoftware.mako.prozesse.internal.application.Anmeldung;
+import de.dmnsoftware.mako.prozesse.internal.application.LieferbeginnAnlegen;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Kundenart;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Wechselgrund;
+import de.dmnsoftware.mako.transport.internal.application.DateiAnnehmen;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import org.apache.kafka.clients.admin.Admin;
@@ -25,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -60,22 +71,36 @@ class VorgangsereignisseKafkaIT {
   }
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final String MANDANT = "9900000000011";
 
   private final ApplicationEventPublisher ereignisse;
   private final TransactionTemplate transaktion;
   private final JdbcClient jdbc;
+  private final LieferbeginnAnlegen anlegen;
+  private final DateiAnnehmen annehmen;
+  private final ProducerFactory<?, ?> produzenten;
 
   @Autowired
   VorgangsereignisseKafkaIT(
-      ApplicationEventPublisher ereignisse, TransactionTemplate transaktion, JdbcClient jdbc) {
+      ApplicationEventPublisher ereignisse,
+      TransactionTemplate transaktion,
+      JdbcClient jdbc,
+      LieferbeginnAnlegen anlegen,
+      DateiAnnehmen annehmen,
+      ProducerFactory<?, ?> produzenten) {
     this.ereignisse = ereignisse;
     this.transaktion = transaktion;
     this.jdbc = jdbc;
+    this.anlegen = anlegen;
+    this.annehmen = annehmen;
+    this.produzenten = produzenten;
   }
 
   @DynamicPropertySource
   static void kafka(DynamicPropertyRegistry eigenschaften) {
     eigenschaften.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+    eigenschaften.add("mako.mandanten[0].id", () -> MANDANT);
+    eigenschaften.add("mako.mandanten[0].marktpartner-ids[0]", () -> MANDANT);
     eigenschaften.add("spring.modulith.events.externalization.enabled", () -> "true");
     eigenschaften.add("spring.kafka.producer.properties.max.block.ms", () -> "2000");
     eigenschaften.add("spring.kafka.producer.properties.request.timeout.ms", () -> "1000");
@@ -162,6 +187,76 @@ class VorgangsereignisseKafkaIT {
     }
 
     assertThat(empfangen(vorgang.toString(), 1)).hasSize(1);
+  }
+
+  @Test
+  void eingangWirdWaehrendDesAusfallsVerarbeitet() throws IOException {
+    var vorgang =
+        Mandantenkontext.mit(
+            MANDANT,
+            () ->
+                anlegen.anlegen(
+                    new Anmeldung(
+                        "51238696781",
+                        "9900000000029",
+                        LocalDate.of(2026, 11, 1),
+                        Wechselgrund.WECHSEL,
+                        Kundenart.HAUSHALT,
+                        "K1",
+                        Testnachrichten.KUNDE,
+                        Testnachrichten.ANSCHRIFT,
+                        Optional.empty(),
+                        Testnachrichten.BILANZKREIS)));
+    var nummer =
+        jdbc.sql("select vorgangsnummer from prozesse.vorgang where id = :id")
+            .param("id", vorgang)
+            .query(String.class)
+            .single();
+    byte[] bestaetigung;
+    try (var datei = getClass().getResourceAsStream("/pruefung/nachrichten/55002.edi")) {
+      bestaetigung =
+          new String(datei.readAllBytes(), ISO_8859_1)
+              .replace("RFF+TN:A55001", "RFF+TN:" + nummer)
+              .getBytes(ISO_8859_1);
+    }
+    var docker = KAFKA.getDockerClient();
+    docker.pauseContainerCmd(KAFKA.getContainerId()).exec();
+    produzenten.reset();
+    try {
+      for (int i = 0; i < 30; i++) {
+        veroeffentlichen(
+            new VorgangGestartet(
+                UUID.randomUUID(),
+                MANDANT,
+                UUID.randomUUID(),
+                Vorgangsart.LIEFERENDE,
+                "51238696781",
+                LocalDate.of(2026, 12, 1),
+                Instant.parse("2026-11-24T09:00:00Z")));
+      }
+
+      annehmen.annehmen(MANDANT, bestaetigung, "test");
+
+      await()
+          .atMost(Duration.ofSeconds(5))
+          .until(() ->
+              jdbc.sql("select status from prozesse.vorgang where id = :id")
+                  .param("id", vorgang)
+                  .query(String.class)
+                  .single()
+                  .equals("ZUGEORDNET"));
+      assertThat(
+              jdbc.sql(
+                      """
+                      select count(*) from ereignisse.event_publication
+                      where status = 'PROCESSING' and listener_id like '%EventExternalizer%'
+                      """)
+                  .query(Long.class)
+                  .single())
+          .isGreaterThanOrEqualTo(30);
+    } finally {
+      docker.unpauseContainerCmd(KAFKA.getContainerId()).exec();
+    }
   }
 
   private int versuche(UUID vorgang) {
