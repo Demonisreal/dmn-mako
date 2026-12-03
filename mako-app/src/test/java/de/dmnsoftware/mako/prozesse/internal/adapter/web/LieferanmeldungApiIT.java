@@ -258,6 +258,44 @@ class LieferanmeldungApiIT {
   }
 
   @Test
+  void zeichenAusserhalbVonUnocIst400MitFeldUndZeichen() {
+    var antwort =
+        anmelden(
+            UUID.randomUUID(),
+            anmeldung(neueMalo().id(), BEGINN, "K22")
+                .replace("\"nachname\": \"Beispiel\"", "\"nachname\": \"Şahinoglu\""));
+
+    assertProblem(antwort, HttpStatus.BAD_REQUEST, "/probleme/zeichensatz");
+    assertThat(antwort).bodyJson().extractingPath("$.feld").isEqualTo("kunde.nachname");
+    assertThat(antwort).bodyJson().extractingPath("$.zeichen").isEqualTo("U+015E");
+    assertThat(antwort).bodyText().doesNotContain("ahinoglu");
+  }
+
+  @Test
+  void zeilenumbruchIst400() {
+    var antwort =
+        anmelden(
+            UUID.randomUUID(),
+            anmeldung(neueMalo().id(), BEGINN, "K23")
+                .replace("\"ort\": \"Musterstadt\"", "\"ort\": \"Muster\\nstadt\""));
+
+    assertProblem(antwort, HttpStatus.BAD_REQUEST, "/probleme/zeichensatz");
+    assertThat(antwort).bodyJson().extractingPath("$.feld").isEqualTo("korrespondenzanschrift.ort");
+    assertThat(antwort).bodyJson().extractingPath("$.zeichen").isEqualTo("U+000A");
+  }
+
+  @Test
+  void umlauteAusLatin1WerdenAngenommen() {
+    var antwort =
+        anmelden(
+            UUID.randomUUID(),
+            anmeldung(neueMalo().id(), BEGINN, "K24")
+                .replace("\"nachname\": \"Beispiel\"", "\"nachname\": \"Müller-Lüdenscheidt\""));
+
+    assertThat(antwort).hasStatus(HttpStatus.ACCEPTED);
+  }
+
+  @Test
   void firmaWirdAngenommen() {
     var antwort =
         anmelden(

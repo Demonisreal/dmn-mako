@@ -224,6 +224,7 @@ Offen. Bis dahin: `compose.yaml` im Repo startet PostgreSQL, Kafka, Keycloak, Ap
   - Fehlermeldungen enthalten keine Werte aus der Datei.
 - **Nachvollziehbarkeit:** Jedes Prüfergebnis speichert den Regelstand (Verzeichnis und SHA-256 aller Regeldateien).
 - **Fehler der API:** Problem Details (RFC 9457) mit Typen unter `/probleme/…`, ohne Eingabewerte und ohne Stacktrace. Die Schnittstelle ist in [docs/api/vertrieb.yaml](../api/vertrieb.yaml) beschrieben, ein Test vergleicht sie mit der laufenden Anwendung.
+- **Zeichensatz der API:** Die UTILMD geht mit dem Zeichensatz UNOC (ISO 8859-1) hinaus. Die Vertriebs-API weist deshalb jedes Textfeld mit einem Zeichen außerhalb von U+0020 bis U+007E und U+00A0 bis U+00FF mit `400` und dem Typ `/probleme/zeichensatz` ab. Das Problem nennt Feld und Zeichen (`"zeichen": "U+015E"`), nicht den Wert. Eine stille Umschrift, etwa Ş zu S, gibt es nicht. Wie der Name eines Kunden beim Netzbetreiber ankommt, entscheidet der Vertrieb, nicht die Schnittstelle.
 - **Offen:** Logging und Tracing.
 
 ## 9 Architekturentscheidungen

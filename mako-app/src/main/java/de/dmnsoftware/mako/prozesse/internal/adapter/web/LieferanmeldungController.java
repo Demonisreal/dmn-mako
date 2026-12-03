@@ -24,6 +24,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -69,6 +70,7 @@ class LieferanmeldungController {
 
   private static final JsonMapper KANONISCH =
       JsonMapper.builder().enable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY).build();
+  private static final Pattern NICHT_UNOC = Pattern.compile("[^\\x20-\\x7E\\xA0-\\xFF]");
 
   private final Lieferanmeldungen lieferanmeldungen;
 
@@ -116,6 +118,7 @@ class LieferanmeldungController {
           UUID schluessel,
       @Valid @RequestBody Lieferanmeldung anfrage) {
     kennungenPruefen(anfrage);
+    zeichensatzPruefen(anfrage);
     UUID vorgang;
     try {
       vorgang =
@@ -160,6 +163,30 @@ class LieferanmeldungController {
       Marktpartnerkennungen.aus(anfrage.netzbetreiber());
     } catch (IllegalArgumentException e) {
       throw new Vertriebsprobleme.Pruefziffer("netzbetreiber");
+    }
+  }
+
+  private static void zeichensatzPruefen(Lieferanmeldung anfrage) {
+    var kunde = anfrage.kunde();
+    var anschrift = anfrage.korrespondenzanschrift();
+    unoc("kundennummer", anfrage.kundennummer());
+    unoc("bilanzkreis", anfrage.bilanzkreis());
+    unoc("kunde.nachname", kunde.nachname());
+    unoc("kunde.vorname", kunde.vorname());
+    unoc("kunde.firmenname", kunde.firmenname());
+    unoc("korrespondenzanschrift.strasse", anschrift.strasse());
+    unoc("korrespondenzanschrift.hausnummer", anschrift.hausnummer());
+    unoc("korrespondenzanschrift.postleitzahl", anschrift.postleitzahl());
+    unoc("korrespondenzanschrift.ort", anschrift.ort());
+  }
+
+  private static void unoc(String feld, String text) {
+    if (text == null) {
+      return;
+    }
+    var fremd = NICHT_UNOC.matcher(text);
+    if (fremd.find()) {
+      throw new Vertriebsprobleme.Zeichensatz(feld, text.codePointAt(fremd.start()));
     }
   }
 

@@ -39,6 +39,30 @@ class Vertriebsprobleme extends ResponseEntityExceptionHandler {
     }
   }
 
+  static final class Zeichensatz extends RuntimeException {
+
+    private final String feld;
+    private final int zeichen;
+
+    Zeichensatz(String feld, int zeichen) {
+      super("Zeichen außerhalb von UNOC in " + feld);
+      this.feld = feld;
+      this.zeichen = zeichen;
+    }
+  }
+
+  @ExceptionHandler
+  ProblemDetail zeichensatz(Zeichensatz fehler) {
+    var problem =
+        problem(
+            HttpStatus.BAD_REQUEST,
+            "zeichensatz",
+            "Zeichen lässt sich in EDIFACT (UNOC, ISO 8859-1) nicht übertragen");
+    problem.setProperty("feld", fehler.feld);
+    problem.setProperty("zeichen", "U+%04X".formatted(fehler.zeichen));
+    return problem;
+  }
+
   @ExceptionHandler
   ProblemDetail unbekannt(Unbekannt fehler) {
     return problem(HttpStatus.NOT_FOUND, "nicht-gefunden", "Keine Lieferanmeldung mit dieser ID");
