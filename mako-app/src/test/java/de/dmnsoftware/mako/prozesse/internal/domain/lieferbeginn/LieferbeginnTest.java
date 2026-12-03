@@ -11,6 +11,7 @@ import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgru
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgrund.ANTWORT_NACH_FRIST;
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgrund.ANTWORT_NB_FEHLT;
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgrund.KALENDERJAHR_FEHLT;
+import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgrund.VERSAND_HAENGT;
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Klaerungsgrund.ZUORDNUNGSBEGINN_ABWEICHEND;
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Prioritaet.HOCH;
 import static de.dmnsoftware.mako.prozesse.internal.domain.klaerung.Prioritaet.NORMAL;
@@ -24,6 +25,7 @@ import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnere
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis.Anerkannt;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis.AntwortfristAbgelaufen;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis.Bestaetigt;
+import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis.VersandfristAbgelaufen;
 import de.dmnsoftware.mako.prozesse.internal.domain.lieferbeginn.Lieferbeginnereignis.Versendet;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion.AnmeldungSenden;
 import de.dmnsoftware.mako.prozesse.internal.domain.vorgang.Aktion.BelieferungAnlegen;
@@ -80,6 +82,35 @@ class LieferbeginnTest {
                 new Faellig(
                     Instant.parse("2026-11-24T10:00:00Z"),
                     Optional.of(Instant.parse("2026-11-24T09:00:00Z")))));
+  }
+
+  @Test
+  void aperakVorDerVersandmeldungSetztDieAntwortfristBeimVersand() {
+    var vorgang = Lieferbeginn.anlegen(BEGINN, ANGELEGT_UM, RECHNER).vorgang();
+    vorgang.anwenden(new Anerkannt(), RECHNER);
+
+    var schritt = vorgang.anwenden(new Versendet(Instant.parse("2026-11-23T08:02:00Z")), RECHNER);
+
+    assertThat(schritt.aktionen())
+        .containsExactly(
+            new FristErledigen(VERSAND),
+            new FristSetzen(
+                ANTWORT_NB,
+                new Faellig(
+                    Instant.parse("2026-11-24T10:00:00Z"),
+                    Optional.of(Instant.parse("2026-11-24T09:00:00Z")))));
+    assertThat(vorgang.fristen()).containsEntry(ANTWORT_NB, OFFEN);
+  }
+
+  @Test
+  void aperakOhneVersandmeldungLaesstDieVersandfristLaufen() {
+    var vorgang = Lieferbeginn.anlegen(BEGINN, ANGELEGT_UM, RECHNER).vorgang();
+    vorgang.anwenden(new Anerkannt(), RECHNER);
+
+    var ablauf = vorgang.anwenden(new VersandfristAbgelaufen(), RECHNER);
+
+    assertThat(ablauf.aktionen()).containsExactly(new KlaerungMelden(VERSAND_HAENGT));
+    assertThat(vorgang.status()).isEqualTo(Lieferbeginnstatus.ANERKANNT);
   }
 
   @Test

@@ -149,6 +149,30 @@ class AutomatEigenschaftenTest {
   }
 
   @Property
+  void offenerVorgangHatEineOffeneOderAbgelaufeneFrist(
+      @ForAll("lieferbeginnfolgen") List<Lieferbeginnereignis> beginn,
+      @ForAll("lieferendeszenarien") Szenario ende) {
+    var vorgang = Lieferbeginn.anlegen(BEGINN, ANGELEGT_UM, RECHNER).vorgang();
+    for (var ereignis : beginn) {
+      vorgang.anwenden(ereignis, RECHNER);
+      if (!vorgang.status().abgeschlossen()) {
+        assertThat(wartend(vorgang.fristen()))
+            .as("%s nach %s", vorgang.status(), beginn)
+            .isNotEmpty();
+      }
+    }
+    var lieferende = Lieferende.eroeffnen(ende.anfrage(), RECHNER).vorgang();
+    for (var ereignis : ende.folge()) {
+      lieferende.anwenden(ereignis, RECHNER);
+      if (!lieferende.status().abgeschlossen()) {
+        assertThat(wartend(lieferende.fristen()))
+            .as("%s nach %s", lieferende.status(), ende)
+            .isNotEmpty();
+      }
+    }
+  }
+
+  @Property
   void fristaktionenBetreffenNurFristenImPassendenStand(
       @ForAll("lieferbeginnfolgen") List<Lieferbeginnereignis> beginn,
       @ForAll("lieferendeszenarien") Szenario ende) {
@@ -363,6 +387,16 @@ class AutomatEigenschaftenTest {
         .filter(eintrag -> eintrag.getValue() == OFFEN || eintrag.getValue() == NICHT_BERECHENBAR)
         .map(Map.Entry::getKey)
         .collect(toCollection(() -> EnumSet.noneOf(Fristart.class)));
+  }
+
+  private static Set<Fristart> wartend(Map<Fristart, Friststand> fristen) {
+    var wartend = offene(fristen);
+    fristen.forEach((art, stand) -> {
+      if (stand == Friststand.ABGELAUFEN) {
+        wartend.add(art);
+      }
+    });
+    return wartend;
   }
 
   private static boolean enthaelt(List<Aktion> aktionen, Class<? extends Aktion> art) {

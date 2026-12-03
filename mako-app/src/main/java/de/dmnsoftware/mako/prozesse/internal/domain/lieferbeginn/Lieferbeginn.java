@@ -202,7 +202,8 @@ public final class Lieferbeginn {
 
   private static Set<Fristart> erfuellt(Lieferbeginnereignis ereignis) {
     return switch (ereignis) {
-      case Anerkannt _, ExistierendeZuordnung _, Abgewiesen _ -> Set.of(VERSAND, APERAK);
+      case Anerkannt _, ExistierendeZuordnung _ -> Set.of(APERAK);
+      case Abgewiesen _ -> Set.of(VERSAND, APERAK);
       case Bestaetigt _, Abgelehnt _ -> Set.of(VERSAND, APERAK, ANTWORT_NB);
       case Versendet _,
           VersandfristAbgelaufen _,

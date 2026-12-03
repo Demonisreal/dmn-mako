@@ -1,8 +1,8 @@
 zustand;ereignis;folge;aktionen;quelle
 ANGELEGT;VERSENDET;GESENDET;FristErledigen(VERSAND)|FristSetzen(APERAK)|FristSetzen(ANTWORT_NB);GPKE-1 S. 27 (Kap. 7, ÜZ), AHB-A S. 24 f. (Kap. 2.4.1), GPKE-2 S. 22 (SD Nr. 5 und 6)
-ANGELEGT;ANERKANNT;ANERKANNT;FristErledigen(VERSAND);AHB-A S. 24 f. (Kap. 2.4.1), Festlegung: Versandmeldung kann nach der APERAK eintreffen
+ANGELEGT;ANERKANNT;ANERKANNT;-;AHB-A S. 24 f. (Kap. 2.4.1), Festlegung: Versandmeldung kann nach der APERAK eintreffen, bis dahin bleibt die Versandfrist offen
 ANGELEGT;ABGEWIESEN;ABGEWIESEN;FristErledigen(VERSAND)|KlaerungMelden(ANMELDUNG_ABGEWIESEN, NORMAL)|VorgangAbschliessen;AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), AHB-C S. 20 (Kap. 2.4.1), Festlegung: Versandmeldung kann später eintreffen
-ANGELEGT;EXISTIERENDE_ZUORDNUNG;ANERKANNT;FristErledigen(VERSAND);GPKE-2 S. 20 (SD Nr. 2), Festlegung: 55036 setzt eine verarbeitete Anmeldung voraus
+ANGELEGT;EXISTIERENDE_ZUORDNUNG;ANERKANNT;-;GPKE-2 S. 20 (SD Nr. 2), Festlegung: 55036 setzt eine verarbeitete Anmeldung voraus, die Versandfrist bleibt bis zur Versandmeldung offen
 ANGELEGT;BESTAETIGT;ZUGEORDNET;FristErledigen(VERSAND)|BelieferungAnlegen|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 5, Zuordnungsbeginn der 55002 gilt, Abweichung vom angefragten Beginn ergibt Klärung ZUORDNUNGSBEGINN_ABWEICHEND), Festlegung: Versandmeldung kann später eintreffen
 ANGELEGT;ABGELEHNT;ABGELEHNT;FristErledigen(VERSAND)|KlaerungMelden(ANMELDUNG_ABGELEHNT, NORMAL)|VorgangAbschliessen;GPKE-2 S. 22 (SD Nr. 6), Festlegung: Versandmeldung kann später eintreffen
 ANGELEGT;FRIST_VERSAND;SELBST;KlaerungMelden(VERSAND_HAENGT, HOCH);GPKE-2 S. 18 (SD Nr. 1, unverzüglich), Festlegung: 15 Minuten
@@ -17,7 +17,7 @@ GESENDET;ABGELEHNT;ABGELEHNT;FristErledigen(APERAK)|FristErledigen(ANTWORT_NB)|K
 GESENDET;FRIST_VERSAND;SELBST;-;Festlegung: Frist ist nicht offen
 GESENDET;FRIST_APERAK;SELBST;KlaerungMelden(APERAK_FEHLT, NORMAL);AHB-A S. 24 f. (Kap. 2.4.1, 45 Minuten)
 GESENDET;FRIST_ANTWORT_NB;SELBST;KlaerungMelden(ANTWORT_NB_FEHLT, NORMAL);GPKE-2 S. 22 (SD Nr. 5 und 6, 11:00, keine Fiktion)
-ANERKANNT;VERSENDET;SELBST;-;Festlegung: Versandmeldung nach der APERAK
+ANERKANNT;VERSENDET;SELBST;-;Festlegung: doppelte Versandmeldung, der Weg APERAK vor Versandmeldung steht in LieferbeginnTest
 ANERKANNT;ANERKANNT;SELBST;-;Festlegung: doppelte Anerkennung
 ANERKANNT;ABGEWIESEN;VERBOTEN;KlaerungMelden(UNERWARTETE_NACHRICHT, NORMAL);AHB-A S. 6 bis 8 (Kap. 1.2 bis 1.5), Festlegung: Abweisung nach Anerkennung widerspricht sich
 ANERKANNT;EXISTIERENDE_ZUORDNUNG;SELBST;-;GPKE-2 S. 20 (SD Nr. 2)
